@@ -84,6 +84,8 @@ sealed interface LauncherEvent {
     data class QueryChanged(val text: String) : LauncherEvent
     data class SearchTabSelected(val tab: SearchTab) : LauncherEvent
     data class ActionClicked(val id: String) : LauncherEvent
+    /** A result opened another screen or app, so search closes. */
+    data object ResultOpened : LauncherEvent
     data object Resumed : LauncherEvent
     data class DeviceStateChanged(val device: DeviceState) : LauncherEvent
     data class BrightnessChanged(val fraction: Float) : LauncherEvent
@@ -152,6 +154,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
     LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchTab = SearchTab.All, query = "")
     LauncherEvent.SearchSettingsRequested, is LauncherEvent.ActionClicked -> state
+    LauncherEvent.ResultOpened -> state.copy(searchOpen = false, query = "")
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
     LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1)
     is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device)

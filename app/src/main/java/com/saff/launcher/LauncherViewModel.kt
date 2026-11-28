@@ -84,7 +84,7 @@ class LauncherViewModel(
                 val done = when (val effect = actionEffect(it, state.device)) {
                     is ActionEffect.SetTorch -> actions.setTorch(effect.on)
                     is ActionEffect.SetDnd -> actions.setDnd(effect.on)
-                    is ActionEffect.Open -> actions.open(effect.intentActions)
+                    is ActionEffect.Open -> actions.open(effect.intentActions).also { opened -> if (opened) send(LauncherEvent.ResultOpened) }
                 }
                 if (!done) send(LauncherEvent.ActionFailed("Couldn't run ${it.label}"))
             }
