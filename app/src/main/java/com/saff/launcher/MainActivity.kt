@@ -124,6 +124,11 @@ class MainActivity : ComponentActivity() {
         viewModel.send(LauncherEvent.Resumed)
     }
 
+    override fun onPause() {
+        super.onPause()
+        viewModel.send(LauncherEvent.Paused)
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         viewModel.send(LauncherEvent.LocaleChanged(Collator.getInstance(newConfig.locales[0])))
