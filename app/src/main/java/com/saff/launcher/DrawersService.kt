@@ -8,9 +8,10 @@ data class DrawerContent(val id: Long, val label: String, val apps: List<AppId>)
 interface DrawersService {
     /** Emits all drawers, in display order, whenever they change. */
     fun drawers(): Flow<List<DrawerContent>>
-    /** Appends a new drawer. */
-    suspend fun create(label: String, apps: List<AppId>)
-    suspend fun rename(id: Long, label: String)
+    /** Appends a new drawer; false if the label is already taken. */
+    suspend fun create(label: String, apps: List<AppId>): Boolean
+    /** False if the label is already taken. */
+    suspend fun rename(id: Long, label: String): Boolean
     suspend fun delete(id: Long)
     /** Replaces the drawer's apps; position is the list index. */
     suspend fun setApps(id: Long, apps: List<AppId>)
