@@ -1,0 +1,74 @@
+[tools]
+java = "temurin-21"
+actionlint = "1.7.7"
+
+[env]
+ANDROID_HOME = "{{ get_env(name='ANDROID_HOME', default=env.HOME ~ '/.android-sdk') }}"
+_.path = ["{{ get_env(name='ANDROID_HOME', default=env.HOME ~ '/.android-sdk') }}/platform-tools"]
+
+[tasks."setup:sdk"]
+description = "Install the pinned Android SDK into $ANDROID_HOME (idempotent)"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+case "$(uname -s)" in Darwin) os=mac ;; *) os=linux ;; esac
+sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+if [ ! -x "$sdkmanager" ]; then
+  zip="$(mktemp -d)/cmdline-tools.zip"
+  curl -fsSL -o "$zip" "https://dl.google.com/android/repository/commandlinetools-${os}-14742923_latest.zip"
+  mkdir -p "$ANDROID_HOME/cmdline-tools"
+  unzip -q "$zip" -d "$ANDROID_HOME/cmdline-tools"
+  mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+fi
+yes | "$sdkmanager" --licenses >/dev/null || true
+"$sdkmanager" "platform-tools" "platforms;android-37.0" "platforms;android-37.2" "build-tools;37.0.0" "build-tools;36.0.0"
+grep -qs '^sdk.dir=' local.properties || echo "sdk.dir=$ANDROID_HOME" >> local.properties
+'''
+
+[tasks.setup]
+description = "Prepare a fresh checkout for building"
+depends = ["setup:sdk"]
+
+[tasks.build]
+description = "Build the debug APK"
+run = "./gradlew assembleDebug"
+
+[tasks."lint:ci"]
+description = "Lint the GitHub workflows"
+run = "actionlint"
+
+[tasks.check]
+description = "Per-commit check: debug and release builds plus workflow lint"
+depends = ["lint:ci"]
+run = "./gradlew assembleDebug assembleRelease"
+
+[tasks.install]
+description = "Install the debug APK on the connected device"
+depends = ["build"]
+run = "adb install -r app/build/outputs/apk/debug/app-debug.apk"
+
+[tasks.clean]
+description = "Remove build outputs"
+run = "./gradlew clean"
+
+[tasks."keys:release"]
+description = "Generate the release keystore and print its base64"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+keytool -genkeypair -v -keystore saff-release.jks -alias saff -keyalg RSA -keysize 4096 -validity 10000
+if [ "$(uname -s)" = Darwin ]; then base64 -i saff-release.jks; else base64 -w0 saff-release.jks; fi
+echo
+echo "Set this as the secret SAFF_KEYSTORE_BASE64 (plus SAFF_KEYSTORE_PASSWORD, SAFF_KEY_ALIAS, SAFF_KEY_PASSWORD), see RELEASING.md"
+'''
+
+[tasks."keys:debug"]
+description = "Generate the shared debug keystore and print its base64"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+keytool -genkeypair -v -keystore saff-debug.jks -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+if [ "$(uname -s)" = Darwin ]; then base64 -i saff-debug.jks; else base64 -w0 saff-debug.jks; fi
+echo
+echo "Set this as the secret SAFF_DEBUG_KEYSTORE_BASE64, see RELEASING.md"
+'''
