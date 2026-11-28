@@ -20,6 +20,7 @@ class LauncherViewModel(
     private val apps: AppsService,
     private val drawers: DrawersService,
     private val clock: ClockService,
+    private val systemApps: SystemAppsService,
     initialCollator: Collator,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LauncherState(initialCollator))
@@ -58,6 +59,9 @@ class LauncherViewModel(
             is LauncherEvent.DrawersReordered -> launchSave { drawers.setOrder(event.ids) }
             is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) } }
             is LauncherEvent.PackageRemoved -> launchSave { drawers.removePackage(event.packageName, event.userSerial) }
+            LauncherEvent.ClockClicked -> if (!systemApps.openClock()) send(LauncherEvent.ActionFailed("No clock app found"))
+            LauncherEvent.DateClicked -> if (!systemApps.openCalendar()) send(LauncherEvent.ActionFailed("No calendar app found"))
+            is LauncherEvent.ActionFailed -> viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             is LauncherEvent.SaveFailed -> {
                 // Show what is actually stored, undoing optimistic changes.
                 launchIo { drawers.current()?.let { send(LauncherEvent.DrawersLoaded(it)) } }

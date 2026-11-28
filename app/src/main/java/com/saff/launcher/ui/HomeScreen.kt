@@ -76,8 +76,8 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
     ) {
         Column {
             state.now?.let {
-                Text(it.format(timeFormat), color = Color.White, fontSize = 48.sp)
-                Text(it.format(dateFormat), color = Color.White, fontSize = 18.sp)
+                Text(it.format(timeFormat), color = Color.White, fontSize = 48.sp, modifier = Modifier.clickable { onEvent(LauncherEvent.ClockClicked) })
+                Text(it.format(dateFormat), color = Color.White, fontSize = 18.sp, modifier = Modifier.clickable { onEvent(LauncherEvent.DateClicked) })
             }
             val autoScroll = remember { AutoScroll(scrollState) }
             CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
