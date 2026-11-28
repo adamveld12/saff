@@ -53,4 +53,5 @@ jobs:
           fi
           gh release view "$TAG" --json body --jq .body > notes.txt
           export PLAY_JSON
-          .github/scripts/play-promote.sh com.vdhsn.saff.launcher "${TAG##*-}" notes.txt
+          ra=${TAG##*-}
+          .github/scripts/play-promote.sh com.vdhsn.saff.launcher "$(( ${ra%.*} * 10 + ${ra#*.} ))" notes.txt
