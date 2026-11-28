@@ -25,6 +25,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saff.launcher.ui.AllAppsScreen
+import com.saff.launcher.ui.DrawerSettingsScreen
 import com.saff.launcher.ui.Dialogs
 import com.saff.launcher.ui.HomeScreen
 import java.text.Collator
@@ -52,6 +53,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     HomeScreen(state, viewModel::send, viewModel::icon)
                     Dialogs(state, viewModel::send, viewModel::icon)
+                    state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, viewModel::send) }
                     if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, viewModel::send, viewModel::icon)
                     state.message?.let {
                         Text(it, color = Color.White, modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(24.dp))
