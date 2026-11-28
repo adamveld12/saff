@@ -32,6 +32,8 @@ data class LauncherState(
     val settingsResync: Boolean = false,
     /** The wallpaper wants dark text on home. */
     val darkText: Boolean = false,
+    /** The system can blur the wallpaper behind windows. */
+    val blurAvailable: Boolean = false,
     val dialog: Dialog? = null,
     /** Text typed in the open dialog (drawer label or picker search). */
     val input: String = "",
@@ -89,6 +91,7 @@ sealed interface LauncherEvent {
     data object SaveFailed : LauncherEvent
     data class WallpaperColorsChanged(val darkText: Boolean) : LauncherEvent
     data object WallpaperPickerRequested : LauncherEvent
+    data class BlurAvailabilityChanged(val available: Boolean) : LauncherEvent
     data object ClockClicked : LauncherEvent
     data object DateClicked : LauncherEvent
     /** A requested action could not run; [message] is shown briefly. */
@@ -124,6 +127,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.LocaleChanged ->
         state.copy(collator = event.order, apps = sortApps(state.apps, event.order), reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.WallpaperColorsChanged -> state.copy(darkText = event.darkText)
+    is LauncherEvent.BlurAvailabilityChanged -> state.copy(blurAvailable = event.available)
     is LauncherEvent.Tick -> state.copy(now = event.now)
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false, query = "")
