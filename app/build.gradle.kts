@@ -41,6 +41,12 @@ android {
             applicationIdSuffix = ".debug"
             manifestPlaceholders["appLabel"] = "Saffron debug"
         }
+        // Same package as release so Play internal app sharing accepts it; Play re-signs on upload.
+        create("share") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = null
+            manifestPlaceholders["appLabel"] = "Saffron share"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
