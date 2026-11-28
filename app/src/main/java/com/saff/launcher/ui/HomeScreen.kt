@@ -23,7 +23,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import com.saff.launcher.R
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -86,7 +92,10 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             .padding(24.dp),
     ) {
         if (!state.allAppsSeen) Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("⌃", fontSize = 24.sp, style = textShadow)
+            Box {
+                Icon(painterResource(R.drawable.ic_chevron_up), null, Modifier.offset(y = 1.dp).blur(3.dp), tint = Color.Black.copy(alpha = 0.5f))
+                Icon(painterResource(R.drawable.ic_chevron_up), null)
+            }
             Text("Swipe up for all apps", fontSize = 14.sp, style = textShadow)
         }
         Column {
