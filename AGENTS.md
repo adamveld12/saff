@@ -1,0 +1,9 @@
+# Agent principles
+
+- Write everything as a pure function.
+- When calling an API or something stateful (like a data store), always wrap it in a service and depend on an interface abstraction from the pure functions.
+- Do not write unit tests unless explicitly asked for them.
+- Write the minimal amount of code. Do not cover edge cases without consent; always present the potential edge cases to the user. Do cover common, obvious defensive programming techniques.
+- Always use the Question tool to ask questions. Never leave open questions unanswered; proactively ask them.
+- Act as a design partner: proactively offer different approaches when one seems better, unless told otherwise.
+- Always prefer sub agents, using Sonnet or a small task model, for all work, so the main thread stays open for discussion and rapid follow-ups.
