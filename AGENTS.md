@@ -15,5 +15,9 @@
 - Never write migration code (database, settings, data formats) unless explicitly asked; call it out and ask for guidance first.
 - Update branches by rebasing onto trunk, never by merging trunk in, so rebase merges stay clean.
 
+## Tooling
+- The project uses mise for tools and tasks; run `./bootstrap.sh` once.
+- Use `mise run <task>` (build, check, setup, ...) instead of direct gradlew/sdkmanager/keytool calls unless no task covers it.
+
 ## Architecture note
 - Purity is strict everywhere, including UI: state changes go through pure reducers (`(State, Event) -> State`, MVI-style). Activities, ViewModels and Composables only wire events to reducers and services.
