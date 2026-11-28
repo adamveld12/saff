@@ -39,6 +39,7 @@ import com.saff.launcher.ui.AllAppsScreen
 import com.saff.launcher.ui.DrawerSettingsScreen
 import com.saff.launcher.ui.Dialogs
 import com.saff.launcher.ui.HomeScreen
+import com.saff.launcher.ui.SearchScreen
 import java.text.Collator
 
 private const val BLUR_RADIUS_PX = 60
@@ -91,6 +92,7 @@ class MainActivity : ComponentActivity() {
                         Dialogs(state, viewModel::send, viewModel::icon)
                         state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) }
                         if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, viewModel::send, viewModel::icon)
+                        if (state.searchOpen) SearchScreen(state, viewModel::send, viewModel::icon)
                         state.message?.let {
                             Text(
                                 it, color = Color.White,

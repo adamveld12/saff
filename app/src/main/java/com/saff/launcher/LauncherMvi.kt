@@ -14,6 +14,10 @@ data class LauncherState(
     val allAppsOpen: Boolean = false,
     /** All apps has been opened at least once; true until the stored flag loads so the first-run hint never flashes. */
     val allAppsSeen: Boolean = true,
+    val searchOpen: Boolean = false,
+    val searchTab: SearchTab = SearchTab.All,
+    /** Text typed in the search bar; cleared whenever search closes. */
+    val query: String = "",
     val now: LocalDateTime? = null,
     /** Bumped to request an app list reload. */
     val reloadRequests: Int = 0,
@@ -74,6 +78,8 @@ sealed interface LauncherEvent {
     data object CloseAllApps : LauncherEvent
     /** The search bar was tapped. */
     data object OpenSearch : LauncherEvent
+    data class QueryChanged(val text: String) : LauncherEvent
+    data class SearchTabSelected(val tab: SearchTab) : LauncherEvent
     /** The search bar was long-pressed. */
     data object SearchSettingsRequested : LauncherEvent
     data object HomePressed : LauncherEvent
@@ -115,7 +121,7 @@ sealed interface LauncherEvent {
 const val MAX_LABEL = 40
 
 /** All apps and drawer settings cover home, so they keep light content. */
-fun overlayOpen(state: LauncherState) = state.allAppsOpen || state.settingsDrawer != null
+fun overlayOpen(state: LauncherState) = state.allAppsOpen || state.searchOpen || state.settingsDrawer != null
 
 fun homeContentColor(state: LauncherState) = if (state.darkText) Color.Black else Color.White
 
@@ -136,10 +142,14 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true, allAppsSeen = true)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
-    LauncherEvent.OpenSearch, LauncherEvent.SearchSettingsRequested -> state
-    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
+    LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchTab = SearchTab.All, query = "")
+    LauncherEvent.SearchSettingsRequested -> state
+    is LauncherEvent.QueryChanged -> state.copy(query = event.text)
+    is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)
+    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, searchOpen = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
         state.settingsDrawer != null -> state.copy(settingsDrawer = null)
+        state.searchOpen -> state.copy(searchOpen = false, query = "")
         state.allAppsOpen -> state.copy(allAppsOpen = false)
         else -> state.copy(expandedDrawer = null)
     }
@@ -158,7 +168,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.LayoutChanged ->
         state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(layout = event.layout) else it })
     is LauncherEvent.AppClicked -> state
-    LauncherEvent.LaunchSucceeded -> state.copy(allAppsOpen = false)
+    LauncherEvent.LaunchSucceeded -> state.copy(allAppsOpen = false, searchOpen = false, query = "")
     is LauncherEvent.LaunchFailed ->
         state.copy(apps = state.apps.filterNot { it.id == event.id }, reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.DrawersLoaded -> {
@@ -239,7 +249,7 @@ fun installedApps(drawer: DrawerContent, apps: List<AppEntry>): List<AppEntry> {
 private val combiningMarks = Regex("\\p{M}+")
 
 /** Lowercased text without accents, so "Café" and "cafe" compare equal. */
-private fun fold(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD).replace(combiningMarks, "").lowercase()
+fun fold(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD).replace(combiningMarks, "").lowercase()
 
 private val commonSegments = setOf("com", "org", "net", "android", "google")
 
