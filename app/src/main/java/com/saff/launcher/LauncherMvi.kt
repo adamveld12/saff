@@ -18,6 +18,7 @@ data class LauncherState(
     val searchTab: SearchTab = SearchTab.All,
     /** Text typed in the search bar; cleared whenever search closes. */
     val query: String = "",
+    val device: DeviceState = DeviceState(),
     val now: LocalDateTime? = null,
     /** Bumped to request an app list reload. */
     val reloadRequests: Int = 0,
@@ -81,6 +82,8 @@ sealed interface LauncherEvent {
     data class QueryChanged(val text: String) : LauncherEvent
     data class SearchTabSelected(val tab: SearchTab) : LauncherEvent
     data class ActionClicked(val id: String) : LauncherEvent
+    data class DeviceStateChanged(val device: DeviceState) : LauncherEvent
+    data class BrightnessChanged(val fraction: Float) : LauncherEvent
     /** The search bar was long-pressed. */
     data object SearchSettingsRequested : LauncherEvent
     data object HomePressed : LauncherEvent
@@ -146,6 +149,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchTab = SearchTab.All, query = "")
     LauncherEvent.SearchSettingsRequested, is LauncherEvent.ActionClicked -> state
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
+    is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device)
+    is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction))
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)
     LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, searchOpen = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {

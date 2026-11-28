@@ -40,6 +40,12 @@ class LauncherViewModel(
         viewModelScope.launch { drawers.drawers().collect { send(LauncherEvent.DrawersLoaded(it)) } }
         viewModelScope.launch { wallpaper.darkText().collect { send(LauncherEvent.WallpaperColorsChanged(it)) } }
         viewModelScope.launch { blur.available().collect { send(LauncherEvent.BlurAvailabilityChanged(it)) } }
+        // Device state is only watched while search is open, which also refreshes permissions on each open.
+        viewModelScope.launch {
+            _state.map { it.searchOpen }.distinctUntilChanged().collectLatest { open ->
+                if (open) actions.deviceState().collect { send(LauncherEvent.DeviceStateChanged(it)) }
+            }
+        }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
         viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }
     }
@@ -75,8 +81,14 @@ class LauncherViewModel(
             LauncherEvent.WallpaperPickerRequested -> if (!systemApps.openWallpaperPicker()) send(LauncherEvent.ActionFailed("No wallpaper app found"))
             LauncherEvent.DateClicked -> if (!systemApps.openCalendar()) send(LauncherEvent.ActionFailed("No calendar app found"))
             is LauncherEvent.ActionClicked -> SEARCH_ACTIONS.find { it.id == event.id }?.let {
-                if (!actions.open(it.fallback)) send(LauncherEvent.ActionFailed("Couldn't open settings"))
+                val done = when (val effect = actionEffect(it, state.device)) {
+                    is ActionEffect.SetTorch -> actions.setTorch(effect.on)
+                    is ActionEffect.SetDnd -> actions.setDnd(effect.on)
+                    is ActionEffect.Open -> actions.open(effect.intentAction)
+                }
+                if (!done) send(LauncherEvent.ActionFailed("Couldn't run ${it.label}"))
             }
+            is LauncherEvent.BrightnessChanged -> actions.setBrightness(event.fraction)
             is LauncherEvent.ActionFailed -> viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             LauncherEvent.SaveFailed, LauncherEvent.SettingsLabelSaveFailed -> {
                 // Show what is actually stored, undoing optimistic changes.
