@@ -206,9 +206,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.RecentsChanged -> state.copy(recents = event.recents)
     LauncherEvent.RecentsCleared -> state.copy(recents = emptyMap())
     LauncherEvent.ResultOpened -> closeSearch(state)
-    // Without the microphone permission the mic opens Search settings, where it is granted.
+    // The mic button only shows once the microphone permission is granted.
     LauncherEvent.MicClicked -> when {
-        !state.device.canRecord -> state.copy(searchSettingsOpen = true, listening = false, voiceLevel = 0f)
         state.listening -> state.copy(listening = false, voiceLevel = 0f)
         else -> (if (state.searchOpen) state else reduce(state, LauncherEvent.OpenSearch)).copy(listening = true)
     }
