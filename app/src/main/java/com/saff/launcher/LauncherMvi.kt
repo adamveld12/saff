@@ -161,11 +161,14 @@ fun shiftOf(heights: List<Int>, from: Int, to: Int, index: Int): Int = when (ind
     else -> 0
 }
 
-/** Scroll speed (px per frame) for a dragged item spanning [top]..[bottom] in a viewport; negative is up. */
-fun edgeScroll(top: Float, bottom: Float, viewTop: Float, viewBottom: Float, zone: Float, maxSpeed: Float): Float = when {
-    top < viewTop + zone -> -maxSpeed * ((viewTop + zone - top) / zone).coerceAtMost(1f)
-    bottom > viewBottom - zone -> maxSpeed * ((bottom - (viewBottom - zone)) / zone).coerceAtMost(1f)
-    else -> 0f
+/** Scroll speed (px per frame) for a dragged item spanning [top]..[bottom] in a viewport; negative is up. Grows quadratically with depth into the edge [zone]. */
+fun edgeScroll(top: Float, bottom: Float, viewTop: Float, viewBottom: Float, zone: Float, maxSpeed: Float): Float {
+    fun speed(depth: Float) = maxSpeed * (0.1f + 0.9f * depth.coerceIn(0f, 1f).let { it * it })
+    return when {
+        top < viewTop + zone -> -speed((viewTop + zone - top) / zone)
+        bottom > viewBottom - zone -> speed((bottom - (viewBottom - zone)) / zone)
+        else -> 0f
+    }
 }
 
 fun <T> moved(list: List<T>, from: Int, to: Int): List<T> =
