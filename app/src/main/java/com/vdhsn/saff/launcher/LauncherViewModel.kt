@@ -54,7 +54,7 @@ class LauncherViewModel(
             }
         }
         viewModelScope.launch {
-            _state.map { it.permissionAsk }.distinctUntilChanged().collect { ask ->
+            _state.map { it.permissionAsks to it.permissionAsk }.distinctUntilChanged().collect { (_, ask) ->
                 val pages = ask?.let(::permissionPages).orEmpty()
                 if (pages.isNotEmpty() && !actions.open(pages)) send(LauncherEvent.ActionFailed("Couldn't open settings"))
             }

@@ -24,9 +24,13 @@ data class LauncherState(
     val voiceLevel: Float = 0f,
     /** The device has a speech recognizer. */
     val voiceAvailable: Boolean = false,
-    /** The permission the walk-through is asking for now; fulfilled outside the reducer, null when no walk-through runs. */
+    /** The permission being asked for now; fulfilled outside the reducer, null when none. */
     val permissionAsk: ActionPermission? = null,
-    /** The app resumed during the walk-through; the next device state says whether [permissionAsk] was granted. */
+    /** Bumped on every ask, so asking for the same permission again still fires. */
+    val permissionAsks: Int = 0,
+    /** After a grant, go on to the next missing permission. */
+    val walkThrough: Boolean = false,
+    /** The app resumed while asking; the next device state says whether [permissionAsk] was granted. */
     val resumeCheck: Boolean = false,
     /** The Search settings page is open. */
     val searchSettingsOpen: Boolean = false,
@@ -116,6 +120,8 @@ sealed interface LauncherEvent {
     data class VoiceHeard(val voice: VoiceEvent) : LauncherEvent
     /** Starts walking through the missing permissions. */
     data object GrantPermissionsRequested : LauncherEvent
+    /** Asks for just [permission]. */
+    data class PermissionRequested(val permission: ActionPermission) : LauncherEvent
     /** The microphone permission dialog answered. */
     data class MicPermissionResult(val granted: Boolean) : LauncherEvent
     data object HomePressed : LauncherEvent
@@ -167,7 +173,11 @@ fun dimAlpha(blurred: Boolean) = if (blurred) 0.4f else 0.6f
 /** Dark status and navigation bar icons, for dark wallpaper text. */
 fun lightBars(state: LauncherState) = state.darkText && !overlayOpen(state)
 
-private fun askNextPermission(state: LauncherState) = state.copy(permissionAsk = nextPermission(state.device), resumeCheck = false)
+private fun ask(state: LauncherState, permission: ActionPermission?, walk: Boolean) =
+    state.copy(permissionAsk = permission, permissionAsks = state.permissionAsks + 1, walkThrough = walk && permission != null, resumeCheck = false)
+
+/** An ask ended: the walk-through goes on to the next missing permission, a single ask just ends. */
+private fun askDone(state: LauncherState) = if (state.walkThrough) ask(state, nextPermission(state.device), true) else ask(state, null, false)
 
 private fun closeSearch(state: LauncherState) = state.copy(searchOpen = false, query = "", listening = false, voiceLevel = 0f)
 
@@ -183,8 +193,9 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
     LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchTab = state.settings.defaultTab, query = "")
-    LauncherEvent.GrantPermissionsRequested -> askNextPermission(state)
-    is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted))
+    LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
+    is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
+    is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted)).let { if (event.granted) askDone(it) else ask(it, null, false) }
     is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested -> state
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     is LauncherEvent.SearchSettingsChanged -> state.copy(settings = event.settings)
@@ -206,12 +217,12 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
     LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1, resumeCheck = state.permissionAsk != null)
     LauncherEvent.Paused -> state.copy(listening = false, voiceLevel = 0f)
-    // After a resume in the walk-through: granted goes on to the next permission, anything else ends the walk-through.
+    // After a resume while asking: granted ends the ask (the walk-through goes on), anything else ends it all.
     is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device).let {
         when {
             !it.resumeCheck -> it
-            it.permissionAsk?.let { ask -> granted(ask, event.device) } == true -> askNextPermission(it)
-            else -> it.copy(permissionAsk = null, resumeCheck = false)
+            it.permissionAsk?.let { ask -> granted(ask, event.device) } == true -> askDone(it)
+            else -> ask(it, null, false)
         }
     }
     is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction, autoBrightness = false))

@@ -60,9 +60,10 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         TextButton({ onEvent(LauncherEvent.RecentsCleared) }, enabled = state.recents.isNotEmpty()) { Text("Clear recent apps") }
         Heading("Permissions")
         ActionPermission.entries.forEach {
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            val missing = !granted(it, state.device)
+            Row(Modifier.fillMaxWidth().clickable(enabled = missing) { onEvent(LauncherEvent.PermissionRequested(it)) }.padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(permissionLabel(it), color = Color.White, fontSize = 18.sp)
-                Text(if (granted(it, state.device)) "Granted" else "Not granted", color = Color.Gray, fontSize = 16.sp)
+                Text(if (missing) "Not granted" else "Granted", color = Color.Gray, fontSize = 16.sp)
             }
         }
         TextButton({ onEvent(LauncherEvent.GrantPermissionsRequested) }, enabled = nextPermission(state.device) != null) { Text("Grant permissions") }
