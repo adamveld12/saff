@@ -94,7 +94,7 @@ class LauncherViewModel(
             is LauncherEvent.DrawersReordered -> launchSave { drawers.setOrder(event.ids) }
             is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) } }
             is LauncherEvent.PackageRemoved -> launchSave { drawers.removePackage(event.packageName, event.userSerial) }
-            LauncherEvent.OpenAllApps -> hints.markAllAppsOpened()
+            LauncherEvent.OpenAppsSearch -> hints.markAllAppsOpened()
             is LauncherEvent.WebSearchRequested -> webSearchUrl(state.settings, event.query)?.let {
                 if (systemApps.openUrl(it)) send(LauncherEvent.ResultOpened) else send(LauncherEvent.ActionFailed("No browser found"))
             }

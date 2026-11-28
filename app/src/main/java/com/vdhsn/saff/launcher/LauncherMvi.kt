@@ -15,6 +15,8 @@ data class LauncherState(
     /** All apps has been opened at least once; true until the stored flag loads so the first-run hint never flashes. */
     val allAppsSeen: Boolean = true,
     val searchOpen: Boolean = false,
+    /** Search opens with the keyboard up. */
+    val searchFocus: Boolean = true,
     val searchTab: SearchTab = SearchTab.All,
     val settings: SearchSettings = SearchSettings(),
     /** Each app's last launch time. */
@@ -94,7 +96,10 @@ sealed interface LauncherEvent {
     /** Locale changed: re-sort the current apps with an [order] built from the new locale. */
     data class LocaleChanged(val order: Comparator<Any>) : LauncherEvent
     data class Tick(val now: LocalDateTime) : LauncherEvent
-    data object OpenAllApps : LauncherEvent
+    /** Swipe up on home: search opens on the Apps tab without the keyboard. */
+    data object OpenAppsSearch : LauncherEvent
+    /** Swipe down at the top of the results. */
+    data object CloseSearch : LauncherEvent
     data class AllAppsSeenLoaded(val seen: Boolean) : LauncherEvent
     data object CloseAllApps : LauncherEvent
     /** The search bar was tapped. */
@@ -189,10 +194,11 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.WallpaperColorsChanged -> state.copy(darkText = event.darkText)
     is LauncherEvent.BlurAvailabilityChanged -> state.copy(blurAvailable = event.available)
     is LauncherEvent.Tick -> state.copy(now = event.now)
-    LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true, allAppsSeen = true)
+    LauncherEvent.OpenAppsSearch -> state.copy(searchOpen = true, searchFocus = false, searchTab = SearchTab.Apps, query = "", allAppsSeen = true)
+    LauncherEvent.CloseSearch -> closeSearch(state)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
-    LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchTab = state.settings.defaultTab, query = "")
+    LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab, query = "")
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
     is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted)).let { if (event.granted) askDone(it) else ask(it, null, false) }

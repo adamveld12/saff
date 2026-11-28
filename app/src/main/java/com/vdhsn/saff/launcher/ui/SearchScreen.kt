@@ -63,6 +63,8 @@ import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.SearchResult
 import com.vdhsn.saff.launcher.SearchTab
+import com.vdhsn.saff.launcher.Swipe
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.vdhsn.saff.launcher.actionTitle
 import com.vdhsn.saff.launcher.availableActions
 import com.vdhsn.saff.launcher.search
@@ -80,7 +82,8 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
     var shown by remember { mutableStateOf(false) }
     // 0 is the bar at the bottom of home, 1 is the bar at the top with results below.
     val t by animateFloatAsState(if (shown) 1f else 0f, tween(250))
-    LaunchedEffect(Unit) { shown = true; focus.requestFocus() }
+    LaunchedEffect(Unit) { shown = true; if (state.searchFocus) focus.requestFocus() }
+    val closeOnPull = rememberOverscrollSwipe { if (it == Swipe.Down) onEvent(LauncherEvent.CloseSearch) }
     // Covers launching and every way search closes.
     DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
     // Only the results make room for the keyboard: the bar's start position, taken from this box, must not move while the keyboard rises.
@@ -99,7 +102,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     )
                 }
             }
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize().nestedScroll(closeOnPull)) {
                 items(results) { result ->
                     when (result) {
                         is SearchResult.App -> AppRow(
