@@ -26,6 +26,20 @@ Add four secrets in the repo under Settings -> Secrets and variables -> Actions:
 
 Back the keystore and passwords up somewhere safe. Losing them means users can no longer update the app.
 
+## Debug signing key
+
+PR debug APKs are signed with a shared key so a newer PR build installs over an older one. Without it each CI runner generates a fresh debug key and the install fails with a signature mismatch.
+
+Generate it locally (never commit it):
+
+```sh
+keytool -genkeypair -v -keystore saff-debug.jks -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+```
+
+Base64 it as above and add it as the secret `SAFF_DEBUG_KEYSTORE_BASE64`. Without the secret (forks, or not yet configured) the build logs a warning and falls back to the default debug key.
+
+Phones with an older PR build must uninstall it once after this lands, since the old build used a different key.
+
 ## Flow
 
 - Pull requests build a debug APK (`com.saff.launcher.debug`, "saff debug"), which installs next to the release app.
