@@ -84,6 +84,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     Column {
                         DrawerHeader(drawer.label, gestures)
                         AnimatedVisibility(drawer.id == state.expandedDrawer) {
+                            if (apps.isEmpty()) Text("No apps — long-press to add", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
                             ReorderableColumn(
                                 keys = apps.keys.toList(),
                                 onTap = { app, bounds -> onEvent(LauncherEvent.AppClicked(app, bounds)) },
