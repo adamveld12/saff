@@ -22,6 +22,7 @@ class LauncherViewModel(
     private val clock: ClockService,
     private val systemApps: SystemAppsService,
     private val hints: HintService,
+    private val actions: ActionsService,
     wallpaper: WallpaperService,
     blur: BlurService,
     initialCollator: Collator,
@@ -73,6 +74,9 @@ class LauncherViewModel(
             LauncherEvent.ClockClicked -> if (!systemApps.openClock()) send(LauncherEvent.ActionFailed("No clock app found"))
             LauncherEvent.WallpaperPickerRequested -> if (!systemApps.openWallpaperPicker()) send(LauncherEvent.ActionFailed("No wallpaper app found"))
             LauncherEvent.DateClicked -> if (!systemApps.openCalendar()) send(LauncherEvent.ActionFailed("No calendar app found"))
+            is LauncherEvent.ActionClicked -> SEARCH_ACTIONS.find { it.id == event.id }?.let {
+                if (!actions.open(it.fallback)) send(LauncherEvent.ActionFailed("Couldn't open settings"))
+            }
             is LauncherEvent.ActionFailed -> viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             LauncherEvent.SaveFailed, LauncherEvent.SettingsLabelSaveFailed -> {
                 // Show what is actually stored, undoing optimistic changes.

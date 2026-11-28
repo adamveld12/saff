@@ -80,6 +80,7 @@ sealed interface LauncherEvent {
     data object OpenSearch : LauncherEvent
     data class QueryChanged(val text: String) : LauncherEvent
     data class SearchTabSelected(val tab: SearchTab) : LauncherEvent
+    data class ActionClicked(val id: String) : LauncherEvent
     /** The search bar was long-pressed. */
     data object SearchSettingsRequested : LauncherEvent
     data object HomePressed : LauncherEvent
@@ -143,7 +144,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
     LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchTab = SearchTab.All, query = "")
-    LauncherEvent.SearchSettingsRequested -> state
+    LauncherEvent.SearchSettingsRequested, is LauncherEvent.ActionClicked -> state
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)
     LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, searchOpen = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")

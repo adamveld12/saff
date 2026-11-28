@@ -48,9 +48,11 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.sp
 import com.saff.launcher.AppId
+import com.saff.launcher.ICON_DP
 import com.saff.launcher.Dialog
 import com.saff.launcher.LauncherEvent
 import com.saff.launcher.LauncherState
+import com.saff.launcher.SEARCH_ACTIONS
 import com.saff.launcher.SearchResult
 import com.saff.launcher.SearchTab
 import com.saff.launcher.search
@@ -58,7 +60,7 @@ import com.saff.launcher.search
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
-    val results = search(state.query, state.searchTab, state.apps, emptyList())
+    val results = search(state.query, state.searchTab, state.apps, SEARCH_ACTIONS)
     val focus = remember { FocusRequester() }
     val cells = remember { HashMap<AppId, LayoutCoordinates>() }
     // Null when the row is scrolled out of view.
@@ -98,7 +100,12 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                 )
                                 .padding(horizontal = 24.dp, vertical = 8.dp),
                         )
-                        is SearchResult.Action -> Unit
+                        is SearchResult.Action -> Text(
+                            result.action.label, fontSize = 18.sp, style = textShadow,
+                            modifier = Modifier.fillMaxWidth()
+                                .clickable { onEvent(LauncherEvent.ActionClicked(result.action.id)) }
+                                .padding(start = 24.dp + ICON_DP.dp + 16.dp, top = 12.dp, end = 24.dp, bottom = 12.dp),
+                        )
                     }
                 }
             }
@@ -113,7 +120,11 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = {
-                        (results.firstOrNull() as? SearchResult.App)?.let { onEvent(LauncherEvent.AppClicked(it.app.id, boundsOf(it.app.id))) }
+                        when (val first = results.firstOrNull()) {
+                            is SearchResult.App -> onEvent(LauncherEvent.AppClicked(first.app.id, boundsOf(first.app.id)))
+                            is SearchResult.Action -> onEvent(LauncherEvent.ActionClicked(first.action.id))
+                            null -> Unit
+                        }
                     }),
                     decorationBox = { field ->
                         Box {
