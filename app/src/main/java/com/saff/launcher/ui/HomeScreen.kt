@@ -3,6 +3,7 @@ package com.saff.launcher.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -114,7 +115,8 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                                 Text(
                                     "No apps — tap to add", color = LocalContentColor.current.copy(alpha = 0.7f), fontSize = 16.sp, style = textShadow,
                                     modifier = Modifier.fillMaxWidth()
-                                        .pointerInput(drawer.id) { detectTapGestures(onLongPress = { settings() }, onTap = { settings() }) }
+                                        .pointerInput(drawer.id) { detectTapGestures(onLongPress = {}, onTap = { settings() }) }
+                                        .pointerInput(drawer.id) { detectDragGesturesAfterLongPress(onDragEnd = { settings() }, onDrag = { _, _ -> }) }
                                         .padding(start = 16.dp, top = 8.dp, bottom = 16.dp),
                                 )
                             }
