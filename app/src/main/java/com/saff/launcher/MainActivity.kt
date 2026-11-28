@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
@@ -88,7 +89,11 @@ class MainActivity : ComponentActivity() {
                         state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) }
                         if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, state.query, viewModel::send, viewModel::icon)
                         state.message?.let {
-                            Text(it, color = Color.White, modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(24.dp))
+                            Text(
+                                it, color = Color.White,
+                                modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(24.dp)
+                                    .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
                         }
                     }
                 }
