@@ -7,14 +7,18 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.saff.launcher.R
 
 val SEARCH_BAR_HEIGHT = 56.dp
 
@@ -32,6 +36,6 @@ fun SearchPill(modifier: Modifier, content: @Composable RowScope.() -> Unit) =
 fun RowScope.SearchBarContents(middle: @Composable () -> Unit) {
     Text("⌕", fontSize = 24.sp, style = textShadow)
     Box(Modifier.weight(1f).padding(start = 12.dp)) { middle() }
-    Text("🎤", fontSize = 18.sp, modifier = Modifier.padding(start = 12.dp))
-    Text("🌐", fontSize = 18.sp, modifier = Modifier.padding(start = 12.dp))
+    Icon(painterResource(R.drawable.ic_mic), null, Modifier.padding(start = 12.dp).size(22.dp))
+    Icon(painterResource(R.drawable.ic_web), null, Modifier.padding(start = 12.dp).size(22.dp))
 }
