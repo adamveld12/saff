@@ -4,7 +4,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.ImageBitmap
@@ -43,9 +46,12 @@ import java.time.format.FormatStyle
 private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 private val dateFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 
+private val LABEL_SIZE = 24.sp
+private val LABEL_LINE = 32.sp
+
 @Composable
 private fun DrawerHeader(label: String, modifier: Modifier) {
-    Text(label, fontSize = 24.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.fillMaxWidth().padding(vertical = 12.dp))
+    Text(label, fontSize = LABEL_SIZE, lineHeight = LABEL_LINE, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.fillMaxWidth().padding(vertical = 12.dp))
 }
 
 @Composable
@@ -82,6 +88,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 Text(it.format(timeFormat), fontSize = 48.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.ClockClicked) })
                 Text(it.format(dateFormat), fontSize = 18.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.DateClicked) })
             }
+            Spacer(Modifier.height(with(LocalDensity.current) { (LABEL_LINE * 2).toDp() }))
             val autoScroll = remember { AutoScroll(scrollState) }
             CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
             Column(Modifier.fillMaxWidth().onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState)) {
