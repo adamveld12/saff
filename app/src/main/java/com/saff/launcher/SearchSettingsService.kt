@@ -33,7 +33,10 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
     // One "component|userSerial|time" entry per app.
     override fun recents() = prefs.getStringSet(RECENTS, emptySet()).orEmpty().mapNotNull { entry ->
         val parts = entry.split('|')
-        ComponentName.unflattenFromString(parts[0])?.let { AppId(it, parts[1].toLong()) to parts[2].toLong() }
+        val component = ComponentName.unflattenFromString(parts[0])
+        val serial = parts.getOrNull(1)?.toLongOrNull()
+        val at = parts.getOrNull(2)?.toLongOrNull()
+        if (component == null || serial == null || at == null) null else AppId(component, serial) to at
     }.toMap()
 
     override fun recordLaunch(id: AppId) = (recents() + (id to System.currentTimeMillis())).also { all ->
