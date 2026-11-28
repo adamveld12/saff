@@ -16,6 +16,8 @@ data class LauncherState(
 sealed interface LauncherEvent {
     /** [order] compares labels (e.g. a Collator) so sorting stays pure and locale-aware. */
     data class AppsLoaded(val apps: List<AppEntry>, val order: Comparator<Any>) : LauncherEvent
+    /** Locale changed: re-sort the current apps with an [order] built from the new locale. */
+    data class LocaleChanged(val order: Comparator<Any>) : LauncherEvent
     data class Tick(val now: LocalDateTime) : LauncherEvent
     data object OpenAllApps : LauncherEvent
     data object CloseAllApps : LauncherEvent
@@ -28,7 +30,8 @@ sealed interface LauncherEvent {
 
 fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (event) {
     is LauncherEvent.AppsLoaded ->
-        state.copy(apps = event.apps.sortedWith(compareBy(event.order) { it.label }), loading = false)
+        state.copy(apps = sortApps(event.apps, event.order), loading = false)
+    is LauncherEvent.LocaleChanged -> state.copy(apps = sortApps(state.apps, event.order))
     is LauncherEvent.Tick -> state.copy(now = event.now)
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
     LauncherEvent.CloseAllApps, LauncherEvent.HomePressed, LauncherEvent.BackPressed -> state.copy(allAppsOpen = false)
@@ -36,6 +39,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.LaunchSucceeded -> state.copy(allAppsOpen = false)
     LauncherEvent.LaunchFailed -> state.copy(reloadRequests = state.reloadRequests + 1)
 }
+
+private fun sortApps(apps: List<AppEntry>, order: Comparator<Any>) = apps.sortedWith(compareBy(order) { it.label })
 
 fun isHomeIntent(action: String?, categories: Set<String>?): Boolean =
     action == Intent.ACTION_MAIN && categories?.contains(Intent.CATEGORY_HOME) == true

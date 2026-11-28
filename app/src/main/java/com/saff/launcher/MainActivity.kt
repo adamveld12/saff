@@ -1,6 +1,7 @@
 package com.saff.launcher
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -47,6 +48,11 @@ class MainActivity : ComponentActivity() {
             }
             BackHandler { viewModel.send(LauncherEvent.BackPressed) }
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        viewModel.send(LauncherEvent.LocaleChanged(Collator.getInstance(newConfig.locales[0])))
     }
 
     override fun onNewIntent(intent: Intent) {
