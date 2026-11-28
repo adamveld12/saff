@@ -1,4 +1,4 @@
-# saff
+# Saffron
 
 **A minimal, fast Android launcher.**
 
@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Min SDK](https://img.shields.io/badge/min%20SDK-26-green)
 
-saff replaces your home screen with a short list of named drawers. Tap a drawer to see the apps inside it, swipe up for everything else.
+Saffron replaces your home screen with a short list of named drawers. Tap a drawer to see the apps inside it, swipe up for everything else.
 
 ## Features
 
@@ -14,16 +14,15 @@ saff replaces your home screen with a short list of named drawers. Tap a drawer 
 - **Configurable rows and columns** per drawer
 - **All apps** grid, one swipe up
 - **Wallpaper** with adaptive text colour for readability
-
-Coming soon: universal search across apps, actions and the web.
+- **Universal search** across apps, device actions and the web, with a configurable web engine and voice input
 
 ## Privacy
 
-saff declares no internet permission, has no tracking and no analytics. Nothing leaves your device. See the [privacy policy](https://adamveld12.github.io/saff/privacy).
+Saffron declares no internet permission, has no tracking and no analytics. Nothing leaves your device. See the [privacy policy](https://adamveld12.github.io/saff/privacy).
 
 ## Install
 
-Download the latest APK from [GitHub Releases](https://github.com/adamveld12/saff/releases) and install it. Requires Android 8.0 or newer. Then set saff as your default home app.
+Download the latest APK from [GitHub Releases](https://github.com/adamveld12/saff/releases) and install it. Requires Android 8.0 or newer. Then set Saffron as your default home app.
 
 ## Development
 
