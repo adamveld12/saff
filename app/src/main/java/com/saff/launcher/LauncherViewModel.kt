@@ -103,6 +103,7 @@ class LauncherViewModel(
                 }
                 if (!done) send(LauncherEvent.ActionFailed("Couldn't run ${it.label}"))
             }
+            is LauncherEvent.VoiceHeard -> if (event.voice == VoiceEvent.Failed) send(LauncherEvent.ActionFailed("Didn't catch that"))
             is LauncherEvent.SearchSettingsChanged -> searchSettings.save(event.settings)
             LauncherEvent.RecentsCleared -> searchSettings.clearRecents()
             LauncherEvent.GrantPermissionsRequested -> nextPermission(state.device)?.let {
