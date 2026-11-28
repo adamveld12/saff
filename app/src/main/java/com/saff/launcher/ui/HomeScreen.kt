@@ -2,6 +2,7 @@ package com.saff.launcher.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -73,7 +74,13 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 for (drawer in state.drawers) {
-                    DrawerHeader(drawer.label, Modifier.clickable { onEvent(LauncherEvent.DrawerClicked(drawer.id)) })
+                    DrawerHeader(
+                        drawer.label,
+                        Modifier.combinedClickable(
+                            onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.DrawerMenu(drawer.id))) },
+                            onClick = { onEvent(LauncherEvent.DrawerClicked(drawer.id)) },
+                        ),
+                    )
                     AnimatedVisibility(drawer.id == state.expandedDrawer) {
                         Column {
                             for (app in installedApps(drawer, state.apps)) {
@@ -83,10 +90,13 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                                     Modifier
                                         .fillMaxWidth()
                                         .onGloballyPositioned { coords = it }
-                                        .clickable {
-                                            val bounds = coords?.takeIf { it.isAttached }?.boundsInWindow()?.roundToIntRect()
-                                            onEvent(LauncherEvent.AppClicked(app.id, bounds))
-                                        }
+                                        .combinedClickable(
+                                            onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.DrawerAppMenu(drawer.id, app.id))) },
+                                            onClick = {
+                                                val bounds = coords?.takeIf { it.isAttached }?.boundsInWindow()?.roundToIntRect()
+                                                onEvent(LauncherEvent.AppClicked(app.id, bounds))
+                                            },
+                                        )
                                         .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
                                 )
                             }
