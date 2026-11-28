@@ -68,7 +68,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.vdhsn.saff.launcher.actionTitle
 import com.vdhsn.saff.launcher.availableActions
 import com.vdhsn.saff.launcher.search
-import com.vdhsn.saff.launcher.webTemplate
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -146,7 +145,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             }
         }
         SearchPill(Modifier.padding(horizontal = 24.dp).offset(y = lerp(maxHeight - SEARCH_BAR_HEIGHT - 24.dp, 8.dp, t)), { onEvent(LauncherEvent.SearchSettingsRequested) }) {
-            SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable }, state.voiceLevel.takeIf { state.listening }, { onEvent(LauncherEvent.WebSearchRequested(state.query)) }.takeIf { webTemplate(state.settings) != null }) {
+            SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable }, state.voiceLevel.takeIf { state.listening }) {
                 BasicTextField(
                     state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
                     Modifier.fillMaxWidth().focusRequester(focus),

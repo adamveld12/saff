@@ -48,7 +48,6 @@ import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.Swipe
 import com.vdhsn.saff.launcher.classifySwipe
-import com.vdhsn.saff.launcher.webTemplate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -102,7 +101,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             }
             // Swipes on the bar reach the home gesture above; only taps are handled here.
             SearchPill(Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onEvent(LauncherEvent.OpenSearch) }) }, { onEvent(LauncherEvent.SearchSettingsRequested) }) {
-                SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable }, null, { onEvent(LauncherEvent.OpenSearch) }.takeIf { webTemplate(state.settings) != null }) { Text("Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f)) }
+                SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable }, null) { Text("Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f)) }
             }
         }
         Column {
