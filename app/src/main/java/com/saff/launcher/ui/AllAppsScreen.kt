@@ -45,23 +45,7 @@ fun AllAppsScreen(
     loadIcon: suspend (AppId) -> ImageBitmap?,
 ) {
     val listState = rememberLazyListState()
-    val density = LocalDensity.current
-    // Swipe down while already at the top closes the screen.
-    val closeOnPull = remember {
-        object : NestedScrollConnection {
-            var pulled = 0f
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                pulled = if (consumed.y != 0f) 0f else pulled + available.y
-                return Offset.Zero
-            }
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                val swipe = with(density) { classifySwipe(0f, pulled, available.y, 100.dp.toPx(), 800.dp.toPx()) }
-                pulled = 0f
-                if (swipe == Swipe.Down) onEvent(LauncherEvent.CloseAllApps)
-                return Velocity.Zero
-            }
-        }
-    }
+    val closeOnPull = rememberOverscrollSwipe { if (it == Swipe.Down) onEvent(LauncherEvent.CloseAllApps) }
     Box(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
         LazyColumn(Modifier.fillMaxSize().nestedScroll(closeOnPull), state = listState) {
             items(apps, key = { it.id.toString() }) { app ->
