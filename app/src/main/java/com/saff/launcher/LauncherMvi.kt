@@ -17,6 +17,8 @@ data class LauncherState(
     val searchOpen: Boolean = false,
     val searchTab: SearchTab = SearchTab.All,
     val settings: SearchSettings = SearchSettings(),
+    /** Each app's last launch time. */
+    val recents: Map<AppId, Long> = emptyMap(),
     /** The Search settings page is open. */
     val searchSettingsOpen: Boolean = false,
     /** Text typed in the search bar; cleared whenever search closes. */
@@ -97,6 +99,8 @@ sealed interface LauncherEvent {
     /** The search bar was long-pressed. */
     data object SearchSettingsRequested : LauncherEvent
     data class SearchSettingsChanged(val settings: SearchSettings) : LauncherEvent
+    data class RecentsChanged(val recents: Map<AppId, Long>) : LauncherEvent
+    data object RecentsCleared : LauncherEvent
     /** Opens the page where the next missing permission is granted. */
     data object GrantPermissionsRequested : LauncherEvent
     data object HomePressed : LauncherEvent
@@ -163,6 +167,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.GrantPermissionsRequested, is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested -> state
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     is LauncherEvent.SearchSettingsChanged -> state.copy(settings = event.settings)
+    is LauncherEvent.RecentsChanged -> state.copy(recents = event.recents)
+    LauncherEvent.RecentsCleared -> state.copy(recents = emptyMap())
     LauncherEvent.ResultOpened -> state.copy(searchOpen = false, query = "")
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
     LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1)

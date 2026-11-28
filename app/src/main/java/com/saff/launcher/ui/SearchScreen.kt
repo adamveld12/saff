@@ -71,7 +71,7 @@ import com.saff.launcher.webTemplate
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
-    val results = search(state.query, state.searchTab, state.apps, availableActions(state.device), state.settings)
+    val results = search(state.query, state.searchTab, state.apps, availableActions(state.device), state.recents, state.settings)
     val focus = remember { FocusRequester() }
     val cells = remember { HashMap<AppId, LayoutCoordinates>() }
     // Null when the row is scrolled out of view.

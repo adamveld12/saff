@@ -39,6 +39,8 @@ data class SearchSettings(
     /** Apps, then actions, then the web row; otherwise one list by relevance. */
     val grouped: Boolean = false,
     val defaultTab: SearchTab = SearchTab.All,
+    /** Remember launched apps for suggestions and ranking. */
+    val recents: Boolean = true,
 )
 
 /** The engine's URL with %s for the query; null when web results are off or a custom URL lacks %s. */
@@ -68,15 +70,32 @@ private fun matchRank(text: String, needle: String): Int? {
     }
 }
 
-/** Results for [query] on [tab]: one list by match quality, or apps then actions when [SearchSettings.grouped]; All ends with the web row. Result types switched off are left out. Empty for a blank query. */
-fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<SearchAction>, settings: SearchSettings): List<SearchResult> {
+private const val SUGGESTIONS = 4
+
+/** A match: lower [rank] is better; among equals the more recently launched app comes first. */
+private data class Hit(val rank: Int, val launchedAt: Long, val result: SearchResult)
+
+private val byRelevance = compareBy<Hit>({ it.rank }, { -it.launchedAt })
+
+/**
+ * Results for [query] on [tab]: one list by match quality then recency, or apps then actions when [SearchSettings.grouped]; All ends with the web row.
+ * Result types switched off are left out. A blank query gives up to 4 recent apps and 4 actions.
+ */
+fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, Long>, settings: SearchSettings): List<SearchResult> {
     val needle = fold(query.trim())
-    if (needle.isEmpty()) return emptyList()
+    val showApps = tab != SearchTab.Actions && settings.apps
+    val showActions = tab != SearchTab.Apps && settings.actions
+    val launched = if (settings.recents) recents else emptyMap()
+    if (needle.isEmpty()) {
+        val recentApps = launched.entries.sortedByDescending { it.value }.mapNotNull { (id, _) -> apps.find { it.id == id } }.take(SUGGESTIONS)
+        return (if (showApps) recentApps.map { SearchResult.App(it) } else emptyList()) + (if (showActions) actions.take(SUGGESTIONS).map { SearchResult.Action(it) } else emptyList())
+    }
     // Apps that matched only by package name rank after every label match.
-    val appHits = if (tab == SearchTab.Actions || !settings.apps) emptyList() else filterApps(apps, query).map { (matchRank(it.label, needle) ?: 4) to SearchResult.App(it) }
-    val actionHits = if (tab == SearchTab.Apps || !settings.actions) emptyList() else actions.mapNotNull { action ->
-        (listOf(action.label) + action.keywords).mapNotNull { matchRank(it, needle) }.minOrNull()?.let { it to SearchResult.Action(action) }
+    val appHits = if (!showApps) emptyList() else filterApps(apps, query).map { Hit(matchRank(it.label, needle) ?: 4, launched[it.id] ?: 0L, SearchResult.App(it)) }
+    val actionHits = if (!showActions) emptyList() else actions.mapNotNull { action ->
+        (listOf(action.label) + action.keywords).mapNotNull { matchRank(it, needle) }.minOrNull()?.let { Hit(it, 0L, SearchResult.Action(action)) }
     }
     val web = if (tab == SearchTab.All && webTemplate(settings) != null) listOf(SearchResult.Web(query.trim())) else emptyList()
-    return (if (settings.grouped) appHits.sortedBy { it.first } + actionHits.sortedBy { it.first } else (appHits + actionHits).sortedBy { it.first }).map { it.second } + web
+    val ranked = if (settings.grouped) appHits.sortedWith(byRelevance) + actionHits.sortedWith(byRelevance) else (appHits + actionHits).sortedWith(byRelevance)
+    return ranked.map { it.result } + web
 }
