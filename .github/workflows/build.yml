@@ -60,14 +60,18 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/saff-release.jks"
           export SAFF_KEYSTORE_FILE="$RUNNER_TEMP/saff-release.jks"
           mise run build:release
+          mise run bundle:release
           mv app/build/outputs/apk/release/app-release.apk "saff-${SAFF_VERSION_NAME}.apk"
+          mv app/build/outputs/bundle/release/app-release.aab "saff-${SAFF_VERSION_NAME}.aab"
       - if: github.event_name == 'pull_request'
         run: mv app/build/outputs/apk/debug/app-debug.apk saff-debug.apk
       - id: upload
         uses: actions/upload-artifact@v5
         with:
           name: saff-apk
-          path: saff-*.apk
+          path: |
+            saff-*.apk
+            saff-*.aab
       - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v8
         env:
@@ -108,5 +112,5 @@ jobs:
           prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           { echo '<!-- changelog -->'; .github/scripts/changelog.sh ${prev:+"$prev..HEAD"}; } > notes.md
           gh release create "$TAG" --draft --title "$TAG" --prerelease \
-            --target "$GITHUB_SHA" --notes-file notes.md "saff-$TAG.apk"
+            --target "$GITHUB_SHA" --notes-file notes.md "saff-$TAG.apk" "saff-$TAG.aab"
           gh release edit "$TAG" --draft=false --prerelease
