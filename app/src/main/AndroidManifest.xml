@@ -27,6 +27,7 @@
             android:exported="true"
             android:configChanges="locale|layoutDirection"
             android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
             android:stateNotNeeded="true"
             android:excludeFromRecents="true">
             <intent-filter>
