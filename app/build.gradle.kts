@@ -14,7 +14,7 @@ android {
         targetSdk = 37
         versionCode = System.getenv("SAFF_VERSION_CODE")?.toInt() ?: 1
         versionName = System.getenv("SAFF_VERSION_NAME") ?: "dev"
-        manifestPlaceholders["appLabel"] = "saff"
+        manifestPlaceholders["appLabel"] = "Saffron"
     }
 
     signingConfigs {
@@ -39,7 +39,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "saff debug"
+            manifestPlaceholders["appLabel"] = "Saffron debug"
         }
         release {
             isMinifyEnabled = true
