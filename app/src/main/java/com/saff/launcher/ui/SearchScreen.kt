@@ -77,8 +77,9 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
     LaunchedEffect(Unit) { shown = true; focus.requestFocus() }
     // Covers launching and every way search closes.
     DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
-    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
-        Column(Modifier.fillMaxSize().alpha(t).padding(top = SEARCH_BAR_HEIGHT + 24.dp)) {
+    // Only the results make room for the keyboard: the bar's start position, taken from this box, must not move while the keyboard rises.
+    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+        Column(Modifier.fillMaxSize().imePadding().alpha(t).padding(top = SEARCH_BAR_HEIGHT + 24.dp)) {
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 SearchTab.entries.forEach { tab ->
                     val selected = tab == state.searchTab
