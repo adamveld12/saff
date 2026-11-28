@@ -19,7 +19,7 @@ Coming soon: universal search across apps, actions and the web.
 
 ## Privacy
 
-saff declares no internet permission, has no tracking and no analytics. Nothing leaves your device.
+saff declares no internet permission, has no tracking and no analytics. Nothing leaves your device. See the [privacy policy](https://adamveld12.github.io/saff/privacy).
 
 ## Install
 
