@@ -15,7 +15,7 @@ token=$(curl -fsS https://oauth2.googleapis.com/token \
 api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$1"
 call() { curl -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' "$@"; }
 notes=$(mktemp)
-grep -vx '<!-- changelog -->' "$3" | awk '{n += length($0) + 1; if (n > 500) exit; print}' > "$notes"
+grep -vx '<!-- changelog -->' "$3" | awk '{n += length($0) + 1; if (n > 500) {if (NR == 1) print substr($0, 1, 500); exit} print}' > "$notes"
 edit=$(call -X POST "$api/edits" -d '{}' | jq -r .id)
 body=$(jq -nc --arg c "$2" --rawfile n "$notes" \
   '{track:"production",releases:[{status:"draft",versionCodes:[$c],releaseNotes:[{language:"en-US",text:$n}]}]}')
