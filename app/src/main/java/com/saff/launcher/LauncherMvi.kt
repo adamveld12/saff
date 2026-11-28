@@ -68,6 +68,10 @@ sealed interface LauncherEvent {
     data class LayoutChanged(val id: Long, val layout: DrawerLayout) : LauncherEvent
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
     data object SaveFailed : LauncherEvent
+    data object ClockClicked : LauncherEvent
+    data object DateClicked : LauncherEvent
+    /** A requested action could not run; [message] is shown briefly. */
+    data class ActionFailed(val message: String) : LauncherEvent
     data object MessageCleared : LauncherEvent
     /** The database refused [label] for [dialog]. */
     data class LabelRejected(val dialog: Dialog, val label: String) : LauncherEvent
@@ -109,6 +113,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
     is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = initialInput(state, event.dialog), inputTruncated = false, rejectedLabel = null)
     LauncherEvent.SaveFailed -> state.copy(message = "Couldn't save changes")
+    LauncherEvent.ClockClicked, LauncherEvent.DateClicked -> state
+    is LauncherEvent.ActionFailed -> state.copy(message = event.message)
     LauncherEvent.MessageCleared -> state.copy(message = null)
     is LauncherEvent.LabelRejected ->
         if (event.dialog is Dialog.RenameDrawer && state.drawers.none { it.id == event.dialog.id }) state

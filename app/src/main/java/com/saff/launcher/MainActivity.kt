@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
                     LauncherAppsService(applicationContext),
                     RoomDrawersService(applicationContext),
                     SystemClockService(applicationContext),
+                    IntentSystemAppsService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),
                 ) as T
         }
