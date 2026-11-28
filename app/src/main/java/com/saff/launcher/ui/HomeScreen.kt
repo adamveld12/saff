@@ -85,7 +85,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 ReorderableColumn(
                     keys = state.drawers.map { it.id },
                     onTap = { id, _ -> onEvent(LauncherEvent.DrawerClicked(id)) },
-                    onMenu = { onEvent(LauncherEvent.ShowDialog(Dialog.DrawerMenu(it))) },
+                    onMenu = { onEvent(LauncherEvent.OpenSettings(it)) },
                     onReorder = { onEvent(LauncherEvent.DrawersReordered(it)) },
                 ) { id, gestures ->
                     val drawer = state.drawers.first { it.id == id }
@@ -93,7 +93,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     Column {
                         DrawerHeader(drawer.label, gestures)
                         AnimatedVisibility(drawer.id == state.expandedDrawer) {
-                            if (apps.isEmpty()) Text("No apps — long-press to add", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
+                            if (apps.isEmpty()) Text("No apps — long-press the drawer to add", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
                             val tap = { app: AppId, bounds: IntRect? -> onEvent(LauncherEvent.AppClicked(app, bounds)) }
                             val menu = { app: AppId -> onEvent(LauncherEvent.ShowDialog(Dialog.DrawerAppMenu(drawer.id, app))) }
                             val reorder = { ids: List<AppId> -> onEvent(DrawerAppsEvent.Reorder(drawer.id, ids)) }

@@ -40,8 +40,6 @@ data class LauncherState(
 sealed interface Dialog {
     /** Label prompt for a new drawer, optionally seeded with [app]. */
     data class NewDrawer(val app: AppId?) : Dialog
-    data class RenameDrawer(val id: Long) : Dialog
-    data class DrawerMenu(val id: Long) : Dialog
     data class ConfirmDelete(val id: Long) : Dialog
     data class DrawerAppMenu(val drawerId: Long, val app: AppId) : Dialog
     data class AllAppsMenu(val app: AppId) : Dialog
@@ -92,7 +90,6 @@ sealed interface LauncherEvent {
     data class InputChanged(val text: String) : LauncherEvent
     data object DialogDismissed : LauncherEvent
     data class NewDrawerConfirmed(val label: String, val app: AppId?) : LauncherEvent
-    data class RenameConfirmed(val id: Long, val label: String) : LauncherEvent
     data class DrawerDeleted(val id: Long) : LauncherEvent
     data class DrawersReordered(val ids: List<Long>) : LauncherEvent
     data class PackageRemoved(val packageName: String, val userSerial: Long) : LauncherEvent
@@ -145,24 +142,21 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     }
     is LauncherEvent.DrawerClicked ->
         state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
-    is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = initialInput(state, event.dialog), inputTruncated = false, rejectedLabel = null)
+    is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = "", inputTruncated = false, rejectedLabel = null)
     LauncherEvent.SaveFailed -> state.copy(message = "Couldn't save changes")
     LauncherEvent.SettingsLabelSaveFailed -> state.copy(message = "Couldn't save changes", settingsResync = true)
     LauncherEvent.ClockClicked, LauncherEvent.DateClicked -> state
     is LauncherEvent.ActionFailed -> state.copy(message = event.message)
     LauncherEvent.MessageCleared -> state.copy(message = null)
     is LauncherEvent.LabelRejected ->
-        if (event.dialog is Dialog.RenameDrawer && state.drawers.none { it.id == event.dialog.id }) state
-        else state.copy(dialog = event.dialog, input = event.label, inputTruncated = false, rejectedLabel = event.label)
+        state.copy(dialog = event.dialog, input = event.label, inputTruncated = false, rejectedLabel = event.label)
     is LauncherEvent.InputChanged -> {
-        val isLabel = state.dialog is Dialog.NewDrawer || state.dialog is Dialog.RenameDrawer
+        val isLabel = state.dialog is Dialog.NewDrawer
         state.copy(input = if (isLabel) event.text.take(MAX_LABEL) else event.text, inputTruncated = isLabel && event.text.length > MAX_LABEL)
     }
     LauncherEvent.DialogDismissed -> state.copy(dialog = null, input = "", rejectedLabel = null)
     // The new drawer arrives through DrawersLoaded once stored.
     is LauncherEvent.NewDrawerConfirmed -> state.copy(dialog = null, input = "")
-    // The renamed drawer arrives through DrawersLoaded once stored.
-    is LauncherEvent.RenameConfirmed -> state.copy(dialog = null, input = "")
     is LauncherEvent.DrawerDeleted -> state.copy(
         drawers = state.drawers.filterNot { it.id == event.id },
         expandedDrawer = state.expandedDrawer.takeUnless { it == event.id },
@@ -184,8 +178,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
 
 /** Why the label in the open dialog cannot be used, or null. */
 fun labelError(state: LauncherState): String? {
-    val renaming = (state.dialog as? Dialog.RenameDrawer)?.id
-    val taken = state.drawers.any { it.id != renaming && it.label.trim().equals(state.input.trim(), ignoreCase = true) } ||
+    val taken = state.drawers.any { it.label.trim().equals(state.input.trim(), ignoreCase = true) } ||
         state.rejectedLabel?.equals(state.input.trim(), ignoreCase = true) == true
     return if (taken) "A drawer with this name exists" else null
 }
@@ -197,9 +190,6 @@ fun settingsLabelError(state: LauncherState): String? {
         state.settingsRejected?.equals(typed, ignoreCase = true) == true
     return if (taken) "A drawer with this name exists" else null
 }
-
-private fun initialInput(state: LauncherState, dialog: Dialog) =
-    if (dialog is Dialog.RenameDrawer) state.drawers.find { it.id == dialog.id }?.label.orEmpty() else ""
 
 fun newApps(apps: List<AppId>, event: DrawerAppsEvent): List<AppId> = when (event) {
     is DrawerAppsEvent.Add -> if (event.app in apps) apps else apps + event.app

@@ -34,18 +34,6 @@ import com.saff.launcher.labelError
 fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
     when (val dialog = state.dialog) {
         is Dialog.NewDrawer -> LabelDialog("New drawer", state, { onEvent(LauncherEvent.NewDrawerConfirmed(it, dialog.app)) }, onEvent)
-        is Dialog.RenameDrawer -> state.drawers.find { it.id == dialog.id }?.let { drawer ->
-            LabelDialog("Rename drawer", state, { onEvent(LauncherEvent.RenameConfirmed(dialog.id, it)) }, onEvent)
-        }
-        is Dialog.DrawerMenu -> MenuDialog(
-            listOf(
-                "Add apps" to LauncherEvent.ShowDialog(Dialog.Picker(dialog.id)),
-                "Rename" to LauncherEvent.ShowDialog(Dialog.RenameDrawer(dialog.id)),
-                "Settings" to LauncherEvent.OpenSettings(dialog.id),
-                "Delete" to LauncherEvent.ShowDialog(Dialog.ConfirmDelete(dialog.id)),
-            ),
-            onEvent,
-        )
         is Dialog.ConfirmDelete -> state.drawers.find { it.id == dialog.id }?.let { drawer ->
             AlertDialog(
                 onDismissRequest = { onEvent(LauncherEvent.DialogDismissed) },
