@@ -2,6 +2,7 @@ package com.saff.launcher
 
 import android.content.Intent
 import androidx.compose.ui.unit.IntRect
+import java.text.Normalizer
 import java.time.LocalDateTime
 
 data class LauncherState(
@@ -209,7 +210,16 @@ fun installedApps(drawer: DrawerContent, apps: List<AppEntry>): List<AppEntry> {
     return drawer.apps.mapNotNull { byId[it] }
 }
 
-fun filterApps(apps: List<AppEntry>, query: String) = apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
+private val combiningMarks = Regex("\\p{M}+")
+
+/** Lowercased text without accents, so "Café" and "cafe" compare equal. */
+private fun fold(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD).replace(combiningMarks, "").lowercase()
+
+/** Apps whose label or package name contains [query], ignoring case and accents. */
+fun filterApps(apps: List<AppEntry>, query: String): List<AppEntry> {
+    val needle = fold(query.trim())
+    return apps.filter { needle in fold(it.label) || needle in it.id.component.packageName.lowercase() }
+}
 
 /** Index where a dragged item lands: [from]'s center moved by [dy] among items of the given [heights]. */
 fun dropIndex(heights: List<Int>, from: Int, dy: Float): Int {
