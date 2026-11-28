@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -45,7 +47,9 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.roundToIntRect
@@ -53,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.saff.launcher.ActionKind
 import com.saff.launcher.AppId
 import com.saff.launcher.ICON_DP
+import com.saff.launcher.R
 import com.saff.launcher.Dialog
 import com.saff.launcher.LauncherEvent
 import com.saff.launcher.LauncherState
@@ -65,7 +70,7 @@ import com.saff.launcher.search
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
-    val results = search(state.query, state.searchTab, state.apps, availableActions(state.device))
+    val results = search(state.query, state.searchTab, state.apps, availableActions(state.device), state.settings)
     val focus = remember { FocusRequester() }
     val cells = remember { HashMap<AppId, LayoutCoordinates>() }
     // Null when the row is scrolled out of view.
@@ -120,12 +125,21 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                 }
                             }
                         }
+                        is SearchResult.Web -> Row(
+                            Modifier.fillMaxWidth()
+                                .clickable { onEvent(LauncherEvent.WebSearchRequested(result.query)) }
+                                .padding(horizontal = 24.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(painterResource(R.drawable.ic_web), null, Modifier.size(ICON_DP.dp).padding(8.dp))
+                            Text("Search the web for \"${result.query}\"", fontSize = 18.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
+                        }
                     }
                 }
             }
         }
         SearchPill(Modifier.padding(horizontal = 24.dp).offset(y = lerp(maxHeight - SEARCH_BAR_HEIGHT - 24.dp, 8.dp, t))) {
-            SearchBarContents {
+            SearchBarContents({ onEvent(LauncherEvent.WebSearchRequested(state.query)) }) {
                 BasicTextField(
                     state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
                     Modifier.fillMaxWidth().focusRequester(focus),
@@ -137,7 +151,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                         when (val first = results.firstOrNull()) {
                             is SearchResult.App -> onEvent(LauncherEvent.AppClicked(first.app.id, boundsOf(first.app.id)))
                             is SearchResult.Action -> onEvent(LauncherEvent.ActionClicked(first.action.id))
-                            null -> Unit
+                            is SearchResult.Web, null -> onEvent(LauncherEvent.WebSearchRequested(state.query))
                         }
                     }),
                     decorationBox = { field ->

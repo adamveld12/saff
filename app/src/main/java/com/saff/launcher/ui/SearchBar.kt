@@ -1,6 +1,7 @@
 package com.saff.launcher.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -33,9 +34,9 @@ fun SearchPill(modifier: Modifier, content: @Composable RowScope.() -> Unit) =
 
 /** Search icon, then [middle] filling the width, then the mic and web buttons. */
 @Composable
-fun RowScope.SearchBarContents(middle: @Composable () -> Unit) {
+fun RowScope.SearchBarContents(onWeb: () -> Unit, middle: @Composable () -> Unit) {
     Text("⌕", fontSize = 24.sp, style = textShadow)
     Box(Modifier.weight(1f).padding(start = 12.dp)) { middle() }
     Icon(painterResource(R.drawable.ic_mic), null, Modifier.padding(start = 12.dp).size(22.dp))
-    Icon(painterResource(R.drawable.ic_web), null, Modifier.padding(start = 12.dp).size(22.dp))
+    Icon(painterResource(R.drawable.ic_web), "Search the web", Modifier.padding(start = 4.dp).clickable(onClick = onWeb).padding(8.dp).size(22.dp))
 }
