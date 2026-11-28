@@ -98,6 +98,7 @@ sealed interface LauncherEvent {
     /** A result opened another screen or app, so search closes. */
     data object ResultOpened : LauncherEvent
     data object Resumed : LauncherEvent
+    data object Paused : LauncherEvent
     data class DeviceStateChanged(val device: DeviceState) : LauncherEvent
     data class BrightnessChanged(val fraction: Float) : LauncherEvent
     data class AutoBrightnessChanged(val on: Boolean) : LauncherEvent
@@ -194,6 +195,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     }
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
     LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1)
+    LauncherEvent.Paused -> state.copy(listening = false, voiceLevel = 0f)
     is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device)
     is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction, autoBrightness = false))
     is LauncherEvent.AutoBrightnessChanged -> state.copy(device = state.device.copy(autoBrightness = event.on))
