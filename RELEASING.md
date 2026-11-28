@@ -65,3 +65,12 @@ Flow:
 - Every trunk pre-release uploads its AAB to the **internal** testing track (status completed) together with the R8 mapping file for crash deobfuscation. The versionCode is `run_number * 10 + run_attempt`, so re-runs get a fresh, higher value (the tag carries both numbers).
 - Promoting a release moves that same versionCode from internal to the **production** track as a **draft**, with the release notes (cut at the last whole line under Play's 500 characters) as en-US notes. The AAB is not uploaded again, since Play rejects a duplicate versionCode.
 - Open Play Console, review the production draft and send it for review manually.
+
+## Internal app sharing
+
+Same-repo PRs also upload a `share` build (`com.vdhsn.saff.launcher`, "Saffron share", debug-signed) to Play internal app sharing, and the sticky PR comment links the result next to the debug APK. Play re-signs the upload with its own key.
+
+- The service account from the Google Play section needs access to the app (it already does if it can release). Without `SAFF_PLAY_SERVICE_ACCOUNT_JSON` the step logs a warning and is skipped.
+- One-time phone setting: Play Store -> Settings -> About -> tap "Play Store version" 7 times, then Settings -> General -> enable Internal app sharing.
+- A shared build has the same package as the Play internal-test install but a different signing key, so they cannot be installed over each other. Uninstall one to switch to the other.
+- Fork PRs skip it (no secrets); use the debug APK link there.
