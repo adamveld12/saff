@@ -1,4 +1,4 @@
-package com.saff.launcher.ui
+package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saff.launcher.R
+import com.vdhsn.saff.launcher.R
 
 val SEARCH_BAR_HEIGHT = 56.dp
 

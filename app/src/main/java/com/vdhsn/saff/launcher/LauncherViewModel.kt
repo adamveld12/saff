@@ -1,4 +1,4 @@
-package com.saff.launcher
+package com.vdhsn.saff.launcher
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel

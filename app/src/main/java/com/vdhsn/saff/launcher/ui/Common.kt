@@ -1,4 +1,4 @@
-package com.saff.launcher.ui
+package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
@@ -12,8 +12,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
-import com.saff.launcher.Swipe
-import com.saff.launcher.classifySwipe
+import com.vdhsn.saff.launcher.Swipe
+import com.vdhsn.saff.launcher.classifySwipe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,9 +35,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saff.launcher.AppEntry
-import com.saff.launcher.AppId
-import com.saff.launcher.ICON_DP
+import com.vdhsn.saff.launcher.AppEntry
+import com.vdhsn.saff.launcher.AppId
+import com.vdhsn.saff.launcher.ICON_DP
 
 /** Soft shadow that keeps text readable over any wallpaper. */
 val textShadow = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 6f))

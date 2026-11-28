@@ -1,4 +1,4 @@
-package com.saff.launcher.ui
+package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -34,10 +34,10 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.zIndex
-import com.saff.launcher.edgeScroll
-import com.saff.launcher.gridDropIndex
-import com.saff.launcher.moved
-import com.saff.launcher.slotAfter
+import com.vdhsn.saff.launcher.edgeScroll
+import com.vdhsn.saff.launcher.gridDropIndex
+import com.vdhsn.saff.launcher.moved
+import com.vdhsn.saff.launcher.slotAfter
 import kotlin.math.roundToInt
 
 private val CELL_WIDTH = 72.dp

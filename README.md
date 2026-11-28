@@ -52,8 +52,8 @@ Kotlin, Jetpack Compose (Material 3), Room, and MVI with pure reducers (`(State,
 ## Project structure
 
 ```
-app/src/main/java/com/saff/launcher/     reducers, view model, services
-app/src/main/java/com/saff/launcher/ui/  Compose screens
+app/src/main/java/com/vdhsn/saff/launcher/     reducers, view model, services
+app/src/main/java/com/vdhsn/saff/launcher/ui/  Compose screens
 .github/                                 CI workflows and changelog script
 mise.toml                                tools and tasks
 ```

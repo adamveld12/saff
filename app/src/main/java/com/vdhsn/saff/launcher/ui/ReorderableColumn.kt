@@ -1,4 +1,4 @@
-package com.saff.launcher.ui
+package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -31,10 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.zIndex
-import com.saff.launcher.dropIndex
-import com.saff.launcher.edgeScroll
-import com.saff.launcher.moved
-import com.saff.launcher.shiftOf
+import com.vdhsn.saff.launcher.dropIndex
+import com.vdhsn.saff.launcher.edgeScroll
+import com.vdhsn.saff.launcher.moved
+import com.vdhsn.saff.launcher.shiftOf
 
 /**
  * Column whose items can be tapped, long-pressed and dragged to reorder. Other items shift to make

@@ -1,4 +1,4 @@
-package com.saff.launcher.ui
+package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -7,7 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import com.saff.launcher.DrawerAppsEvent
+import com.vdhsn.saff.launcher.DrawerAppsEvent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,20 +23,20 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.ImageBitmap
-import com.saff.launcher.AppId
-import com.saff.launcher.Dialog
-import com.saff.launcher.installedApps
-import com.saff.launcher.DrawerContent
-import com.saff.launcher.DrawerLayout
+import com.vdhsn.saff.launcher.AppId
+import com.vdhsn.saff.launcher.Dialog
+import com.vdhsn.saff.launcher.installedApps
+import com.vdhsn.saff.launcher.DrawerContent
+import com.vdhsn.saff.launcher.DrawerLayout
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.input.ImeAction
-import com.saff.launcher.LauncherEvent
-import com.saff.launcher.LauncherState
-import com.saff.launcher.MAX_LABEL
-import com.saff.launcher.settingsLabelError
+import com.vdhsn.saff.launcher.LauncherEvent
+import com.vdhsn.saff.launcher.LauncherState
+import com.vdhsn.saff.launcher.MAX_LABEL
+import com.vdhsn.saff.launcher.settingsLabelError
 
 /** Full-screen settings of one drawer; the app list reuses the app picker. */
 @Composable

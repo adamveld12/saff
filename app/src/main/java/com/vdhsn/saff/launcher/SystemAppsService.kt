@@ -1,4 +1,4 @@
-package com.saff.launcher
+package com.vdhsn.saff.launcher
 
 import android.content.ActivityNotFoundException
 import android.content.Context

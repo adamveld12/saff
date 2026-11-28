@@ -1,4 +1,4 @@
-package com.saff.launcher.ui
+package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -12,9 +12,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.ImageBitmap
-import com.saff.launcher.AppEntry
-import com.saff.launcher.AppId
-import com.saff.launcher.filterApps
+import com.vdhsn.saff.launcher.AppEntry
+import com.vdhsn.saff.launcher.AppId
+import com.vdhsn.saff.launcher.filterApps
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,12 +22,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saff.launcher.Dialog
-import com.saff.launcher.DrawerAppsEvent
-import com.saff.launcher.LauncherEvent
-import com.saff.launcher.LauncherState
-import com.saff.launcher.MAX_LABEL
-import com.saff.launcher.labelError
+import com.vdhsn.saff.launcher.Dialog
+import com.vdhsn.saff.launcher.DrawerAppsEvent
+import com.vdhsn.saff.launcher.LauncherEvent
+import com.vdhsn.saff.launcher.LauncherState
+import com.vdhsn.saff.launcher.MAX_LABEL
+import com.vdhsn.saff.launcher.labelError
 
 /** Renders [LauncherState.dialog]; every action is an event. */
 @Composable
