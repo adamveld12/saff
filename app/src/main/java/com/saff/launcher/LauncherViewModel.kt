@@ -36,7 +36,7 @@ class LauncherViewModel(
     fun send(event: LauncherEvent) {
         _state.update { reduce(it, event) }
         if (event is LauncherEvent.AppClicked) {
-            send(if (apps.launch(event.id, event.bounds)) LauncherEvent.LaunchSucceeded else LauncherEvent.LaunchFailed)
+            send(if (apps.launch(event.id, event.bounds)) LauncherEvent.LaunchSucceeded else LauncherEvent.LaunchFailed(event.id))
         }
     }
 
