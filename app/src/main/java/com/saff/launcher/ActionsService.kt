@@ -1,19 +1,108 @@
 package com.saff.launcher
 
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.camera2.CameraAccessException
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlin.math.roundToInt
 
 interface ActionsService {
+    /** Emits the current state now and whenever the torch, Do Not Disturb or its access change; collect only while needed. */
+    fun deviceState(): Flow<DeviceState>
+    /** Each setter returns false if the device refused; never throws. */
+    fun setTorch(on: Boolean): Boolean
+    /** [fraction] is 0..1; needs "Modify system settings". */
+    fun setBrightness(fraction: Float): Boolean
+    /** Needs Do Not Disturb access. */
+    fun setDnd(on: Boolean): Boolean
     /** Starts the Settings screen or panel for [intentAction]; false if nothing handles it. */
     fun open(intentAction: String): Boolean
 }
 
 class SystemActionsService(private val context: Context) : ActionsService {
+    private val camera = context.getSystemService(CameraManager::class.java)
+    private val notifications = context.getSystemService(NotificationManager::class.java)
+
+    private val torchId: String? by lazy {
+        camera.cameraIdList.firstOrNull {
+            val info = camera.getCameraCharacteristics(it)
+            info.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true && info.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+        }
+    }
+
+    override fun deviceState(): Flow<DeviceState> = callbackFlow {
+        var torchOn = false
+        fun emit() {
+            trySend(
+                DeviceState(
+                    torchOn,
+                    Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 0) / MAX_BRIGHTNESS.toFloat(),
+                    notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL,
+                    Settings.System.canWrite(context),
+                    notifications.isNotificationPolicyAccessGranted,
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
+                ),
+            )
+        }
+        val torch = object : CameraManager.TorchCallback() {
+            override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                if (cameraId == torchId) { torchOn = enabled; emit() }
+            }
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = emit()
+        }
+        camera.registerTorchCallback(torch, Handler(Looper.getMainLooper()))
+        ContextCompat.registerReceiver(
+            context, receiver,
+            IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED).apply { addAction(NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED) },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        emit()
+        awaitClose {
+            camera.unregisterTorchCallback(torch)
+            context.unregisterReceiver(receiver)
+        }
+    }
+
+    override fun setTorch(on: Boolean) = try {
+        torchId?.let { camera.setTorchMode(it, on) } != null
+    } catch (_: CameraAccessException) {
+        false
+    }
+
+    override fun setBrightness(fraction: Float) = try {
+        Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, (fraction * MAX_BRIGHTNESS).roundToInt().coerceIn(1, MAX_BRIGHTNESS))
+    } catch (_: SecurityException) {
+        false
+    }
+
+    override fun setDnd(on: Boolean) = try {
+        notifications.setInterruptionFilter(if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
+        true
+    } catch (_: SecurityException) {
+        false
+    }
+
     override fun open(intentAction: String) = try {
         context.startActivity(Intent(intentAction).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (_: ActivityNotFoundException) {
         false
     }
+
+    private companion object { const val MAX_BRIGHTNESS = 255 }
 }

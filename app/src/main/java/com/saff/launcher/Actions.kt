@@ -21,3 +21,36 @@ val SEARCH_ACTIONS = listOf(
     action("dnd", "Do Not Disturb", "dnd, silence, focus, quiet", Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS, ActionKind.Toggle, ActionPermission.NotificationPolicy),
     action("location", "Location", "gps, position, maps", Settings.ACTION_LOCATION_SOURCE_SETTINGS),
 )
+
+/** What the device reports about the actions that show or change state. */
+data class DeviceState(
+    val torchOn: Boolean = false,
+    /** 0..1. */
+    val brightness: Float = 0f,
+    val dndOn: Boolean = false,
+    val canWriteSettings: Boolean = false,
+    val canControlDnd: Boolean = false,
+    /** Settings panels exist (API 29+). */
+    val panels: Boolean = false,
+)
+
+sealed interface ActionEffect {
+    data class SetTorch(val on: Boolean) : ActionEffect
+    data class SetDnd(val on: Boolean) : ActionEffect
+    data class Open(val intentAction: String) : ActionEffect
+}
+
+/** Does the action in place when the device allows it, else opens its panel or settings page. The brightness slider is inline; tapping its row opens Display settings. */
+fun actionEffect(action: SearchAction, device: DeviceState): ActionEffect = when {
+    action.id == "flashlight" -> ActionEffect.SetTorch(!device.torchOn)
+    action.id == "dnd" && device.canControlDnd -> ActionEffect.SetDnd(!device.dndOn)
+    action.panel != null && device.panels -> ActionEffect.Open(action.panel)
+    else -> ActionEffect.Open(action.fallback)
+}
+
+/** The result row's title; toggles show their state, e.g. "Flashlight · On". */
+fun actionTitle(action: SearchAction, device: DeviceState): String {
+    if (action.kind != ActionKind.Toggle) return action.label
+    val on = if (action.id == "flashlight") device.torchOn else device.dndOn
+    return "${action.label} · ${if (on) "On" else "Off"}"
+}

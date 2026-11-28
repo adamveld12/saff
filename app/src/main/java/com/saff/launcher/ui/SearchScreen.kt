@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.sp
+import com.saff.launcher.ActionKind
 import com.saff.launcher.AppId
 import com.saff.launcher.ICON_DP
 import com.saff.launcher.Dialog
@@ -55,6 +57,7 @@ import com.saff.launcher.LauncherState
 import com.saff.launcher.SEARCH_ACTIONS
 import com.saff.launcher.SearchResult
 import com.saff.launcher.SearchTab
+import com.saff.launcher.actionTitle
 import com.saff.launcher.search
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -100,12 +103,16 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                 )
                                 .padding(horizontal = 24.dp, vertical = 8.dp),
                         )
-                        is SearchResult.Action -> Text(
-                            result.action.label, fontSize = 18.sp, style = textShadow,
-                            modifier = Modifier.fillMaxWidth()
+                        is SearchResult.Action -> Column(
+                            Modifier.fillMaxWidth()
                                 .clickable { onEvent(LauncherEvent.ActionClicked(result.action.id)) }
                                 .padding(start = 24.dp + ICON_DP.dp + 16.dp, top = 12.dp, end = 24.dp, bottom = 12.dp),
-                        )
+                        ) {
+                            Text(actionTitle(result.action, state.device), fontSize = 18.sp, style = textShadow)
+                            if (result.action.kind == ActionKind.Slider && state.device.canWriteSettings) {
+                                Slider(state.device.brightness, { onEvent(LauncherEvent.BrightnessChanged(it)) })
+                            }
+                        }
                     }
                 }
             }
