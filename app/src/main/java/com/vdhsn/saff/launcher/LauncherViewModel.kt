@@ -54,9 +54,10 @@ class LauncherViewModel(
             }
         }
         viewModelScope.launch {
-            _state.map { it.permissionAsks to it.permissionAsk }.distinctUntilChanged().collect { (_, ask) ->
-                val pages = ask?.let(::permissionPages).orEmpty()
-                if (pages.isNotEmpty() && !actions.open(pages)) send(LauncherEvent.ActionFailed("Couldn't open settings"))
+            _state.map { it.permissionAsks to it.permissionAsk?.let { ask -> permissionPages(ask, it.micBlocked) } }.distinctUntilChanged().collectLatest { (_, pages) ->
+                // Just after a resume, the activity start is dropped if it comes too soon.
+                if (!pages.isNullOrEmpty()) delay(PAGE_DELAY_MS)
+                if (!pages.isNullOrEmpty() && !actions.open(pages)) send(LauncherEvent.ActionFailed("Couldn't open settings"))
             }
         }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
@@ -139,3 +140,6 @@ class LauncherViewModel(
 
     suspend fun icon(id: AppId): ImageBitmap? = apps.icon(id)
 }
+
+/** How long after an ask the Settings page opens. */
+private const val PAGE_DELAY_MS = 300L

@@ -62,11 +62,11 @@ fun granted(permission: ActionPermission, device: DeviceState) = when (permissio
 fun nextPermission(device: DeviceState) = ActionPermission.entries.firstOrNull { !granted(it, device) }
 
 /** Where the user grants [permission], from specific to broad. */
-fun permissionPages(permission: ActionPermission) = (when (permission) {
+fun permissionPages(permission: ActionPermission, micBlocked: Boolean) = (when (permission) {
     ActionPermission.WriteSettings -> listOf(Settings.ACTION_MANAGE_WRITE_SETTINGS)
     ActionPermission.NotificationPolicy -> listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-    // Asked with the runtime permission dialog instead.
-    ActionPermission.Microphone -> emptyList()
+    // Asked with the runtime permission dialog, until that can't show any more.
+    ActionPermission.Microphone -> if (micBlocked) listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) else emptyList()
 }).let { if (it.isEmpty()) it else it + Settings.ACTION_SETTINGS }
 
 /** Pages that name saff itself, as a package: URI. */

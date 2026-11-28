@@ -30,6 +30,8 @@ data class LauncherState(
     val permissionAsks: Int = 0,
     /** After a grant, go on to the next missing permission. */
     val walkThrough: Boolean = false,
+    /** The microphone dialog can't show any more; the app's own settings page grants it. */
+    val micBlocked: Boolean = false,
     /** The app resumed while asking; the next device state says whether [permissionAsk] was granted. */
     val resumeCheck: Boolean = false,
     /** The Search settings page is open. */
@@ -127,7 +129,8 @@ sealed interface LauncherEvent {
     /** Asks for just [permission]. */
     data class PermissionRequested(val permission: ActionPermission) : LauncherEvent
     /** The microphone permission dialog answered. */
-    data class MicPermissionResult(val granted: Boolean) : LauncherEvent
+    /** [blocked]: denied for good, so the dialog can't show again. */
+    data class MicPermissionResult(val granted: Boolean, val blocked: Boolean) : LauncherEvent
     data object HomePressed : LauncherEvent
     data object BackPressed : LauncherEvent
     data class AppClicked(val id: AppId, val bounds: IntRect?) : LauncherEvent
@@ -199,7 +202,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab, query = "")
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
-    is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted)).let { if (event.granted) askDone(it) else ask(it, null, false) }
+    is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted), micBlocked = event.blocked).let { if (event.granted) askDone(it) else ask(it, null, false) }
     is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested -> state
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     is LauncherEvent.SearchSettingsChanged -> state.copy(settings = event.settings)
