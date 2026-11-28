@@ -22,6 +22,10 @@ data class LauncherState(
     val settingsLabel: String = "",
     val settingsLabelTruncated: Boolean = false,
     val settingsRejected: String? = null,
+    /** The open drawer's stored label as last seen; edits are unsaved while [settingsLabel] differs. */
+    val settingsStored: String = "",
+    /** The next [LauncherEvent.DrawersLoaded] resets the field to the stored label. */
+    val settingsResync: Boolean = false,
     val dialog: Dialog? = null,
     /** Text typed in the open dialog (drawer label or picker search). */
     val input: String = "",
@@ -73,6 +77,8 @@ sealed interface LauncherEvent {
     data class SettingsLabelSaved(val id: Long, val label: String) : LauncherEvent
     /** The database refused [label] for the settings page. */
     data class SettingsLabelRejected(val id: Long, val label: String) : LauncherEvent
+    /** Storing the settings label failed; the field resets to what is stored. */
+    data object SettingsLabelSaveFailed : LauncherEvent
     data class LayoutChanged(val id: Long, val layout: DrawerLayout) : LauncherEvent
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
     data object SaveFailed : LauncherEvent
@@ -112,6 +118,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.OpenSettings -> state.copy(
         settingsDrawer = event.id, dialog = null, input = "",
         settingsLabel = state.drawers.find { it.id == event.id }?.label.orEmpty(), settingsLabelTruncated = false, settingsRejected = null,
+        settingsStored = state.drawers.find { it.id == event.id }?.label.orEmpty(), settingsResync = false,
     )
     is LauncherEvent.SettingsLabelChanged -> state.copy(
         settingsLabel = event.text.take(MAX_LABEL), settingsLabelTruncated = event.text.length > MAX_LABEL, settingsRejected = null,
@@ -126,11 +133,21 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.LaunchSucceeded -> state.copy(allAppsOpen = false)
     is LauncherEvent.LaunchFailed ->
         state.copy(apps = state.apps.filterNot { it.id == event.id }, reloadRequests = state.reloadRequests + 1)
-    is LauncherEvent.DrawersLoaded -> state.copy(drawers = event.drawers)
+    is LauncherEvent.DrawersLoaded -> {
+        val stored = event.drawers.find { it.id == state.settingsDrawer }?.label
+        val reset = stored != null && (state.settingsResync || (stored != state.settingsStored && state.settingsLabel == state.settingsStored))
+        state.copy(
+            drawers = event.drawers, settingsResync = false, settingsStored = stored ?: state.settingsStored,
+            settingsLabel = if (reset) stored!! else state.settingsLabel,
+            settingsLabelTruncated = state.settingsLabelTruncated && !reset,
+            settingsRejected = state.settingsRejected.takeUnless { reset },
+        )
+    }
     is LauncherEvent.DrawerClicked ->
         state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
     is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = initialInput(state, event.dialog), inputTruncated = false, rejectedLabel = null)
     LauncherEvent.SaveFailed -> state.copy(message = "Couldn't save changes")
+    LauncherEvent.SettingsLabelSaveFailed -> state.copy(message = "Couldn't save changes", settingsResync = true)
     LauncherEvent.ClockClicked, LauncherEvent.DateClicked -> state
     is LauncherEvent.ActionFailed -> state.copy(message = event.message)
     LauncherEvent.MessageCleared -> state.copy(message = null)
