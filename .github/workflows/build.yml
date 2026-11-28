@@ -65,6 +65,7 @@ jobs:
           mise run bundle:release
           mv app/build/outputs/apk/release/app-release.apk "saff-${SAFF_VERSION_NAME}.apk"
           mv app/build/outputs/bundle/release/app-release.aab "saff-${SAFF_VERSION_NAME}.aab"
+          cp app/build/outputs/mapping/release/mapping.txt saff-mapping.txt
       - if: github.event_name == 'pull_request'
         run: mv app/build/outputs/apk/debug/app-debug.apk saff-debug.apk
       - id: upload
@@ -74,6 +75,7 @@ jobs:
           path: |
             saff-*.apk
             saff-*.aab
+            saff-mapping.txt
       - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v8
         env:
@@ -132,4 +134,5 @@ jobs:
           packageName: com.vdhsn.saff.launcher
           releaseFiles: saff-${{ needs.build.outputs.tag }}.aab
           track: internal
+          mappingFile: saff-mapping.txt
           status: completed
