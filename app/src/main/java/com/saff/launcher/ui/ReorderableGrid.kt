@@ -41,7 +41,6 @@ import com.saff.launcher.slotAfter
 import kotlin.math.roundToInt
 
 private val CELL_WIDTH = 72.dp
-private val CELL_HEIGHT = 84.dp
 
 /** Grid counterpart of [ReorderableColumn]: adaptive columns of about [CELL_WIDTH] that wrap, same gestures. */
 @Composable
@@ -76,14 +75,15 @@ fun <K : Any> ReorderableGrid(
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cellHeight = appCellHeight()
         val cols = maxOf(1, (maxWidth / CELL_WIDTH).toInt())
         val cellW = maxWidth / cols
         val cellWPx = with(density) { cellW.toPx() }
-        val cellHPx = with(density) { CELL_HEIGHT.toPx() }
+        val cellHPx = with(density) { cellHeight.toPx() }
         fun slot(index: Int) = IntOffset((index % cols * cellWPx).roundToInt(), (index / cols * cellHPx).roundToInt())
         val from = dragged?.let { keys.indexOf(it) } ?: -1
         val to = if (from >= 0) gridDropIndex(cols, cellWPx, cellHPx, keys.size, from, dx, dy) else -1
-        Box(Modifier.fillMaxWidth().height(CELL_HEIGHT * ((keys.size + cols - 1) / cols))) {
+        Box(Modifier.fillMaxWidth().height(cellHeight * ((keys.size + cols - 1) / cols))) {
             keys.forEachIndexed { index, itemKey ->
                 key(itemKey) {
                     val gestures = Modifier
@@ -122,7 +122,7 @@ fun <K : Any> ReorderableGrid(
                     val shiftY by animateFloatAsState((target.y - own.y).toFloat())
                     Box(
                         Modifier
-                            .size(cellW, CELL_HEIGHT)
+                            .size(cellW, cellHeight)
                             .offset { own }
                             .zIndex(if (isDragged) 1f else 0f)
                             .graphicsLayer {
