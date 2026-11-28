@@ -14,6 +14,8 @@ interface DrawersService {
     suspend fun delete(id: Long)
     /** Replaces the drawer's apps; position is the list index. */
     suspend fun setApps(id: Long, apps: List<AppId>)
+    /** Removes the package's apps of the given profile from every drawer. */
+    suspend fun removePackage(packageName: String, userSerial: Long)
     /** Sets drawer positions to the index in [ids]. */
     suspend fun setOrder(ids: List<Long>)
 }

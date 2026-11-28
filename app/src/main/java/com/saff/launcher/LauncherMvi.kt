@@ -60,6 +60,7 @@ sealed interface LauncherEvent {
     data class RenameConfirmed(val id: Long, val label: String) : LauncherEvent
     data class DrawerDeleted(val id: Long) : LauncherEvent
     data class DrawersReordered(val ids: List<Long>) : LauncherEvent
+    data class PackageRemoved(val packageName: String, val userSerial: Long) : LauncherEvent
     data class AppInfoRequested(val id: AppId) : LauncherEvent
 }
 
@@ -94,6 +95,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     )
     is LauncherEvent.DrawersReordered ->
         state.copy(drawers = event.ids.mapNotNull { id -> state.drawers.find { it.id == id } })
+    // Drawers update through DrawersLoaded once stored.
+    is LauncherEvent.PackageRemoved -> state
     is LauncherEvent.AppInfoRequested -> state.copy(dialog = null)
     is DrawerAppsEvent -> state.copy(
         drawers = state.drawers.map { if (it.id == event.drawerId) it.copy(apps = newApps(it.apps, event)) else it },

@@ -30,6 +30,7 @@ class LauncherViewModel(
                 send(LauncherEvent.AppsLoaded(apps.list()))
             }
         }
+        viewModelScope.launch { apps.removedPackages().collect { send(LauncherEvent.PackageRemoved(it.packageName, it.userSerial)) } }
         viewModelScope.launch { drawers.drawers().collect { send(LauncherEvent.DrawersLoaded(it)) } }
         viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }
     }
@@ -50,6 +51,7 @@ class LauncherViewModel(
             is LauncherEvent.DrawerDeleted -> launchIo { drawers.delete(event.id) }
             is LauncherEvent.DrawersReordered -> launchIo { drawers.setOrder(event.ids) }
             is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchIo { drawers.setApps(d.id, d.apps) } }
+            is LauncherEvent.PackageRemoved -> launchIo { drawers.removePackage(event.packageName, event.userSerial) }
             is LauncherEvent.AppInfoRequested -> apps.openAppInfo(event.id)
             else -> Unit
         }
