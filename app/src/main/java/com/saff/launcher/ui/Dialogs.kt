@@ -43,10 +43,19 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
             listOf(
                 "Add apps" to LauncherEvent.ShowDialog(Dialog.Picker(dialog.id)),
                 "Rename" to LauncherEvent.ShowDialog(Dialog.RenameDrawer(dialog.id)),
-                "Delete" to LauncherEvent.DrawerDeleted(dialog.id),
+                "Delete" to LauncherEvent.ShowDialog(Dialog.ConfirmDelete(dialog.id)),
             ),
             onEvent,
         )
+        is Dialog.ConfirmDelete -> state.drawers.find { it.id == dialog.id }?.let { drawer ->
+            AlertDialog(
+                onDismissRequest = { onEvent(LauncherEvent.DialogDismissed) },
+                title = { Text("Delete drawer?") },
+                text = { Text("\"${drawer.label}\" will be deleted. Its apps stay installed.") },
+                confirmButton = { TextButton({ onEvent(LauncherEvent.DrawerDeleted(dialog.id)) }) { Text("Delete") } },
+                dismissButton = { TextButton({ onEvent(LauncherEvent.DialogDismissed) }) { Text("Cancel") } },
+            )
+        }
         is Dialog.DrawerAppMenu -> MenuDialog(
             listOf(
                 "Remove from drawer" to DrawerAppsEvent.Remove(dialog.drawerId, dialog.app),
