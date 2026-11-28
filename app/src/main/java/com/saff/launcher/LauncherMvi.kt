@@ -16,6 +16,8 @@ data class LauncherState(
     val drawers: List<DrawerContent> = emptyList(),
     /** The single open drawer (accordion). */
     val expandedDrawer: Long? = null,
+    /** The drawer whose full-screen settings page is open. */
+    val settingsDrawer: Long? = null,
     val dialog: Dialog? = null,
     /** Text typed in the open dialog (drawer label or picker search). */
     val input: String = "",
@@ -62,6 +64,8 @@ sealed interface LauncherEvent {
     data class LaunchFailed(val id: AppId) : LauncherEvent
     data class DrawersLoaded(val drawers: List<DrawerContent>) : LauncherEvent
     data class DrawerClicked(val id: Long) : LauncherEvent
+    data class OpenSettings(val id: Long) : LauncherEvent
+    data class LayoutChanged(val id: Long, val layout: DrawerLayout) : LauncherEvent
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
     data object SaveFailed : LauncherEvent
     data object MessageCleared : LauncherEvent
@@ -87,9 +91,15 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.Tick -> state.copy(now = event.now)
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
-    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, expandedDrawer = null, dialog = null, input = "")
-    LauncherEvent.BackPressed ->
-        if (state.allAppsOpen) state.copy(allAppsOpen = false) else state.copy(expandedDrawer = null)
+    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
+    LauncherEvent.BackPressed -> when {
+        state.settingsDrawer != null -> state.copy(settingsDrawer = null)
+        state.allAppsOpen -> state.copy(allAppsOpen = false)
+        else -> state.copy(expandedDrawer = null)
+    }
+    is LauncherEvent.OpenSettings -> state.copy(settingsDrawer = event.id, dialog = null, input = "")
+    is LauncherEvent.LayoutChanged ->
+        state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(layout = event.layout) else it })
     is LauncherEvent.AppClicked -> state
     LauncherEvent.LaunchSucceeded -> state.copy(allAppsOpen = false)
     is LauncherEvent.LaunchFailed ->
@@ -115,6 +125,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.DrawerDeleted -> state.copy(
         drawers = state.drawers.filterNot { it.id == event.id },
         expandedDrawer = state.expandedDrawer.takeUnless { it == event.id },
+        settingsDrawer = state.settingsDrawer.takeUnless { it == event.id },
         dialog = null,
         input = "",
     )

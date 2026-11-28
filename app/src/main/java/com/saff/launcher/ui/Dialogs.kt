@@ -41,6 +41,7 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
             listOf(
                 "Add apps" to LauncherEvent.ShowDialog(Dialog.Picker(dialog.id)),
                 "Rename" to LauncherEvent.ShowDialog(Dialog.RenameDrawer(dialog.id)),
+                "Settings" to LauncherEvent.OpenSettings(dialog.id),
                 "Delete" to LauncherEvent.ShowDialog(Dialog.ConfirmDelete(dialog.id)),
             ),
             onEvent,
