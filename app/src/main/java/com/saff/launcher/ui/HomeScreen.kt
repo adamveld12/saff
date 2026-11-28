@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntRect
 import com.saff.launcher.AppId
+import com.saff.launcher.DrawerLayout
 import com.saff.launcher.Dialog
 import com.saff.launcher.DrawerAppsEvent
 import com.saff.launcher.installedApps
@@ -92,13 +94,17 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                         DrawerHeader(drawer.label, gestures)
                         AnimatedVisibility(drawer.id == state.expandedDrawer) {
                             if (apps.isEmpty()) Text("No apps — long-press to add", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
-                            ReorderableColumn(
-                                keys = apps.keys.toList(),
-                                onTap = { app, bounds -> onEvent(LauncherEvent.AppClicked(app, bounds)) },
-                                onMenu = { onEvent(LauncherEvent.ShowDialog(Dialog.DrawerAppMenu(drawer.id, it))) },
-                                onReorder = { onEvent(DrawerAppsEvent.Reorder(drawer.id, it)) },
-                            ) { app, appGestures ->
-                                AppRow(apps.getValue(app), loadIcon, appGestures.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp))
+                            val tap = { app: AppId, bounds: IntRect? -> onEvent(LauncherEvent.AppClicked(app, bounds)) }
+                            val menu = { app: AppId -> onEvent(LauncherEvent.ShowDialog(Dialog.DrawerAppMenu(drawer.id, app))) }
+                            val reorder = { ids: List<AppId> -> onEvent(DrawerAppsEvent.Reorder(drawer.id, ids)) }
+                            if (drawer.layout == DrawerLayout.ROWS) {
+                                ReorderableColumn(apps.keys.toList(), tap, menu, reorder) { app, appGestures ->
+                                    AppRow(apps.getValue(app), loadIcon, appGestures.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp))
+                                }
+                            } else {
+                                ReorderableGrid(apps.keys.toList(), tap, menu, reorder) { app, cellGestures ->
+                                    AppCell(apps.getValue(app), loadIcon, cellGestures)
+                                }
                             }
                         }
                     }
