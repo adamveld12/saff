@@ -113,6 +113,8 @@ fun installedApps(drawer: DrawerContent, apps: List<AppEntry>): List<AppEntry> {
     return drawer.apps.mapNotNull { byId[it] }
 }
 
+fun filterApps(apps: List<AppEntry>, query: String) = apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
+
 /** Index where a dragged item lands: [from]'s center moved by [dy] among items of the given [heights]. */
 fun dropIndex(heights: List<Int>, from: Int, dy: Float): Int {
     var top = 0

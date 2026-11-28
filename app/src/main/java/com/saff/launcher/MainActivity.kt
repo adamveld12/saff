@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(background = Color.Black, surface = Color.Black)) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     HomeScreen(state, viewModel::send, viewModel::icon)
-                    Dialogs(state, viewModel::send)
+                    Dialogs(state, viewModel::send, viewModel::icon)
                     if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, viewModel::send, viewModel::icon)
                 }
             }
