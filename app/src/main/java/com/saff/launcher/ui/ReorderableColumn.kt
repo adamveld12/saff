@@ -96,6 +96,7 @@ fun <K : Any> ReorderableColumn(
                             },
                             onDrag = { change, amount -> change.consume(); dy += amount.y },
                             onDragEnd = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 val start = currentKeys.indexOf(itemKey)
                                 val end = dropIndex(currentKeys.map { heights[it] ?: 0 }, start, dy)
                                 if (end == start) menu(itemKey) else reorder(moved(currentKeys, start, end))
