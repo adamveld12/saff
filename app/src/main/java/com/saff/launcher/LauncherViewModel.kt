@@ -57,7 +57,11 @@ class LauncherViewModel(
             is LauncherEvent.DrawersReordered -> launchSave { drawers.setOrder(event.ids) }
             is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) } }
             is LauncherEvent.PackageRemoved -> launchSave { drawers.removePackage(event.packageName, event.userSerial) }
-            is LauncherEvent.SaveFailed -> viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
+            is LauncherEvent.SaveFailed -> {
+                // Show what is actually stored, undoing optimistic changes.
+                launchIo { drawers.current()?.let { send(LauncherEvent.DrawersLoaded(it)) } }
+                viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
+            }
             is LauncherEvent.AppInfoRequested -> apps.openAppInfo(event.id)
             else -> Unit
         }

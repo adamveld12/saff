@@ -21,6 +21,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 @Entity(tableName = "drawer", indices = [Index(value = ["label"], unique = true)])
@@ -132,6 +133,8 @@ class RoomDrawersService(context: Context) : DrawersService {
     private val dao = Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2).build().drawerDao()
 
     override fun drawers(): Flow<List<DrawerContent>> = dao.observe().map { rows -> rows.map { it.toContent() } }
+    override suspend fun current() = try { drawers().first() } catch (_: SQLiteException) { null }
+
     private suspend fun save(block: suspend () -> Unit) = try { block(); true } catch (_: SQLiteException) { false }
 
     override suspend fun create(label: String, apps: List<AppId>) = try {
