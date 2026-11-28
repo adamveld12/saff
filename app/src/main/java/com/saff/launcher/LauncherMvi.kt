@@ -22,6 +22,7 @@ sealed interface LauncherEvent {
     data object HomePressed : LauncherEvent
     data object BackPressed : LauncherEvent
     data class AppClicked(val id: AppId, val bounds: IntRect?) : LauncherEvent
+    data object LaunchSucceeded : LauncherEvent
     data object LaunchFailed : LauncherEvent
 }
 
@@ -31,7 +32,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.Tick -> state.copy(now = event.now)
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
     LauncherEvent.CloseAllApps, LauncherEvent.HomePressed, LauncherEvent.BackPressed -> state.copy(allAppsOpen = false)
-    is LauncherEvent.AppClicked -> state.copy(allAppsOpen = false)
+    is LauncherEvent.AppClicked -> state
+    LauncherEvent.LaunchSucceeded -> state.copy(allAppsOpen = false)
     LauncherEvent.LaunchFailed -> state.copy(reloadRequests = state.reloadRequests + 1)
 }
 
