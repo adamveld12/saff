@@ -79,14 +79,13 @@ class LauncherAppsService(private val context: Context) : AppsService {
             override fun onPackagesAvailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = changed(packageNames)
             override fun onPackagesUnavailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = changed(packageNames)
         }
-        // Profile pause/resume and locale changes do not touch packages.
+        // Profile pause/resume does not touch packages.
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) { trySend(Unit) }
         }
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
             addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
-            addAction(Intent.ACTION_LOCALE_CHANGED)
         }
         launcherApps.registerCallback(callback)
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
