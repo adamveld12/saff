@@ -23,6 +23,8 @@ data class LauncherState(
     val inputTruncated: Boolean = false,
     /** A label the database refused; the open dialog flags it until reopened. */
     val rejectedLabel: String? = null,
+    /** Brief notice, e.g. a failed save; cleared by [LauncherEvent.MessageCleared]. */
+    val message: String? = null,
 )
 
 sealed interface Dialog {
@@ -61,6 +63,8 @@ sealed interface LauncherEvent {
     data class DrawersLoaded(val drawers: List<DrawerContent>) : LauncherEvent
     data class DrawerClicked(val id: Long) : LauncherEvent
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
+    data object SaveFailed : LauncherEvent
+    data object MessageCleared : LauncherEvent
     /** The database refused [label] for [dialog]. */
     data class LabelRejected(val dialog: Dialog, val label: String) : LauncherEvent
     data class InputChanged(val text: String) : LauncherEvent
@@ -94,6 +98,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.DrawerClicked ->
         state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
     is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = initialInput(state, event.dialog), inputTruncated = false, rejectedLabel = null)
+    LauncherEvent.SaveFailed -> state.copy(message = "Couldn't save changes")
+    LauncherEvent.MessageCleared -> state.copy(message = null)
     is LauncherEvent.LabelRejected ->
         if (event.dialog is Dialog.RenameDrawer && state.drawers.none { it.id == event.dialog.id }) state
         else state.copy(dialog = event.dialog, input = event.label, inputTruncated = false, rejectedLabel = event.label)

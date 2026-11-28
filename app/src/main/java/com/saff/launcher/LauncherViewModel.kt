@@ -3,6 +3,7 @@ package com.saff.launcher
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,16 +47,30 @@ class LauncherViewModel(
     /** Stores the effect of [event]; [state] is the state after reducing it. */
     private fun persist(event: LauncherEvent, state: LauncherState) {
         when (event) {
-            is LauncherEvent.NewDrawerConfirmed -> launchIo { if (!drawers.create(event.label, listOfNotNull(event.app))) send(LauncherEvent.LabelRejected(Dialog.NewDrawer(event.app), event.label)) }
-            is LauncherEvent.RenameConfirmed -> launchIo { if (!drawers.rename(event.id, event.label)) send(LauncherEvent.LabelRejected(Dialog.RenameDrawer(event.id), event.label)) }
-            is LauncherEvent.DrawerDeleted -> launchIo { drawers.delete(event.id) }
-            is LauncherEvent.DrawersReordered -> launchIo { drawers.setOrder(event.ids) }
-            is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchIo { drawers.setApps(d.id, d.apps) } }
-            is LauncherEvent.PackageRemoved -> launchIo { drawers.removePackage(event.packageName, event.userSerial) }
+            is LauncherEvent.NewDrawerConfirmed -> launchIo {
+                reportLabel(drawers.create(event.label, listOfNotNull(event.app)), Dialog.NewDrawer(event.app), event.label)
+            }
+            is LauncherEvent.RenameConfirmed -> launchIo {
+                reportLabel(drawers.rename(event.id, event.label), Dialog.RenameDrawer(event.id), event.label)
+            }
+            is LauncherEvent.DrawerDeleted -> launchSave { drawers.delete(event.id) }
+            is LauncherEvent.DrawersReordered -> launchSave { drawers.setOrder(event.ids) }
+            is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) } }
+            is LauncherEvent.PackageRemoved -> launchSave { drawers.removePackage(event.packageName, event.userSerial) }
+            is LauncherEvent.SaveFailed -> viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             is LauncherEvent.AppInfoRequested -> apps.openAppInfo(event.id)
             else -> Unit
         }
     }
+
+    private fun reportLabel(result: SaveResult, dialog: Dialog, label: String) = when (result) {
+        SaveResult.Saved -> Unit
+        SaveResult.Conflict -> send(LauncherEvent.LabelRejected(dialog, label))
+        SaveResult.Failed -> send(LauncherEvent.SaveFailed)
+    }
+
+    /** Runs a write; its failure shows the save-failed notice. */
+    private fun launchSave(block: suspend () -> Boolean) = launchIo { if (!block()) send(LauncherEvent.SaveFailed) }
 
     private fun launchIo(block: suspend () -> Unit) { viewModelScope.launch { block() } }
 

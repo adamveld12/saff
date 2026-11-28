@@ -8,6 +8,7 @@ import androidx.room.Index
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.migration.Migration
 import android.database.sqlite.SQLiteConstraintException
+import android.database.sqlite.SQLiteException
 import androidx.room.Database
 import androidx.room.Embedded
 import androidx.room.Entity
@@ -131,10 +132,26 @@ class RoomDrawersService(context: Context) : DrawersService {
     private val dao = Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2).build().drawerDao()
 
     override fun drawers(): Flow<List<DrawerContent>> = dao.observe().map { rows -> rows.map { it.toContent() } }
-    override suspend fun create(label: String, apps: List<AppId>) = try { dao.create(label, apps); true } catch (_: SQLiteConstraintException) { false }
-    override suspend fun rename(id: Long, label: String) = try { dao.rename(id, label); true } catch (_: SQLiteConstraintException) { false }
-    override suspend fun delete(id: Long) = dao.delete(id)
-    override suspend fun setApps(id: Long, apps: List<AppId>) = dao.setApps(id, apps)
-    override suspend fun removePackage(packageName: String, userSerial: Long) = dao.removePackage(packageName, userSerial)
-    override suspend fun setOrder(ids: List<Long>) = dao.setOrder(ids)
+    private suspend fun save(block: suspend () -> Unit) = try { block(); true } catch (_: SQLiteException) { false }
+
+    override suspend fun create(label: String, apps: List<AppId>) = try {
+        dao.create(label, apps)
+        SaveResult.Saved
+    } catch (_: SQLiteConstraintException) {
+        SaveResult.Conflict
+    } catch (_: SQLiteException) {
+        SaveResult.Failed
+    }
+    override suspend fun rename(id: Long, label: String) = try {
+        dao.rename(id, label)
+        SaveResult.Saved
+    } catch (_: SQLiteConstraintException) {
+        SaveResult.Conflict
+    } catch (_: SQLiteException) {
+        SaveResult.Failed
+    }
+    override suspend fun delete(id: Long) = save { dao.delete(id) }
+    override suspend fun setApps(id: Long, apps: List<AppId>) = save { dao.setApps(id, apps) }
+    override suspend fun removePackage(packageName: String, userSerial: Long) = save { dao.removePackage(packageName, userSerial) }
+    override suspend fun setOrder(ids: List<Long>) = save { dao.setOrder(ids) }
 }
