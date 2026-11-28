@@ -112,6 +112,7 @@ class LauncherViewModel(
             is LauncherEvent.VoiceHeard -> if (event.voice == VoiceEvent.Failed) send(LauncherEvent.ActionFailed("Didn't catch that"))
             is LauncherEvent.SearchSettingsChanged -> searchSettings.save(event.settings)
             LauncherEvent.RecentsCleared -> searchSettings.clearRecents()
+            is LauncherEvent.TorchStrengthChanged -> actions.setTorchLevel(state.device.torchLevel)
             is LauncherEvent.BrightnessChanged -> actions.setBrightness(event.fraction)
             is LauncherEvent.AutoBrightnessChanged -> actions.setAutoBrightness(event.on)
             is LauncherEvent.ActionFailed -> viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }

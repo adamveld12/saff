@@ -27,6 +27,8 @@ interface ActionsService {
     fun deviceState(): Flow<DeviceState>
     /** Each setter returns false if the device refused; never throws. */
     fun setTorch(on: Boolean): Boolean
+    /** Turns the torch on at [level] (1..torchMax); needs API 33. */
+    fun setTorchLevel(level: Int): Boolean
     /** [fraction] is 0..1 and switches automatic brightness off so it sticks; needs "Modify system settings". */
     fun setBrightness(fraction: Float): Boolean
     /** Needs "Modify system settings". */
@@ -52,6 +54,11 @@ class SystemActionsService(private val context: Context) : ActionsService {
         }
     }
 
+    private val torchMax: Int by lazy {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) 1
+        else torchId?.let { camera.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL) }?.takeIf { it > 1 } ?: 1
+    }
+
     override fun deviceState(): Flow<DeviceState> = callbackFlow {
         var torchOn = false
         fun emit() {
@@ -66,12 +73,18 @@ class SystemActionsService(private val context: Context) : ActionsService {
                     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
                     torchId != null,
+                    if (torchMax > 1 && torchId != null) camera.getTorchStrengthLevel(torchId!!) else 1,
+                    torchMax,
                 ),
             )
         }
         val torch = object : CameraManager.TorchCallback() {
             override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
                 if (cameraId == torchId) { torchOn = enabled; emit() }
+            }
+
+            override fun onTorchStrengthLevelChanged(cameraId: String, newStrengthLevel: Int) {
+                if (cameraId == torchId) emit()
             }
         }
         val receiver = object : BroadcastReceiver() {
@@ -93,6 +106,14 @@ class SystemActionsService(private val context: Context) : ActionsService {
     override fun setTorch(on: Boolean) = try {
         torchId?.let { camera.setTorchMode(it, on) } != null
     } catch (_: CameraAccessException) {
+        false
+    }
+
+    override fun setTorchLevel(level: Int) = try {
+        torchId?.let { camera.turnOnTorchWithStrengthLevel(it, level) } != null
+    } catch (_: CameraAccessException) {
+        false
+    } catch (_: IllegalArgumentException) {
         false
     }
 
