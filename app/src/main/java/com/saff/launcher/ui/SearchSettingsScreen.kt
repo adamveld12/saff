@@ -55,6 +55,9 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         OptionRow("Grouped by type", s.grouped) { change(s.copy(grouped = true)) }
         Heading("Default tab")
         SearchTab.entries.forEach { OptionRow(it.name, s.defaultTab == it) { change(s.copy(defaultTab = it)) } }
+        Heading("Recents")
+        SwitchRow("Track recent apps", s.recents) { change(s.copy(recents = it)) }
+        TextButton({ onEvent(LauncherEvent.RecentsCleared) }, enabled = state.recents.isNotEmpty()) { Text("Clear recent apps") }
         Heading("Permissions")
         ActionPermission.entries.forEach {
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {

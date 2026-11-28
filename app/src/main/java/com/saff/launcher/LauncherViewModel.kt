@@ -28,7 +28,7 @@ class LauncherViewModel(
     blur: BlurService,
     initialCollator: Collator,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings()))
+    private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings(), recents = searchSettings.recents()))
     val state: StateFlow<LauncherState> = _state.asStateFlow()
 
     init {
@@ -55,7 +55,12 @@ class LauncherViewModel(
         val state = _state.updateAndGet { reduce(it, event) }
         persist(event, state)
         if (event is LauncherEvent.AppClicked) {
-            send(if (apps.launch(event.id, event.bounds)) LauncherEvent.LaunchSucceeded else LauncherEvent.LaunchFailed(event.id))
+            if (apps.launch(event.id, event.bounds)) {
+                send(LauncherEvent.LaunchSucceeded)
+                if (state.settings.recents) send(LauncherEvent.RecentsChanged(searchSettings.recordLaunch(event.id)))
+            } else {
+                send(LauncherEvent.LaunchFailed(event.id))
+            }
         }
     }
 
@@ -93,6 +98,7 @@ class LauncherViewModel(
                 if (!done) send(LauncherEvent.ActionFailed("Couldn't run ${it.label}"))
             }
             is LauncherEvent.SearchSettingsChanged -> searchSettings.save(event.settings)
+            LauncherEvent.RecentsCleared -> searchSettings.clearRecents()
             LauncherEvent.GrantPermissionsRequested -> nextPermission(state.device)?.let {
                 if (!actions.open(permissionPages(it))) send(LauncherEvent.ActionFailed("Couldn't open settings"))
             }
