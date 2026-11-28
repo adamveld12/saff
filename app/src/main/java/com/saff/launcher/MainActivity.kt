@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
                     PrefsHintService(applicationContext),
                     SystemActionsService(applicationContext),
                     PrefsSearchSettingsService(applicationContext),
+                    SpeechVoiceService(applicationContext),
                     SystemWallpaperService(applicationContext),
                     SystemBlurService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),
@@ -95,7 +96,8 @@ class MainActivity : ComponentActivity() {
                         Dialogs(state, viewModel::send, viewModel::icon)
                         state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) }
                         if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, viewModel::send, viewModel::icon)
-                        if (state.searchOpen) SearchScreen(state, viewModel::send, viewModel::icon)
+                        // Search settings, opened from the mic, hides it so the keyboard goes away.
+                        if (state.searchOpen && !state.searchSettingsOpen) SearchScreen(state, viewModel::send, viewModel::icon)
                         if (state.searchSettingsOpen) SearchSettingsScreen(state, viewModel::send)
                         state.message?.let {
                             Text(

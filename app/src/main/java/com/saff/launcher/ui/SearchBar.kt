@@ -1,5 +1,7 @@
 package com.saff.launcher.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -14,8 +16,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,11 +36,20 @@ fun SearchPill(modifier: Modifier, content: @Composable RowScope.() -> Unit) =
         content = content,
     )
 
-/** Search icon, then [middle] filling the width, then the mic and web buttons; no web button without [onWeb]. */
+/** Search icon, then [middle] filling the width, then the mic and web buttons; a button is left out without its callback. [level] is the loudness while listening, else null. */
 @Composable
-fun RowScope.SearchBarContents(onWeb: (() -> Unit)?, middle: @Composable () -> Unit) {
+fun RowScope.SearchBarContents(onMic: (() -> Unit)?, level: Float?, onWeb: (() -> Unit)?, middle: @Composable () -> Unit) {
     Text("⌕", fontSize = 24.sp, style = textShadow)
     Box(Modifier.weight(1f).padding(start = 12.dp)) { middle() }
-    Icon(painterResource(R.drawable.ic_mic), null, Modifier.padding(start = 12.dp).size(22.dp))
+    if (onMic != null) {
+        val pulse by animateFloatAsState(level ?: 0f, tween(120))
+        Box(Modifier.padding(start = 4.dp).clickable(onClick = onMic).padding(8.dp), contentAlignment = Alignment.Center) {
+            if (level != null) Box(
+                Modifier.size(22.dp).graphicsLayer { scaleX = 1f + pulse; scaleY = 1f + pulse }
+                    .background(LocalContentColor.current.copy(alpha = 0.25f), CircleShape),
+            )
+            Icon(painterResource(R.drawable.ic_mic), "Voice search", Modifier.size(22.dp))
+        }
+    }
     if (onWeb != null) Icon(painterResource(R.drawable.ic_web), "Search the web", Modifier.padding(start = 4.dp).clickable(onClick = onWeb).padding(8.dp).size(22.dp))
 }

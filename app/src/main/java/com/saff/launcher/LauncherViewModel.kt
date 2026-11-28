@@ -24,11 +24,12 @@ class LauncherViewModel(
     private val hints: HintService,
     private val actions: ActionsService,
     private val searchSettings: SearchSettingsService,
+    private val voice: VoiceService,
     wallpaper: WallpaperService,
     blur: BlurService,
     initialCollator: Collator,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings(), recents = searchSettings.recents()))
+    private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings(), recents = searchSettings.recents(), voiceAvailable = voice.available()))
     val state: StateFlow<LauncherState> = _state.asStateFlow()
 
     init {
@@ -45,6 +46,11 @@ class LauncherViewModel(
         viewModelScope.launch {
             _state.map { it.resumes }.distinctUntilChanged().collectLatest {
                 actions.deviceState().collect { send(LauncherEvent.DeviceStateChanged(it)) }
+            }
+        }
+        viewModelScope.launch {
+            _state.map { it.listening }.distinctUntilChanged().collectLatest { listening ->
+                if (listening) voice.listen().collect { send(LauncherEvent.VoiceHeard(it)) }
             }
         }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
