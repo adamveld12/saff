@@ -43,9 +43,25 @@ Phones with an older PR build must uninstall it once after this lands, since the
 ## Flow
 
 - Pull requests build a debug APK (`com.vdhsn.saff.launcher.debug`, "Saffron debug"), which installs next to the release app.
-- Every push to `trunk` builds a signed, minified release APK and publishes it as a pre-release `v<YYYY.MM.DD>-<run_number>`. The build fails if any secret is missing. Releases are immutable once published, so the APK cannot be replaced.
+- Every push to `trunk` builds a signed, minified release APK and AAB (`saff-<tag>.apk` and `saff-<tag>.aab`) and publishes them as a pre-release `v<YYYY.MM.DD>-<run_number>`. The build fails if any secret is missing. Releases are immutable once published, so the assets cannot be replaced.
 - Pre-release notes start with a `<!-- changelog -->` line followed by the grouped changelog.
 
 ## Promoting to stable
 
 Edit the pre-release, write a summary above the `<!-- changelog -->` line, untick "Set as a pre-release", and save. The Promote workflow rewrites the notes as your summary, the marker, and a changelog of commits since the previous stable release.
+
+## Google Play
+
+Package: `com.vdhsn.saff.launcher`. One-time setup:
+
+1. Create the app in Play Console and upload the first release by hand (download `saff-<tag>.aab` from a pre-release). The API cannot create the first release.
+2. Enable Play App Signing with a Google-managed key. The release keystore above becomes the upload key.
+3. In Google Cloud, create a service account and a JSON key for it. Enable the Google Play Android Developer API on that project.
+4. In Play Console under Users and permissions, invite the service account's email and grant it release permissions for this app.
+5. Add the JSON as the repo secret `SAFF_PLAY_SERVICE_ACCOUNT_JSON`. Without it the Play steps log a warning and are skipped.
+
+Flow:
+
+- Every trunk pre-release uploads its AAB to the **internal** testing track (status completed). The versionCode is the trunk run number.
+- Promoting a release moves that same versionCode from internal to the **production** track as a **draft**, with the release notes (trimmed to Play's 500 characters) as en-US notes. The AAB is not uploaded again, since Play rejects a duplicate versionCode.
+- Open Play Console, review the production draft and send it for review manually.
