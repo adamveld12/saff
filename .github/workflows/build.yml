@@ -33,7 +33,7 @@ jobs:
       - id: meta
         run: echo "tag=v$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
       - if: github.event_name == 'pull_request'
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug assembleRelease
       - if: github.event_name == 'push'
         env:
           KEYSTORE_BASE64: ${{ secrets.SAFF_KEYSTORE_BASE64 }}
