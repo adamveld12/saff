@@ -2,7 +2,13 @@ package com.saff.launcher
 
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -34,6 +40,8 @@ import com.saff.launcher.ui.Dialogs
 import com.saff.launcher.ui.HomeScreen
 import java.text.Collator
 
+private const val BLUR_RADIUS_PX = 60
+
 class MainActivity : ComponentActivity() {
     private val viewModel: LauncherViewModel by viewModels {
         object : ViewModelProvider.Factory {
@@ -62,12 +70,20 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = lightBars(state)
                 }
             }
+            val overlay = overlayOpen(state)
+            val blurred = remember(overlay) { overlay && blurSupported() }
+            SideEffect { setWindowBlur(blurred) }
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
                     Box(Modifier.fillMaxSize()) {
                         CompositionLocalProvider(LocalContentColor provides homeContentColor(state)) {
-                            HomeScreen(state, viewModel::send, viewModel::icon)
+                            Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) }
                         }
+                        if (overlay) Box(
+                            Modifier.fillMaxSize().background(Color.Black.copy(alpha = dimAlpha(blurred)))
+                                // Keeps touches from reaching the hidden home screen.
+                                .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
+                        )
                         Dialogs(state, viewModel::send, viewModel::icon)
                         state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) }
                         if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, state.query, viewModel::send, viewModel::icon)
@@ -79,6 +95,14 @@ class MainActivity : ComponentActivity() {
             }
             BackHandler { viewModel.send(LauncherEvent.BackPressed) }
         }
+    }
+
+    private fun blurSupported() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && windowManager.isCrossWindowBlurEnabled
+
+    /** Blurs the wallpaper behind the window; only called with true when [blurSupported]. */
+    private fun setWindowBlur(on: Boolean) {
+        window.attributes = window.attributes.apply { blurBehindRadius = if (on) BLUR_RADIUS_PX else 0 }
+        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND) else window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

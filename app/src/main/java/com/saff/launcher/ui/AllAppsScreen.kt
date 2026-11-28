@@ -1,6 +1,5 @@
 package com.saff.launcher.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,7 +62,7 @@ fun AllAppsScreen(
     LaunchedEffect(Unit) { focus.requestFocus() }
     // Covers launching and every way All apps closes.
     DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
-    Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
         OutlinedTextField(
             query, { onEvent(LauncherEvent.QueryChanged(it)) },
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),

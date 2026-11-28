@@ -1,6 +1,5 @@
 package com.saff.launcher.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,7 +45,7 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
     val autoScroll = remember { AutoScroll(scrollState) }
     CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
     Column(
-        Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()
+        Modifier.fillMaxSize().systemBarsPadding()
             .onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState).padding(24.dp),
     ) {
         Text("‹ Back", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.clickable { onEvent(LauncherEvent.BackPressed) }.padding(bottom = 16.dp))
