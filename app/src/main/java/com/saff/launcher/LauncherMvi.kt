@@ -17,6 +17,8 @@ data class LauncherState(
     /** The single open drawer (accordion). */
     val expandedDrawer: Long? = null,
     val dialog: Dialog? = null,
+    /** Text typed in the open dialog (drawer label or picker search). */
+    val input: String = "",
 )
 
 sealed interface Dialog {
@@ -55,6 +57,7 @@ sealed interface LauncherEvent {
     data class DrawersLoaded(val drawers: List<DrawerContent>) : LauncherEvent
     data class DrawerClicked(val id: Long) : LauncherEvent
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
+    data class InputChanged(val text: String) : LauncherEvent
     data object DialogDismissed : LauncherEvent
     data class NewDrawerConfirmed(val label: String, val app: AppId?) : LauncherEvent
     data class RenameConfirmed(val id: Long, val label: String) : LauncherEvent
@@ -72,7 +75,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.Tick -> state.copy(now = event.now)
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
-    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, expandedDrawer = null, dialog = null)
+    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, expandedDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed ->
         if (state.allAppsOpen) state.copy(allAppsOpen = false) else state.copy(expandedDrawer = null)
     is LauncherEvent.AppClicked -> state
@@ -82,27 +85,33 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.DrawersLoaded -> state.copy(drawers = event.drawers)
     is LauncherEvent.DrawerClicked ->
         state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
-    is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog)
-    LauncherEvent.DialogDismissed -> state.copy(dialog = null)
+    is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = initialInput(state, event.dialog))
+    is LauncherEvent.InputChanged -> state.copy(input = event.text)
+    LauncherEvent.DialogDismissed -> state.copy(dialog = null, input = "")
     // The new drawer arrives through DrawersLoaded once stored.
-    is LauncherEvent.NewDrawerConfirmed -> state.copy(dialog = null)
+    is LauncherEvent.NewDrawerConfirmed -> state.copy(dialog = null, input = "")
     is LauncherEvent.RenameConfirmed ->
-        state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(label = event.label) else it }, dialog = null)
+        state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(label = event.label) else it }, dialog = null, input = "")
     is LauncherEvent.DrawerDeleted -> state.copy(
         drawers = state.drawers.filterNot { it.id == event.id },
         expandedDrawer = state.expandedDrawer.takeUnless { it == event.id },
         dialog = null,
+        input = "",
     )
     is LauncherEvent.DrawersReordered ->
         state.copy(drawers = event.ids.mapNotNull { id -> state.drawers.find { it.id == id } })
     // Drawers update through DrawersLoaded once stored.
     is LauncherEvent.PackageRemoved -> state
-    is LauncherEvent.AppInfoRequested -> state.copy(dialog = null)
+    is LauncherEvent.AppInfoRequested -> state.copy(dialog = null, input = "")
     is DrawerAppsEvent -> state.copy(
         drawers = state.drawers.map { if (it.id == event.drawerId) it.copy(apps = newApps(it.apps, event)) else it },
         dialog = if (event is DrawerAppsEvent.Toggle || event is DrawerAppsEvent.Reorder) state.dialog else null,
+        input = if (event is DrawerAppsEvent.Toggle || event is DrawerAppsEvent.Reorder) state.input else "",
     )
 }
+
+private fun initialInput(state: LauncherState, dialog: Dialog) =
+    if (dialog is Dialog.RenameDrawer) state.drawers.find { it.id == dialog.id }?.label.orEmpty() else ""
 
 fun newApps(apps: List<AppId>, event: DrawerAppsEvent): List<AppId> = when (event) {
     is DrawerAppsEvent.Add -> if (event.app in apps) apps else apps + event.app
