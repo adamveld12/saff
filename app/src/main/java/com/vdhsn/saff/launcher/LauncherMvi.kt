@@ -18,7 +18,7 @@ data class LauncherState(
     val searchTab: SearchTab = SearchTab.All,
     val settings: SearchSettings = SearchSettings(),
     /** Each app's last launch time. */
-    val recents: Map<AppId, Long> = emptyMap(),
+    val recents: Map<AppId, Launch> = emptyMap(),
     /** The microphone is listening; partial text fills [query] and [voiceLevel] is its loudness, 0..1. */
     val listening: Boolean = false,
     val voiceLevel: Float = 0f,
@@ -113,7 +113,7 @@ sealed interface LauncherEvent {
     /** The search bar was long-pressed. */
     data object SearchSettingsRequested : LauncherEvent
     data class SearchSettingsChanged(val settings: SearchSettings) : LauncherEvent
-    data class RecentsChanged(val recents: Map<AppId, Long>) : LauncherEvent
+    data class RecentsChanged(val recents: Map<AppId, Launch>) : LauncherEvent
     data object RecentsCleared : LauncherEvent
     /** The bar's mic was tapped. */
     data object MicClicked : LauncherEvent
