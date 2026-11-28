@@ -1,0 +1,128 @@
+package com.saff.launcher.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.unit.sp
+import com.saff.launcher.AppId
+import com.saff.launcher.Dialog
+import com.saff.launcher.LauncherEvent
+import com.saff.launcher.LauncherState
+import com.saff.launcher.SearchResult
+import com.saff.launcher.SearchTab
+import com.saff.launcher.search
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
+    val results = search(state.query, state.searchTab, state.apps, emptyList())
+    val focus = remember { FocusRequester() }
+    val cells = remember { HashMap<AppId, LayoutCoordinates>() }
+    // Null when the row is scrolled out of view.
+    val boundsOf = { id: AppId -> cells[id]?.takeIf { it.isAttached }?.boundsInWindow()?.roundToIntRect() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    var shown by remember { mutableStateOf(false) }
+    // 0 is the bar at the bottom of home, 1 is the bar at the top with results below.
+    val t by animateFloatAsState(if (shown) 1f else 0f, tween(250))
+    LaunchedEffect(Unit) { shown = true; focus.requestFocus() }
+    // Covers launching and every way search closes.
+    DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
+    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().alpha(t).padding(top = SEARCH_BAR_HEIGHT + 24.dp)) {
+            Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+                SearchTab.entries.forEach { tab ->
+                    val selected = tab == state.searchTab
+                    Text(
+                        tab.name, fontSize = 14.sp, style = textShadow,
+                        color = LocalContentColor.current.copy(alpha = if (selected) 1f else 0.6f),
+                        modifier = Modifier
+                            .background(LocalContentColor.current.copy(alpha = if (selected) 0.18f else 0f), CircleShape)
+                            .clickable { onEvent(LauncherEvent.SearchTabSelected(tab)) }
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(results) { result ->
+                    when (result) {
+                        is SearchResult.App -> AppRow(
+                            result.app, loadIcon,
+                            Modifier.fillMaxWidth()
+                                .onGloballyPositioned { cells[result.app.id] = it }
+                                .combinedClickable(
+                                    onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.AllAppsMenu(result.app.id))) },
+                                    onClick = { onEvent(LauncherEvent.AppClicked(result.app.id, boundsOf(result.app.id))) },
+                                )
+                                .padding(horizontal = 24.dp, vertical = 8.dp),
+                        )
+                        is SearchResult.Action -> Unit
+                    }
+                }
+            }
+        }
+        SearchPill(Modifier.padding(horizontal = 24.dp).offset(y = lerp(maxHeight - SEARCH_BAR_HEIGHT - 24.dp, 8.dp, t))) {
+            SearchBarContents {
+                BasicTextField(
+                    state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
+                    Modifier.fillMaxWidth().focusRequester(focus),
+                    textStyle = TextStyle(color = LocalContentColor.current, fontSize = 16.sp),
+                    cursorBrush = SolidColor(LocalContentColor.current),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(onGo = {
+                        (results.firstOrNull() as? SearchResult.App)?.let { onEvent(LauncherEvent.AppClicked(it.app.id, boundsOf(it.app.id))) }
+                    }),
+                    decorationBox = { field ->
+                        Box {
+                            if (state.query.isEmpty()) Text("Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
+                            field()
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
