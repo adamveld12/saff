@@ -1,6 +1,16 @@
 package com.saff.launcher.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
+import com.saff.launcher.Swipe
+import com.saff.launcher.classifySwipe
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -25,5 +35,26 @@ fun AppRow(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: M
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) Image(icon, null, Modifier.size(ICON_DP.dp)) else Spacer(Modifier.size(ICON_DP.dp))
         Text(app.label, color = Color.White, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp))
+    }
+}
+
+/** Reports a swipe made of scroll the child could not consume (list at its edge, or not scrollable). */
+@Composable
+fun rememberOverscrollSwipe(onSwipe: (Swipe) -> Unit): NestedScrollConnection {
+    val density = LocalDensity.current
+    val swipe by rememberUpdatedState(onSwipe)
+    return remember {
+        object : NestedScrollConnection {
+            var pulled = 0f
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                pulled = if (consumed.y != 0f) 0f else pulled + available.y
+                return Offset.Zero
+            }
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                swipe(with(density) { classifySwipe(0f, pulled, available.y, 100.dp.toPx(), 800.dp.toPx()) })
+                pulled = 0f
+                return Velocity.Zero
+            }
+        }
     }
 }

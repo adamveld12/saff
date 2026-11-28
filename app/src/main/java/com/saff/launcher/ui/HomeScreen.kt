@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.dp
@@ -41,9 +42,11 @@ private fun DrawerHeader(label: String, modifier: Modifier) {
 
 @Composable
 fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
+    val openOnPull = rememberOverscrollSwipe { if (it == Swipe.Up) onEvent(LauncherEvent.OpenAllApps) }
     Box(
         Modifier
             .fillMaxSize()
+            .nestedScroll(openOnPull)
             .pointerInput(Unit) {
                 val tracker = VelocityTracker()
                 var dx = 0f
