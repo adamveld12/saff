@@ -24,6 +24,7 @@ jobs:
         run: |
           prev=$(gh release list --exclude-pre-releases --exclude-drafts --json tagName,createdAt \
             --jq "[.[] | select(.createdAt < \"$CREATED\" and .tagName != \"$TAG\")][0].tagName // empty")
+          BODY=${BODY//$'\r'/}
           marker='<!-- changelog -->'
           {
             if printf '%s\n' "$BODY" | grep -qxF "$marker"; then
