@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val microphonePrompt = registerForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.send(LauncherEvent.MicPermissionResult(it)) }
+    private val microphonePrompt = registerForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.send(LauncherEvent.MicPermissionResult(it, !it && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO))) }
     private val permissions = object : PermissionRequester {
         override fun requestMicrophone() = microphonePrompt.launch(Manifest.permission.RECORD_AUDIO)
     }
@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = lightBars(state)
                 }
             }
-            LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone) permissions.requestMicrophone() }
+            LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
             val overlay = overlayOpen(state)
             val blurred = overlay && state.blurAvailable
             val dim by animateFloatAsState(if (overlay) dimAlpha(blurred) else 0f, tween(250))
