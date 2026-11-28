@@ -12,8 +12,33 @@ android {
         applicationId = "com.saff.launcher"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = System.getenv("SAFF_VERSION_CODE")?.toInt() ?: 1
+        versionName = System.getenv("SAFF_VERSION_NAME") ?: "dev"
+        manifestPlaceholders["appLabel"] = "saff"
+    }
+
+    signingConfigs {
+        System.getenv("SAFF_KEYSTORE_FILE")?.let { keystore ->
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("SAFF_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SAFF_KEY_ALIAS")
+                keyPassword = System.getenv("SAFF_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "saff debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 
     compileOptions {

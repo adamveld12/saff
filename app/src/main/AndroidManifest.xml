@@ -9,7 +9,7 @@
     </queries>
 
     <application
-        android:label="saff"
+        android:label="${appLabel}"
         android:theme="@style/Theme.Saff">
         <activity
             android:name=".MainActivity"
