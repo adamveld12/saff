@@ -8,10 +8,10 @@ interface SearchSettingsService {
     /** The stored settings; defaults for anything missing. */
     fun settings(): SearchSettings
     fun save(settings: SearchSettings)
-    /** Each app's last launch time (epoch ms). */
-    fun recents(): Map<AppId, Long>
-    /** Stamps [id] as launched now; returns the updated [recents]. */
-    fun recordLaunch(id: AppId): Map<AppId, Long>
+    /** Each app's launch count and last launch time. */
+    fun recents(): Map<AppId, Launch>
+    /** Counts [id] as launched now; returns the updated [recents]. */
+    fun recordLaunch(id: AppId): Map<AppId, Launch>
     fun clearRecents()
 }
 
@@ -30,17 +30,18 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         .putBoolean("grouped", settings.grouped).putString("default_tab", settings.defaultTab.name).putBoolean("recents_on", settings.recents)
         .apply()
 
-    // One "component|userSerial|time" entry per app.
+    // One "component|userSerial|time|count" entry per app; entries without a count are dropped.
     override fun recents() = prefs.getStringSet(RECENTS, emptySet()).orEmpty().mapNotNull { entry ->
         val parts = entry.split('|')
         val component = ComponentName.unflattenFromString(parts[0])
         val serial = parts.getOrNull(1)?.toLongOrNull()
         val at = parts.getOrNull(2)?.toLongOrNull()
-        if (component == null || serial == null || at == null) null else AppId(component, serial) to at
+        val count = parts.getOrNull(3)?.toIntOrNull()
+        if (component == null || serial == null || at == null || count == null) null else AppId(component, serial) to Launch(count, at)
     }.toMap()
 
-    override fun recordLaunch(id: AppId) = (recents() + (id to System.currentTimeMillis())).also { all ->
-        prefs.edit().putStringSet(RECENTS, all.map { (app, at) -> "${app.component.flattenToString()}|${app.userSerial}|$at" }.toSet()).apply()
+    override fun recordLaunch(id: AppId) = (recents() + (id to Launch((recents()[id]?.count ?: 0) + 1, System.currentTimeMillis()))).also { all ->
+        prefs.edit().putStringSet(RECENTS, all.map { (app, launch) -> "${app.component.flattenToString()}|${app.userSerial}|${launch.at}|${launch.count}" }.toSet()).apply()
     }
 
     override fun clearRecents() = prefs.edit().remove(RECENTS).apply()
