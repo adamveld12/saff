@@ -1,0 +1,84 @@
+package com.saff.launcher.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.saff.launcher.ActionPermission
+import com.saff.launcher.LauncherEvent
+import com.saff.launcher.LauncherState
+import com.saff.launcher.SearchSettings
+import com.saff.launcher.SearchTab
+import com.saff.launcher.WebEngine
+import com.saff.launcher.granted
+import com.saff.launcher.nextPermission
+import com.saff.launcher.permissionLabel
+
+/** Full-screen search preferences, styled like the drawer settings page. */
+@Composable
+fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit) {
+    val s = state.settings
+    val change = { new: SearchSettings -> onEvent(LauncherEvent.SearchSettingsChanged(new)) }
+    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp)) {
+        Text("‹ Back", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.clickable { onEvent(LauncherEvent.BackPressed) }.padding(bottom = 16.dp))
+        Heading("Web search engine")
+        WebEngine.entries.forEach { OptionRow(it.label, s.engine == it) { change(s.copy(engine = it)) } }
+        if (s.engine == WebEngine.Custom) {
+            OutlinedTextField(
+                s.customUrl, { change(s.copy(customUrl = it)) }, Modifier.fillMaxWidth(), label = { Text("URL with %s for the query") },
+                singleLine = true, isError = !s.customUrl.contains("%s"),
+            )
+        }
+        Heading("Result types")
+        SwitchRow("Apps", s.apps) { change(s.copy(apps = it)) }
+        SwitchRow("Actions", s.actions) { change(s.copy(actions = it)) }
+        SwitchRow("Web", s.web) { change(s.copy(web = it)) }
+        Heading("Ranking")
+        OptionRow("Mixed by relevance", !s.grouped) { change(s.copy(grouped = false)) }
+        OptionRow("Grouped by type", s.grouped) { change(s.copy(grouped = true)) }
+        Heading("Default tab")
+        SearchTab.entries.forEach { OptionRow(it.name, s.defaultTab == it) { change(s.copy(defaultTab = it)) } }
+        Heading("Permissions")
+        ActionPermission.entries.forEach {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(permissionLabel(it), color = Color.White, fontSize = 18.sp)
+                Text(if (granted(it, state.device)) "Granted" else "Not granted", color = Color.Gray, fontSize = 16.sp)
+            }
+        }
+        TextButton({ onEvent(LauncherEvent.GrantPermissionsRequested) }, enabled = nextPermission(state.device) != null) { Text("Grant permissions") }
+    }
+}
+
+@Composable
+private fun Heading(text: String) = Text(text, color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
+
+@Composable
+private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) =
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected, null)
+        Text(label, color = Color.White, fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
+    }
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Color.White, fontSize = 18.sp, modifier = Modifier.weight(1f))
+        Switch(checked, onChange)
+    }

@@ -17,6 +17,8 @@ data class LauncherState(
     val searchOpen: Boolean = false,
     val searchTab: SearchTab = SearchTab.All,
     val settings: SearchSettings = SearchSettings(),
+    /** The Search settings page is open. */
+    val searchSettingsOpen: Boolean = false,
     /** Text typed in the search bar; cleared whenever search closes. */
     val query: String = "",
     val device: DeviceState = DeviceState(),
@@ -94,6 +96,9 @@ sealed interface LauncherEvent {
     data class AutoBrightnessChanged(val on: Boolean) : LauncherEvent
     /** The search bar was long-pressed. */
     data object SearchSettingsRequested : LauncherEvent
+    data class SearchSettingsChanged(val settings: SearchSettings) : LauncherEvent
+    /** Opens the page where the next missing permission is granted. */
+    data object GrantPermissionsRequested : LauncherEvent
     data object HomePressed : LauncherEvent
     data object BackPressed : LauncherEvent
     data class AppClicked(val id: AppId, val bounds: IntRect?) : LauncherEvent
@@ -133,7 +138,7 @@ sealed interface LauncherEvent {
 const val MAX_LABEL = 40
 
 /** All apps and drawer settings cover home, so they keep light content. */
-fun overlayOpen(state: LauncherState) = state.allAppsOpen || state.searchOpen || state.settingsDrawer != null
+fun overlayOpen(state: LauncherState) = state.allAppsOpen || state.searchOpen || state.searchSettingsOpen || state.settingsDrawer != null
 
 fun homeContentColor(state: LauncherState) = if (state.darkText) Color.Black else Color.White
 
@@ -154,8 +159,10 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true, allAppsSeen = true)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
-    LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchTab = SearchTab.All, query = "")
-    LauncherEvent.SearchSettingsRequested, is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested -> state
+    LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchTab = state.settings.defaultTab, query = "")
+    LauncherEvent.GrantPermissionsRequested, is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested -> state
+    LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
+    is LauncherEvent.SearchSettingsChanged -> state.copy(settings = event.settings)
     LauncherEvent.ResultOpened -> state.copy(searchOpen = false, query = "")
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
     LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1)
@@ -163,8 +170,9 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction, autoBrightness = false))
     is LauncherEvent.AutoBrightnessChanged -> state.copy(device = state.device.copy(autoBrightness = event.on))
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)
-    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, searchOpen = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
+    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, searchOpen = false, searchSettingsOpen = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
+        state.searchSettingsOpen -> state.copy(searchSettingsOpen = false)
         state.settingsDrawer != null -> state.copy(settingsDrawer = null)
         state.searchOpen -> state.copy(searchOpen = false, query = "")
         state.allAppsOpen -> state.copy(allAppsOpen = false)

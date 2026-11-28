@@ -23,11 +23,12 @@ class LauncherViewModel(
     private val systemApps: SystemAppsService,
     private val hints: HintService,
     private val actions: ActionsService,
+    private val searchSettings: SearchSettingsService,
     wallpaper: WallpaperService,
     blur: BlurService,
     initialCollator: Collator,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(LauncherState(initialCollator))
+    private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings()))
     val state: StateFlow<LauncherState> = _state.asStateFlow()
 
     init {
@@ -90,6 +91,10 @@ class LauncherViewModel(
                     is ActionEffect.Open -> actions.open(effect.intentActions).also { opened -> if (opened) send(LauncherEvent.ResultOpened) }
                 }
                 if (!done) send(LauncherEvent.ActionFailed("Couldn't run ${it.label}"))
+            }
+            is LauncherEvent.SearchSettingsChanged -> searchSettings.save(event.settings)
+            LauncherEvent.GrantPermissionsRequested -> nextPermission(state.device)?.let {
+                if (!actions.open(permissionPages(it))) send(LauncherEvent.ActionFailed("Couldn't open settings"))
             }
             is LauncherEvent.BrightnessChanged -> actions.setBrightness(event.fraction)
             is LauncherEvent.AutoBrightnessChanged -> actions.setAutoBrightness(event.on)
