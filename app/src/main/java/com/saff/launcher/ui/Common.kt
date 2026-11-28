@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saff.launcher.AppEntry
@@ -75,12 +77,19 @@ fun rememberOverscrollSwipe(onSwipe: (Swipe) -> Unit): NestedScrollConnection {
     }
 }
 
-/** Icon with its name below; the caller supplies gestures and size through [modifier]. */
+private val CELL_LABEL_SIZE = 12.sp
+private val CELL_LABEL_LINE = 14.sp
+
+/** Height of an [AppCell]: icon plus two label lines, so it grows with the system font scale and all cells match. */
+@Composable
+fun appCellHeight(): Dp = with(LocalDensity.current) { (12.dp + ICON_DP.dp + CELL_LABEL_LINE.toDp() * 2) }
+
+/** Icon with its name below, up to two lines; the caller supplies gestures and size through [modifier]. */
 @Composable
 fun AppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier) {
     val icon = produceState<ImageBitmap?>(null, app.id) { value = loadIcon(app.id) }.value
     Column(modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         if (icon != null) Image(icon, null, Modifier.size(ICON_DP.dp)) else Spacer(Modifier.size(ICON_DP.dp))
-        Text(app.label, color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        Text(app.label, color = Color.White, fontSize = CELL_LABEL_SIZE, lineHeight = CELL_LABEL_LINE, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }
