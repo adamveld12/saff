@@ -31,7 +31,8 @@ class MainActivity : ComponentActivity() {
                 LauncherViewModel(
                     LauncherAppsService(applicationContext),
                     SystemClockService(applicationContext),
-                ) { Collator.getInstance(applicationContext.resources.configuration.locales[0]) } as T
+                    Collator.getInstance(resources.configuration.locales[0]),
+                ) as T
         }
     }
 
