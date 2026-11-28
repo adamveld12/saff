@@ -18,6 +18,8 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -28,12 +30,33 @@ jobs:
         with:
           packages: platforms;android-37.2 build-tools;37.0.0
       - uses: gradle/actions/setup-gradle@v5
-      - run: ./gradlew assembleDebug
+      - id: meta
+        run: echo "tag=v$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - if: github.event_name == 'pull_request'
+        run: ./gradlew assembleDebug
+      - if: github.event_name == 'push'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SAFF_KEYSTORE_BASE64 }}
+          SAFF_KEYSTORE_PASSWORD: ${{ secrets.SAFF_KEYSTORE_PASSWORD }}
+          SAFF_KEY_ALIAS: ${{ secrets.SAFF_KEY_ALIAS }}
+          SAFF_KEY_PASSWORD: ${{ secrets.SAFF_KEY_PASSWORD }}
+          SAFF_VERSION_CODE: ${{ github.run_number }}
+          SAFF_VERSION_NAME: ${{ steps.meta.outputs.tag }}
+        run: |
+          for v in KEYSTORE_BASE64 SAFF_KEYSTORE_PASSWORD SAFF_KEY_ALIAS SAFF_KEY_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::Missing secret for $v, see RELEASING.md"; exit 1; }
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/saff-release.jks"
+          export SAFF_KEYSTORE_FILE="$RUNNER_TEMP/saff-release.jks"
+          ./gradlew assembleRelease
+          mv app/build/outputs/apk/release/app-release.apk "saff-${SAFF_VERSION_NAME}.apk"
+      - if: github.event_name == 'pull_request'
+        run: mv app/build/outputs/apk/debug/app-debug.apk saff-debug.apk
       - id: upload
         uses: actions/upload-artifact@v5
         with:
-          name: saff-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: saff-apk
+          path: saff-*.apk
       - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v8
         env:
@@ -66,23 +89,13 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v5
         with:
-          name: saff-debug-apk
+          name: saff-apk
       - env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
-          tag="v$(date -u +%Y.%m.%d)-${{ github.run_number }}"
           prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
-          git log --no-merges --format=%s ${prev:+"$prev..HEAD"} > subjects.txt
-          section() { # title, regex
-            local out; out=$(grep -E "$2" subjects.txt | sed 's/^/- /' || true)
-            [ -n "$out" ] && printf '## %s\n%s\n\n' "$1" "$out"
-            return 0
-          }
-          {
-            section Features '^feat(\(.+\))?!?:'
-            section Fixes '^fix(\(.+\))?!?:'
-            out=$(grep -vE '^(feat|fix)(\(.+\))?!?:' subjects.txt | sed 's/^/- /' || true)
-            [ -n "$out" ] && printf '## Other\n%s\n' "$out"
-          } > notes.md
-          gh release create "$tag" app-debug.apk --title "$tag" --prerelease \
-            --target "$GITHUB_SHA" --notes-file notes.md
+          { echo '<!-- changelog -->'; .github/scripts/changelog.sh ${prev:+"$prev..HEAD"}; } > notes.md
+          gh release create "$TAG" --draft --title "$TAG" --prerelease \
+            --target "$GITHUB_SHA" --notes-file notes.md "saff-$TAG.apk"
+          gh release edit "$TAG" --draft=false --prerelease
