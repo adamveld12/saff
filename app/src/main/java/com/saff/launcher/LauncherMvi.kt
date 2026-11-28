@@ -143,6 +143,20 @@ fun dropIndex(heights: List<Int>, from: Int, dy: Float): Int {
     return heights.lastIndex
 }
 
+/** Vertical shift of the non-dragged item at [index] while item [from] hovers over slot [to]. */
+fun shiftOf(heights: List<Int>, from: Int, to: Int, index: Int): Int = when (index) {
+    in (from + 1)..to -> -heights[from]
+    in to until from -> heights[from]
+    else -> 0
+}
+
+/** Scroll speed (px per frame) for a dragged item spanning [top]..[bottom] in a viewport; negative is up. */
+fun edgeScroll(top: Float, bottom: Float, viewTop: Float, viewBottom: Float, zone: Float, maxSpeed: Float): Float = when {
+    top < viewTop + zone -> -maxSpeed * ((viewTop + zone - top) / zone).coerceAtMost(1f)
+    bottom > viewBottom - zone -> maxSpeed * ((bottom - (viewBottom - zone)) / zone).coerceAtMost(1f)
+    else -> 0f
+}
+
 fun <T> moved(list: List<T>, from: Int, to: Int): List<T> =
     list.toMutableList().apply { add(to, removeAt(from)) }
 

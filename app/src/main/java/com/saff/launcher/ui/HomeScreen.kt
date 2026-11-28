@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -43,6 +47,7 @@ private fun DrawerHeader(label: String, modifier: Modifier) {
 
 @Composable
 fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
+    val scrollState = rememberScrollState()
     val openOnPull = rememberOverscrollSwipe { if (it == Swipe.Up) onEvent(LauncherEvent.OpenAllApps) }
     Box(
         Modifier
@@ -72,7 +77,9 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 Text(it.format(timeFormat), color = Color.White, fontSize = 48.sp)
                 Text(it.format(dateFormat), color = Color.White, fontSize = 18.sp)
             }
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            val autoScroll = remember { AutoScroll(scrollState) }
+            CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
+            Column(Modifier.fillMaxWidth().onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState)) {
                 ReorderableColumn(
                     keys = state.drawers.map { it.id },
                     onTap = { id, _ -> onEvent(LauncherEvent.DrawerClicked(id)) },
@@ -102,6 +109,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                         .clickable { onEvent(LauncherEvent.ShowDialog(Dialog.NewDrawer(null))) }
                         .padding(vertical = 12.dp),
                 )
+            }
             }
         }
     }

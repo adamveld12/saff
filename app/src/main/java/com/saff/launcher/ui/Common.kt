@@ -1,6 +1,9 @@
 package com.saff.launcher.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -38,6 +41,11 @@ fun AppRow(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: M
         Text(app.label, color = Color.White, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
     }
 }
+
+/** The scrollable area that drags near its edges should scroll; [viewport] is in window coordinates. */
+class AutoScroll(val state: ScrollState, var viewport: Rect = Rect.Zero)
+
+val LocalAutoScroll = compositionLocalOf<AutoScroll?> { null }
 
 /** Reports a swipe made of scroll the child could not consume (list at its edge, or not scrollable). */
 @Composable
