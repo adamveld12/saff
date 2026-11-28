@@ -35,7 +35,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +56,9 @@ fun AllAppsScreen(
     val closeOnPull = rememberOverscrollSwipe { if (it == Swipe.Down) onEvent(LauncherEvent.CloseAllApps) }
     val matches = filterApps(apps, query)
     val focus = remember { FocusRequester() }
+    val cells = remember { HashMap<AppId, LayoutCoordinates>() }
+    // Null when the cell is scrolled out of view.
+    val boundsOf = { id: AppId -> cells[id]?.takeIf { it.isAttached }?.boundsInWindow()?.roundToIntRect() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { focus.requestFocus() }
     // Covers launching and every way All apps closes.
@@ -67,23 +69,19 @@ fun AllAppsScreen(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
             placeholder = { Text("Search apps") }, singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { matches.firstOrNull()?.let { onEvent(LauncherEvent.AppClicked(it.id, null)) } }),
+            keyboardActions = KeyboardActions(onGo = { matches.firstOrNull()?.let { onEvent(LauncherEvent.AppClicked(it.id, boundsOf(it.id))) } }),
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
         LazyVerticalGrid(GridCells.Adaptive(72.dp), Modifier.fillMaxSize().nestedScroll(closeOnPull), state = gridState) {
             items(matches, key = { it.id.toString() }) { app ->
-                var coords: LayoutCoordinates? = null
                 AppCell(
                     app, loadIcon,
                     Modifier
                         .height(appCellHeight())
-                        .onGloballyPositioned { coords = it }
+                        .onGloballyPositioned { cells[app.id] = it }
                         .combinedClickable(
                             onLongClick = { keyboard?.hide(); onEvent(LauncherEvent.ShowDialog(Dialog.AllAppsMenu(app.id))) },
-                            onClick = {
-                                val bounds: IntRect? = coords?.takeIf { it.isAttached }?.boundsInWindow()?.roundToIntRect()
-                                onEvent(LauncherEvent.AppClicked(app.id, bounds))
-                            },
+                            onClick = { onEvent(LauncherEvent.AppClicked(app.id, boundsOf(app.id))) },
                         ),
                 )
             }
