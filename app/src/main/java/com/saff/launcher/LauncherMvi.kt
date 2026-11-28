@@ -104,7 +104,8 @@ fun newApps(apps: List<AppId>, event: DrawerAppsEvent): List<AppId> = when (even
     is DrawerAppsEvent.Add -> if (event.app in apps) apps else apps + event.app
     is DrawerAppsEvent.Remove -> apps - event.app
     is DrawerAppsEvent.Toggle -> if (event.app in apps) apps - event.app else apps + event.app
-    is DrawerAppsEvent.Reorder -> event.apps
+    // Reorders the installed apps only; the rest keep their place after them.
+    is DrawerAppsEvent.Reorder -> event.apps + (apps - event.apps.toSet())
 }
 
 /** The drawer's installed apps, in drawer order; uninstalled ones are skipped. */
