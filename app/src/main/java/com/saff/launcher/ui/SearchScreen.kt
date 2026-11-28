@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
@@ -110,7 +112,11 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                         ) {
                             Text(actionTitle(result.action, state.device), fontSize = 18.sp, style = textShadow)
                             if (result.action.kind == ActionKind.Slider && state.device.canWriteSettings) {
-                                Slider(state.device.brightness, { onEvent(LauncherEvent.BrightnessChanged(it)) })
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Slider(state.device.brightness, { onEvent(LauncherEvent.BrightnessChanged(it)) }, Modifier.weight(1f))
+                                    Text("Auto", fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 8.dp))
+                                    Switch(state.device.autoBrightness, { onEvent(LauncherEvent.AutoBrightnessChanged(it)) })
+                                }
                             }
                         }
                     }

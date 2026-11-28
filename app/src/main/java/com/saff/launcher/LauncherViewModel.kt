@@ -89,6 +89,7 @@ class LauncherViewModel(
                 if (!done) send(LauncherEvent.ActionFailed("Couldn't run ${it.label}"))
             }
             is LauncherEvent.BrightnessChanged -> actions.setBrightness(event.fraction)
+            is LauncherEvent.AutoBrightnessChanged -> actions.setAutoBrightness(event.on)
             is LauncherEvent.ActionFailed -> viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             LauncherEvent.SaveFailed, LauncherEvent.SettingsLabelSaveFailed -> {
                 // Show what is actually stored, undoing optimistic changes.
