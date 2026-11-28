@@ -37,6 +37,10 @@ run = "./gradlew assembleDebug"
 description = "Build the release APK"
 run = "./gradlew assembleRelease"
 
+[tasks."bundle:release"]
+description = "Build the release AAB"
+run = "./gradlew bundleRelease"
+
 [tasks."lint:ci"]
 description = "Lint the GitHub workflows"
 run = "actionlint"
