@@ -60,6 +60,7 @@ jobs:
           done
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/saff-release.jks"
           export SAFF_KEYSTORE_FILE="$RUNNER_TEMP/saff-release.jks"
+          [ "$RUN_ATTEMPT" -lt 10 ] || { echo "::error::run_attempt $RUN_ATTEMPT is too high, the versionCode scheme (run_number*10+attempt) cannot represent attempts above 9; push a new commit instead of re-running"; exit 1; }
           export SAFF_VERSION_CODE=$((RUN_NUMBER * 10 + RUN_ATTEMPT))
           mise run build:release
           mise run bundle:release
