@@ -9,6 +9,7 @@
 - Always prefer sub agents, using Sonnet or a small task model, for all work, so the main thread stays open for discussion and rapid follow-ups.
 - Use the Conventional Commits format for every commit message (e.g. `feat: ...`, `fix: ...`, `chore: ...`).
 - Commit early and often. Every commit must build and run.
+- Merge PRs with rebase merge, so every Conventional Commit lands on trunk and shows in the release changelog.
 
 ## Architecture note
 - Purity is strict everywhere, including UI: state changes go through pure reducers (`(State, Event) -> State`, MVI-style). Activities, ViewModels and Composables only wire events to reducers and services.
