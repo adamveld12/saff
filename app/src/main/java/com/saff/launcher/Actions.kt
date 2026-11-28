@@ -32,7 +32,12 @@ data class DeviceState(
     val canControlDnd: Boolean = false,
     /** Settings panels exist (API 29+). */
     val panels: Boolean = false,
+    /** A torch-capable camera exists. */
+    val hasTorch: Boolean = false,
 )
+
+/** The catalog without actions this device cannot do. */
+fun availableActions(device: DeviceState) = SEARCH_ACTIONS.filter { it.id != "flashlight" || device.hasTorch }
 
 sealed interface ActionEffect {
     data class SetTorch(val on: Boolean) : ActionEffect
