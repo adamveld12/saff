@@ -149,6 +149,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = {
+                        if (state.query.isBlank()) return@KeyboardActions
                         when (val first = results.firstOrNull()) {
                             is SearchResult.App -> onEvent(LauncherEvent.AppClicked(first.app.id, boundsOf(first.app.id)))
                             is SearchResult.Action -> onEvent(LauncherEvent.ActionClicked(first.action.id))
