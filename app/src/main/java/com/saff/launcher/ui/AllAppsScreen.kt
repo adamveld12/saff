@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
@@ -55,7 +57,10 @@ fun AllAppsScreen(
     val closeOnPull = rememberOverscrollSwipe { if (it == Swipe.Down) onEvent(LauncherEvent.CloseAllApps) }
     val matches = filterApps(apps, query)
     val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // Covers launching and every way All apps closes.
+    DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
     Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
         OutlinedTextField(
             query, { onEvent(LauncherEvent.QueryChanged(it)) },
@@ -74,7 +79,7 @@ fun AllAppsScreen(
                         .height(appCellHeight())
                         .onGloballyPositioned { coords = it }
                         .combinedClickable(
-                            onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.AllAppsMenu(app.id))) },
+                            onLongClick = { keyboard?.hide(); onEvent(LauncherEvent.ShowDialog(Dialog.AllAppsMenu(app.id))) },
                             onClick = {
                                 val bounds: IntRect? = coords?.takeIf { it.isAttached }?.boundsInWindow()?.roundToIntRect()
                                 onEvent(LauncherEvent.AppClicked(app.id, bounds))
