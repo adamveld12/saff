@@ -66,7 +66,7 @@ private fun DrawerHeader(label: String, modifier: Modifier) {
 @Composable
 fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
     val scrollState = rememberScrollState()
-    val openOnPull = rememberOverscrollSwipe { if (it == Swipe.Up) onEvent(LauncherEvent.OpenAllApps) }
+    val openOnPull = rememberOverscrollSwipe { if (it == Swipe.Up) onEvent(LauncherEvent.OpenAppsSearch) }
     Box(
         Modifier
             .fillMaxSize()
@@ -81,7 +81,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     onDragStart = { tracker.resetTracking(); dx = 0f; dy = 0f },
                     onDragEnd = {
                         val swipe = classifySwipe(dx, dy, tracker.calculateVelocity().y, 100.dp.toPx(), 800.dp.toPx())
-                        if (swipe == Swipe.Up) onEvent(LauncherEvent.OpenAllApps)
+                        if (swipe == Swipe.Up) onEvent(LauncherEvent.OpenAppsSearch)
                     },
                 ) { change, amount ->
                     tracker.addPosition(change.uptimeMillis, change.position)
