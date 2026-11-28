@@ -19,6 +19,8 @@ data class LauncherState(
     /** Text typed in the search bar; cleared whenever search closes. */
     val query: String = "",
     val device: DeviceState = DeviceState(),
+    /** Bumped each time the activity resumes, so permissions granted in Settings are re-read. */
+    val resumes: Int = 0,
     val now: LocalDateTime? = null,
     /** Bumped to request an app list reload. */
     val reloadRequests: Int = 0,
@@ -82,6 +84,7 @@ sealed interface LauncherEvent {
     data class QueryChanged(val text: String) : LauncherEvent
     data class SearchTabSelected(val tab: SearchTab) : LauncherEvent
     data class ActionClicked(val id: String) : LauncherEvent
+    data object Resumed : LauncherEvent
     data class DeviceStateChanged(val device: DeviceState) : LauncherEvent
     data class BrightnessChanged(val fraction: Float) : LauncherEvent
     data class AutoBrightnessChanged(val on: Boolean) : LauncherEvent
@@ -150,6 +153,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchTab = SearchTab.All, query = "")
     LauncherEvent.SearchSettingsRequested, is LauncherEvent.ActionClicked -> state
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
+    LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1)
     is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device)
     is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction, autoBrightness = false))
     is LauncherEvent.AutoBrightnessChanged -> state.copy(device = state.device.copy(autoBrightness = event.on))
