@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saff.launcher.LauncherEvent
@@ -37,7 +38,7 @@ private val dateFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 
 @Composable
 private fun DrawerHeader(label: String, modifier: Modifier) {
-    Text(label, color = Color.White, fontSize = 24.sp, modifier = modifier.fillMaxWidth().padding(vertical = 12.dp))
+    Text(label, color = Color.White, fontSize = 24.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.fillMaxWidth().padding(vertical = 12.dp))
 }
 
 @Composable
