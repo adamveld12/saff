@@ -19,6 +19,8 @@ data class LauncherState(
     val dialog: Dialog? = null,
     /** Text typed in the open dialog (drawer label or picker search). */
     val input: String = "",
+    /** The last input was cut to [MAX_LABEL] characters. */
+    val inputTruncated: Boolean = false,
 )
 
 sealed interface Dialog {
@@ -87,9 +89,11 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.DrawersLoaded -> state.copy(drawers = event.drawers)
     is LauncherEvent.DrawerClicked ->
         state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
-    is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = initialInput(state, event.dialog))
-    is LauncherEvent.InputChanged ->
-        state.copy(input = if (state.dialog is Dialog.NewDrawer || state.dialog is Dialog.RenameDrawer) event.text.take(MAX_LABEL) else event.text)
+    is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = initialInput(state, event.dialog), inputTruncated = false)
+    is LauncherEvent.InputChanged -> {
+        val isLabel = state.dialog is Dialog.NewDrawer || state.dialog is Dialog.RenameDrawer
+        state.copy(input = if (isLabel) event.text.take(MAX_LABEL) else event.text, inputTruncated = isLabel && event.text.length > MAX_LABEL)
+    }
     LauncherEvent.DialogDismissed -> state.copy(dialog = null, input = "")
     // The new drawer arrives through DrawersLoaded once stored.
     is LauncherEvent.NewDrawerConfirmed -> state.copy(dialog = null, input = "")
@@ -111,6 +115,13 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         dialog = if (event is DrawerAppsEvent.Toggle || event is DrawerAppsEvent.Reorder) state.dialog else null,
         input = if (event is DrawerAppsEvent.Toggle || event is DrawerAppsEvent.Reorder) state.input else "",
     )
+}
+
+/** Why the label in the open dialog cannot be used, or null. */
+fun labelError(state: LauncherState): String? {
+    val renaming = (state.dialog as? Dialog.RenameDrawer)?.id
+    val taken = state.drawers.any { it.id != renaming && it.label.trim().equals(state.input.trim(), ignoreCase = true) }
+    return if (taken) "A drawer with this name exists" else null
 }
 
 private fun initialInput(state: LauncherState, dialog: Dialog) =

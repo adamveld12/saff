@@ -26,14 +26,16 @@ import com.saff.launcher.Dialog
 import com.saff.launcher.DrawerAppsEvent
 import com.saff.launcher.LauncherEvent
 import com.saff.launcher.LauncherState
+import com.saff.launcher.MAX_LABEL
+import com.saff.launcher.labelError
 
 /** Renders [LauncherState.dialog]; every action is an event. */
 @Composable
 fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
     when (val dialog = state.dialog) {
-        is Dialog.NewDrawer -> LabelDialog("New drawer", state.input, { onEvent(LauncherEvent.NewDrawerConfirmed(it, dialog.app)) }, onEvent)
+        is Dialog.NewDrawer -> LabelDialog("New drawer", state, { onEvent(LauncherEvent.NewDrawerConfirmed(it, dialog.app)) }, onEvent)
         is Dialog.RenameDrawer -> state.drawers.find { it.id == dialog.id }?.let { drawer ->
-            LabelDialog("Rename drawer", state.input, { onEvent(LauncherEvent.RenameConfirmed(dialog.id, it)) }, onEvent)
+            LabelDialog("Rename drawer", state, { onEvent(LauncherEvent.RenameConfirmed(dialog.id, it)) }, onEvent)
         }
         is Dialog.DrawerMenu -> MenuDialog(
             listOf(
@@ -123,12 +125,18 @@ private fun MenuDialog(items: List<Pair<String, LauncherEvent>>, onEvent: (Launc
 }
 
 @Composable
-private fun LabelDialog(title: String, label: String, onConfirm: (String) -> Unit, onEvent: (LauncherEvent) -> Unit) {
+private fun LabelDialog(title: String, state: LauncherState, onConfirm: (String) -> Unit, onEvent: (LauncherEvent) -> Unit) {
+    val error = labelError(state)
     AlertDialog(
         onDismissRequest = { onEvent(LauncherEvent.DialogDismissed) },
         title = { Text(title) },
-        text = { OutlinedTextField(label, { onEvent(LauncherEvent.InputChanged(it)) }, singleLine = true) },
-        confirmButton = { TextButton({ onConfirm(label.trim()) }, enabled = label.isNotBlank()) { Text("OK") } },
+        text = {
+            OutlinedTextField(
+                state.input, { onEvent(LauncherEvent.InputChanged(it)) }, singleLine = true, isError = error != null,
+                supportingText = (error ?: if (state.inputTruncated) "Max $MAX_LABEL characters" else null)?.let { { Text(it) } },
+            )
+        },
+        confirmButton = { TextButton({ onConfirm(state.input.trim()) }, enabled = state.input.isNotBlank() && error == null) { Text("OK") } },
         dismissButton = { TextButton({ onEvent(LauncherEvent.DialogDismissed) }) { Text("Cancel") } },
     )
 }
