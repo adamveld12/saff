@@ -29,6 +29,7 @@ data class DrawerEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(collate = ColumnInfo.NOCASE) val label: String,
     val position: Int,
+    @ColumnInfo(defaultValue = "COLUMNS") val layout: DrawerLayout = DrawerLayout.COLUMNS,
 )
 
 @Entity(
@@ -61,6 +62,7 @@ abstract class DrawerDao {
     @Insert abstract suspend fun insertApps(apps: List<DrawerAppEntity>)
     @Query("UPDATE drawer SET label = :label WHERE id = :id") abstract suspend fun rename(id: Long, label: String)
     @Query("DELETE FROM drawer WHERE id = :id") abstract suspend fun delete(id: Long)
+    @Query("UPDATE drawer SET layout = :layout WHERE id = :id") abstract suspend fun setLayout(id: Long, layout: DrawerLayout)
     @Query("UPDATE drawer SET position = :position WHERE id = :id") abstract suspend fun setPosition(id: Long, position: Int)
     @Query("DELETE FROM drawer_app WHERE userSerial = :userSerial AND substr(componentName, 1, length(:packageName) + 1) = :packageName || '/'")
     abstract suspend fun removePackage(packageName: String, userSerial: Long)
@@ -83,9 +85,16 @@ abstract class DrawerDao {
     }
 }
 
-@Database(entities = [DrawerEntity::class, DrawerAppEntity::class], version = 2, exportSchema = true)
+@Database(entities = [DrawerEntity::class, DrawerAppEntity::class], version = 3, exportSchema = true)
 abstract class SaffDatabase : RoomDatabase() {
     abstract fun drawerDao(): DrawerDao
+}
+
+/** v3: drawers get a layout, COLUMNS by default. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE drawer ADD COLUMN layout TEXT NOT NULL DEFAULT 'COLUMNS'")
+    }
 }
 
 /** v2: drawer labels are unique, ignoring case. Duplicates get " 2", " 3"… appended first. */
@@ -127,10 +136,11 @@ private fun DrawerWithApps.toContent() = DrawerContent(
     apps.sortedBy { it.position }.mapNotNull { row ->
         ComponentName.unflattenFromString(row.componentName)?.let { AppId(it, row.userSerial) }
     },
+    drawer.layout,
 )
 
 class RoomDrawersService(context: Context) : DrawersService {
-    private val dao = Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2).build().drawerDao()
+    private val dao = Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().drawerDao()
 
     override fun drawers(): Flow<List<DrawerContent>> = dao.observe().map { rows -> rows.map { it.toContent() } }
     override suspend fun current() = try { drawers().first() } catch (_: SQLiteException) { null }
@@ -154,6 +164,7 @@ class RoomDrawersService(context: Context) : DrawersService {
         SaveResult.Failed
     }
     override suspend fun delete(id: Long) = save { dao.delete(id) }
+    override suspend fun setLayout(id: Long, layout: DrawerLayout) = save { dao.setLayout(id, layout) }
     override suspend fun setApps(id: Long, apps: List<AppId>) = save { dao.setApps(id, apps) }
     override suspend fun removePackage(packageName: String, userSerial: Long) = save { dao.removePackage(packageName, userSerial) }
     override suspend fun setOrder(ids: List<Long>) = save { dao.setOrder(ids) }
