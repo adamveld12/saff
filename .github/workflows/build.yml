@@ -84,8 +84,12 @@ jobs:
           [ ! -f "$RUNNER_TEMP/saff-debug.jks" ] || export SAFF_DEBUG_KEYSTORE_FILE="$RUNNER_TEMP/saff-debug.jks"
           export SAFF_VERSION_NAME="pr${{ github.event.pull_request.number }}-${PR_HEAD_SHA:0:7}"
           mise run build:share
-          url=$(.github/scripts/play-share.sh com.vdhsn.saff.launcher app/build/outputs/apk/share/app-share.apk)
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+          url=$(.github/scripts/play-share.sh com.vdhsn.saff.launcher app/build/outputs/apk/share/app-share.apk) || url=
+          if [ -n "$url" ]; then
+            echo "url=$url" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Play internal app sharing returned no download URL, skipping the Play link"
+          fi
       - id: upload
         uses: actions/upload-artifact@v5
         with:
