@@ -27,8 +27,8 @@ jobs:
           BODY=${BODY//$'\r'/}
           marker='<!-- changelog -->'
           {
-            if printf '%s\n' "$BODY" | grep -qxF "$marker"; then
-              printf '%s\n' "$BODY" | awk -v m="$marker" '$0 == m {exit} {print}'
+            if printf '%s\n' "$BODY" | awk -v m="$marker" '{t=$0; gsub(/^[ \t]+|[ \t]+$/, "", t)} t == m {f=1} END {exit !f}'; then
+              printf '%s\n' "$BODY" | awk -v m="$marker" '{t=$0; gsub(/^[ \t]+|[ \t]+$/, "", t)} t == m {exit} {print}'
             fi
             echo "$marker"
             .github/scripts/changelog.sh "${prev:+$prev..}$TAG"
