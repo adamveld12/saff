@@ -67,6 +67,8 @@ sealed interface LauncherEvent {
     data class AppInfoRequested(val id: AppId) : LauncherEvent
 }
 
+const val MAX_LABEL = 40
+
 fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (event) {
     is LauncherEvent.AppsLoaded ->
         state.copy(apps = sortApps(event.apps, state.collator), loading = false)
@@ -86,7 +88,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.DrawerClicked ->
         state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
     is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = initialInput(state, event.dialog))
-    is LauncherEvent.InputChanged -> state.copy(input = event.text)
+    is LauncherEvent.InputChanged ->
+        state.copy(input = if (state.dialog is Dialog.NewDrawer || state.dialog is Dialog.RenameDrawer) event.text.take(MAX_LABEL) else event.text)
     LauncherEvent.DialogDismissed -> state.copy(dialog = null, input = "")
     // The new drawer arrives through DrawersLoaded once stored.
     is LauncherEvent.NewDrawerConfirmed -> state.copy(dialog = null, input = "")

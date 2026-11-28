@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saff.launcher.AppEntry
@@ -34,7 +35,7 @@ fun AppRow(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: M
     val icon = produceState<ImageBitmap?>(null, app.id) { value = loadIcon(app.id) }.value
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) Image(icon, null, Modifier.size(ICON_DP.dp)) else Spacer(Modifier.size(ICON_DP.dp))
-        Text(app.label, color = Color.White, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp))
+        Text(app.label, color = Color.White, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
     }
 }
 
