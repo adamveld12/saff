@@ -22,6 +22,7 @@ class LauncherViewModel(
     private val clock: ClockService,
     private val systemApps: SystemAppsService,
     wallpaper: WallpaperService,
+    blur: BlurService,
     initialCollator: Collator,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LauncherState(initialCollator))
@@ -36,6 +37,7 @@ class LauncherViewModel(
         viewModelScope.launch { apps.removedPackages().collect { send(LauncherEvent.PackageRemoved(it.packageName, it.userSerial)) } }
         viewModelScope.launch { drawers.drawers().collect { send(LauncherEvent.DrawersLoaded(it)) } }
         viewModelScope.launch { wallpaper.darkText().collect { send(LauncherEvent.WallpaperColorsChanged(it)) } }
+        viewModelScope.launch { blur.available().collect { send(LauncherEvent.BlurAvailabilityChanged(it)) } }
         viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }
     }
 

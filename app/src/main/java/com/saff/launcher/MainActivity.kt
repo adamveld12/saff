@@ -2,12 +2,10 @@ package com.saff.launcher
 
 import android.content.Intent
 import android.content.res.Configuration
-import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.ComponentActivity
@@ -54,6 +52,7 @@ class MainActivity : ComponentActivity() {
                     SystemClockService(applicationContext),
                     IntentSystemAppsService(applicationContext),
                     SystemWallpaperService(applicationContext),
+                    SystemBlurService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),
                 ) as T
         }
@@ -72,7 +71,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val overlay = overlayOpen(state)
-            val blurred = remember(overlay) { overlay && blurSupported() }
+            val blurred = overlay && state.blurAvailable
             SideEffect { setWindowBlur(blurred) }
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -102,9 +101,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun blurSupported() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && windowManager.isCrossWindowBlurEnabled
-
-    /** Blurs the wallpaper behind the window; only called with true when [blurSupported]. */
+    /** Blurs the wallpaper behind the window; only called with true when blur is available. */
     private fun setWindowBlur(on: Boolean) {
         window.attributes = window.attributes.apply { blurBehindRadius = if (on) BLUR_RADIUS_PX else 0 }
         if (on) window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND) else window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
