@@ -2,7 +2,12 @@ package com.saff.launcher
 
 import android.content.ComponentName
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
+import androidx.room.Index
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.room.migration.Migration
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Database
 import androidx.room.Embedded
 import androidx.room.Entity
@@ -17,10 +22,10 @@ import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-@Entity(tableName = "drawer")
+@Entity(tableName = "drawer", indices = [Index(value = ["label"], unique = true)])
 data class DrawerEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val label: String,
+    @ColumnInfo(collate = ColumnInfo.NOCASE) val label: String,
     val position: Int,
 )
 
@@ -76,9 +81,39 @@ abstract class DrawerDao {
     }
 }
 
-@Database(entities = [DrawerEntity::class, DrawerAppEntity::class], version = 1, exportSchema = true)
+@Database(entities = [DrawerEntity::class, DrawerAppEntity::class], version = 2, exportSchema = true)
 abstract class SaffDatabase : RoomDatabase() {
     abstract fun drawerDao(): DrawerDao
+}
+
+/** v2: drawer labels are unique, ignoring case. Duplicates get " 2", " 3"… appended first. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        val rows = db.query("SELECT id, label FROM drawer ORDER BY id").use { c ->
+            generateSequence { if (c.moveToNext()) c.getLong(0) to c.getString(1) else null }.toList()
+        }
+        val taken = HashSet<String>()
+        for ((id, label) in rows) {
+            var unique = label
+            var n = 2
+            while (!taken.add(unique.lowercase())) unique = "$label ${n++}"
+            if (unique != label) db.execSQL("UPDATE drawer SET label = ? WHERE id = ?", arrayOf(unique, id))
+        }
+        // Rebuild both tables: dropping the parent alone would cascade-delete the drawer apps.
+        db.execSQL("CREATE TABLE drawer_app_bak AS SELECT * FROM drawer_app")
+        db.execSQL("DROP TABLE drawer_app")
+        db.execSQL("CREATE TABLE drawer_new (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `label` TEXT NOT NULL COLLATE NOCASE, `position` INTEGER NOT NULL)")
+        db.execSQL("INSERT INTO drawer_new SELECT id, label, position FROM drawer")
+        db.execSQL("DROP TABLE drawer")
+        db.execSQL("ALTER TABLE drawer_new RENAME TO drawer")
+        db.execSQL("CREATE UNIQUE INDEX `index_drawer_label` ON `drawer` (`label`)")
+        db.execSQL(
+            "CREATE TABLE `drawer_app` (`drawerId` INTEGER NOT NULL, `componentName` TEXT NOT NULL, `userSerial` INTEGER NOT NULL, `position` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`drawerId`, `componentName`, `userSerial`), FOREIGN KEY(`drawerId`) REFERENCES `drawer`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL("INSERT INTO drawer_app SELECT * FROM drawer_app_bak")
+        db.execSQL("DROP TABLE drawer_app_bak")
+    }
 }
 
 private fun toEntities(drawerId: Long, apps: List<AppId>) =
@@ -93,11 +128,12 @@ private fun DrawerWithApps.toContent() = DrawerContent(
 )
 
 class RoomDrawersService(context: Context) : DrawersService {
-    private val dao = Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").build().drawerDao()
+    private val dao = Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2).build().drawerDao()
 
     override fun drawers(): Flow<List<DrawerContent>> = dao.observe().map { rows -> rows.map { it.toContent() } }
-    override suspend fun create(label: String, apps: List<AppId>) = dao.create(label, apps)
-    override suspend fun rename(id: Long, label: String) = dao.rename(id, label)
+    // A label clash (e.g. a race with another change) is dropped rather than crashing.
+    override suspend fun create(label: String, apps: List<AppId>) = try { dao.create(label, apps) } catch (_: SQLiteConstraintException) { }
+    override suspend fun rename(id: Long, label: String) = try { dao.rename(id, label) } catch (_: SQLiteConstraintException) { }
     override suspend fun delete(id: Long) = dao.delete(id)
     override suspend fun setApps(id: Long, apps: List<AppId>) = dao.setApps(id, apps)
     override suspend fun removePackage(packageName: String, userSerial: Long) = dao.removePackage(packageName, userSerial)
