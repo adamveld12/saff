@@ -13,6 +13,7 @@
 - Eagerly delete dead code without asking.
 - Always prefer reusing existing functions over writing new ones.
 - Never write migration code (database, settings, data formats) unless explicitly asked; call it out and ask for guidance first.
+- Update branches by rebasing onto trunk, never by merging trunk in, so rebase merges stay clean.
 
 ## Architecture note
 - Purity is strict everywhere, including UI: state changes go through pure reducers (`(State, Event) -> State`, MVI-style). Activities, ViewModels and Composables only wire events to reducers and services.
