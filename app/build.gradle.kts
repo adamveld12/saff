@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.saff.launcher"
+    namespace = "com.vdhsn.saff.launcher"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
-        applicationId = "com.saff.launcher"
+        applicationId = "com.vdhsn.saff.launcher"
         minSdk = 26
         targetSdk = 37
         versionCode = System.getenv("SAFF_VERSION_CODE")?.toInt() ?: 1

@@ -1,4 +1,4 @@
-package com.saff.launcher.ui
+package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -13,11 +13,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntRect
-import com.saff.launcher.AppId
-import com.saff.launcher.DrawerLayout
-import com.saff.launcher.Dialog
-import com.saff.launcher.DrawerAppsEvent
-import com.saff.launcher.installedApps
+import com.vdhsn.saff.launcher.AppId
+import com.vdhsn.saff.launcher.DrawerLayout
+import com.vdhsn.saff.launcher.Dialog
+import com.vdhsn.saff.launcher.DrawerAppsEvent
+import com.vdhsn.saff.launcher.installedApps
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,7 +29,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import com.saff.launcher.R
+import com.vdhsn.saff.launcher.R
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,11 +44,11 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saff.launcher.LauncherEvent
-import com.saff.launcher.LauncherState
-import com.saff.launcher.Swipe
-import com.saff.launcher.classifySwipe
-import com.saff.launcher.webTemplate
+import com.vdhsn.saff.launcher.LauncherEvent
+import com.vdhsn.saff.launcher.LauncherState
+import com.vdhsn.saff.launcher.Swipe
+import com.vdhsn.saff.launcher.classifySwipe
+import com.vdhsn.saff.launcher.webTemplate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 

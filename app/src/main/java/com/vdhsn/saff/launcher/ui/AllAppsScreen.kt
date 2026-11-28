@@ -1,4 +1,4 @@
-package com.saff.launcher.ui
+package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -23,11 +23,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saff.launcher.AppEntry
-import com.saff.launcher.AppId
-import com.saff.launcher.Dialog
-import com.saff.launcher.LauncherEvent
-import com.saff.launcher.Swipe
+import com.vdhsn.saff.launcher.AppEntry
+import com.vdhsn.saff.launcher.AppId
+import com.vdhsn.saff.launcher.Dialog
+import com.vdhsn.saff.launcher.LauncherEvent
+import com.vdhsn.saff.launcher.Swipe
 
 @Composable
 fun AllAppsScreen(

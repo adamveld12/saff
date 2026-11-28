@@ -1,4 +1,4 @@
-package com.saff.launcher
+package com.vdhsn.saff.launcher
 
 import android.Manifest
 import android.content.Intent
@@ -38,12 +38,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.saff.launcher.ui.AllAppsScreen
-import com.saff.launcher.ui.DrawerSettingsScreen
-import com.saff.launcher.ui.Dialogs
-import com.saff.launcher.ui.HomeScreen
-import com.saff.launcher.ui.SearchScreen
-import com.saff.launcher.ui.SearchSettingsScreen
+import com.vdhsn.saff.launcher.ui.AllAppsScreen
+import com.vdhsn.saff.launcher.ui.DrawerSettingsScreen
+import com.vdhsn.saff.launcher.ui.Dialogs
+import com.vdhsn.saff.launcher.ui.HomeScreen
+import com.vdhsn.saff.launcher.ui.SearchScreen
+import com.vdhsn.saff.launcher.ui.SearchSettingsScreen
 import java.text.Collator
 
 private const val BLUR_RADIUS_PX = 60

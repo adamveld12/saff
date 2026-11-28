@@ -1,4 +1,4 @@
-package com.saff.launcher.ui
+package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,15 +21,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saff.launcher.ActionPermission
-import com.saff.launcher.LauncherEvent
-import com.saff.launcher.LauncherState
-import com.saff.launcher.SearchSettings
-import com.saff.launcher.SearchTab
-import com.saff.launcher.WebEngine
-import com.saff.launcher.granted
-import com.saff.launcher.nextPermission
-import com.saff.launcher.permissionLabel
+import com.vdhsn.saff.launcher.ActionPermission
+import com.vdhsn.saff.launcher.LauncherEvent
+import com.vdhsn.saff.launcher.LauncherState
+import com.vdhsn.saff.launcher.SearchSettings
+import com.vdhsn.saff.launcher.SearchTab
+import com.vdhsn.saff.launcher.WebEngine
+import com.vdhsn.saff.launcher.granted
+import com.vdhsn.saff.launcher.nextPermission
+import com.vdhsn.saff.launcher.permissionLabel
 
 /** Full-screen search preferences, styled like the drawer settings page. */
 @Composable

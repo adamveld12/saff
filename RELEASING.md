@@ -42,7 +42,7 @@ Phones with an older PR build must uninstall it once after this lands, since the
 
 ## Flow
 
-- Pull requests build a debug APK (`com.saff.launcher.debug`, "saff debug"), which installs next to the release app.
+- Pull requests build a debug APK (`com.vdhsn.saff.launcher.debug`, "saff debug"), which installs next to the release app.
 - Every push to `trunk` builds a signed, minified release APK and publishes it as a pre-release `v<YYYY.MM.DD>-<run_number>`. The build fails if any secret is missing. Releases are immutable once published, so the APK cannot be replaced.
 - Pre-release notes start with a `<!-- changelog -->` line followed by the grouped changelog.
 

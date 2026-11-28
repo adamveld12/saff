@@ -1,4 +1,4 @@
-package com.saff.launcher.ui
+package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -54,19 +54,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.sp
-import com.saff.launcher.ActionKind
-import com.saff.launcher.AppId
-import com.saff.launcher.ICON_DP
-import com.saff.launcher.R
-import com.saff.launcher.Dialog
-import com.saff.launcher.LauncherEvent
-import com.saff.launcher.LauncherState
-import com.saff.launcher.SearchResult
-import com.saff.launcher.SearchTab
-import com.saff.launcher.actionTitle
-import com.saff.launcher.availableActions
-import com.saff.launcher.search
-import com.saff.launcher.webTemplate
+import com.vdhsn.saff.launcher.ActionKind
+import com.vdhsn.saff.launcher.AppId
+import com.vdhsn.saff.launcher.ICON_DP
+import com.vdhsn.saff.launcher.R
+import com.vdhsn.saff.launcher.Dialog
+import com.vdhsn.saff.launcher.LauncherEvent
+import com.vdhsn.saff.launcher.LauncherState
+import com.vdhsn.saff.launcher.SearchResult
+import com.vdhsn.saff.launcher.SearchTab
+import com.vdhsn.saff.launcher.actionTitle
+import com.vdhsn.saff.launcher.availableActions
+import com.vdhsn.saff.launcher.search
+import com.vdhsn.saff.launcher.webTemplate
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
