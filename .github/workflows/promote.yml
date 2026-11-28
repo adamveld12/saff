@@ -34,3 +34,23 @@ jobs:
             .github/scripts/changelog.sh "${prev:+$prev..}$TAG"
           } > notes.md
           gh release edit "$TAG" --notes-file notes.md
+
+  play:
+    needs: notes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          PLAY_JSON: ${{ secrets.SAFF_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_JSON" ]; then
+            echo "::warning::SAFF_PLAY_SERVICE_ACCOUNT_JSON is empty, skipping the Google Play promotion (see RELEASING.md)"
+            exit 0
+          fi
+          gh release view "$TAG" --json body --jq .body > notes.txt
+          export PLAY_JSON
+          .github/scripts/play-promote.sh com.vdhsn.saff.launcher "${TAG##*-}" notes.txt
