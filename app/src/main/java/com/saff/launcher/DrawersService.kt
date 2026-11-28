@@ -11,6 +11,8 @@ data class DrawerContent(val id: Long, val label: String, val apps: List<AppId>)
 interface DrawersService {
     /** Emits all drawers, in display order, whenever they change. */
     fun drawers(): Flow<List<DrawerContent>>
+    /** One-shot read of the stored drawers; null if the read fails. */
+    suspend fun current(): List<DrawerContent>?
     /** Appends a new drawer. Writes never throw; they report [SaveResult] or false on failure. */
     suspend fun create(label: String, apps: List<AppId>): SaveResult
     suspend fun rename(id: Long, label: String): SaveResult
