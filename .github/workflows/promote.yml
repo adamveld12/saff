@@ -26,7 +26,9 @@ jobs:
             --jq "[.[] | select(.createdAt < \"$CREATED\" and .tagName != \"$TAG\")][0].tagName // empty")
           marker='<!-- changelog -->'
           {
-            printf '%s\n' "$BODY" | awk -v m="$marker" '$0 == m {exit} {print}'
+            if printf '%s\n' "$BODY" | grep -qxF "$marker"; then
+              printf '%s\n' "$BODY" | awk -v m="$marker" '$0 == m {exit} {print}'
+            fi
             echo "$marker"
             .github/scripts/changelog.sh "${prev:+$prev..}$TAG"
           } > notes.md
