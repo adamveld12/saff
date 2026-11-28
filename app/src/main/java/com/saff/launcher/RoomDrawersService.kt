@@ -74,7 +74,7 @@ abstract class DrawerDao {
     }
 }
 
-@Database(entities = [DrawerEntity::class, DrawerAppEntity::class], version = 1, exportSchema = false)
+@Database(entities = [DrawerEntity::class, DrawerAppEntity::class], version = 1, exportSchema = true)
 abstract class SaffDatabase : RoomDatabase() {
     abstract fun drawerDao(): DrawerDao
 }
