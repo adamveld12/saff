@@ -33,6 +33,10 @@ depends = ["setup:sdk"]
 description = "Build the debug APK"
 run = "./gradlew assembleDebug"
 
+[tasks."build:share"]
+description = "Build the share APK (release package name, debug-signed) for Play internal app sharing"
+run = "./gradlew assembleShare"
+
 [tasks."build:release"]
 description = "Build the release APK"
 run = "./gradlew assembleRelease"
