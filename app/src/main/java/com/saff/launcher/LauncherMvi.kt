@@ -45,7 +45,7 @@ sealed interface DrawerAppsEvent : LauncherEvent {
 }
 
 sealed interface LauncherEvent {
-    data class AppsLoaded(val apps: List<AppEntry>, val availableUsers: Set<Long>) : LauncherEvent
+    data class AppsLoaded(val apps: List<AppEntry>) : LauncherEvent
     /** Locale changed: re-sort the current apps with an [order] built from the new locale. */
     data class LocaleChanged(val order: Comparator<Any>) : LauncherEvent
     data class Tick(val now: LocalDateTime) : LauncherEvent

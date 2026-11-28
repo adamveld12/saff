@@ -3,7 +3,6 @@ package com.saff.launcher
 import android.content.ComponentName
 import android.content.Context
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Database
 import androidx.room.Embedded
 import androidx.room.Entity
@@ -58,21 +57,11 @@ abstract class DrawerDao {
     @Query("UPDATE drawer SET position = :position WHERE id = :id") abstract suspend fun setPosition(id: Long, position: Int)
     @Query("DELETE FROM drawer_app WHERE userSerial = :userSerial AND substr(componentName, 1, length(:packageName) + 1) = :packageName || '/'")
     abstract suspend fun removePackage(packageName: String, userSerial: Long)
-    @Query("SELECT * FROM drawer_app") abstract suspend fun allApps(): List<DrawerAppEntity>
-    @Delete abstract suspend fun deleteApps(apps: List<DrawerAppEntity>)
     @Query("DELETE FROM drawer_app WHERE drawerId = :id") abstract suspend fun clearApps(id: Long)
 
     @Transaction
     open suspend fun create(label: String, apps: List<AppId>) {
         insertApps(toEntities(insert(DrawerEntity(label = label, position = nextPosition())), apps))
-    }
-
-    @Transaction
-    open suspend fun prune(installed: Set<AppId>, userSerials: Set<Long>) {
-        deleteApps(allApps().filter { row ->
-            row.userSerial in userSerials &&
-                ComponentName.unflattenFromString(row.componentName)?.let { AppId(it, row.userSerial) } !in installed
-        })
     }
 
     @Transaction
@@ -112,6 +101,5 @@ class RoomDrawersService(context: Context) : DrawersService {
     override suspend fun delete(id: Long) = dao.delete(id)
     override suspend fun setApps(id: Long, apps: List<AppId>) = dao.setApps(id, apps)
     override suspend fun removePackage(packageName: String, userSerial: Long) = dao.removePackage(packageName, userSerial)
-    override suspend fun prune(installed: Set<AppId>, userSerials: Set<Long>) = dao.prune(installed, userSerials)
     override suspend fun setOrder(ids: List<Long>) = dao.setOrder(ids)
 }
