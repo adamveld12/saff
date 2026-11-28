@@ -114,6 +114,11 @@ class MainActivity : ComponentActivity() {
         if (on) window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND) else window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
     }
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.send(LauncherEvent.Resumed)
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         viewModel.send(LauncherEvent.LocaleChanged(Collator.getInstance(newConfig.locales[0])))

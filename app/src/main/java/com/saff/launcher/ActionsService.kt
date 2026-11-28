@@ -1,11 +1,13 @@
 package com.saff.launcher
 
+import android.Manifest
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
@@ -20,7 +22,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlin.math.roundToInt
 
 interface ActionsService {
-    /** Emits the current state now and whenever the torch, Do Not Disturb or its access change; collect only while needed. */
+    /** Emits the current state now, which re-reads every permission, and whenever the torch or Do Not Disturb change. */
     fun deviceState(): Flow<DeviceState>
     /** Each setter returns false if the device refused; never throws. */
     fun setTorch(on: Boolean): Boolean
@@ -60,6 +62,7 @@ class SystemActionsService(private val context: Context) : ActionsService {
                     notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL,
                     Settings.System.canWrite(context),
                     notifications.isNotificationPolicyAccessGranted,
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
                     torchId != null,
                 ),

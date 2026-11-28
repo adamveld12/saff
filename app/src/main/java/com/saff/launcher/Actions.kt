@@ -31,6 +31,7 @@ data class DeviceState(
     val dndOn: Boolean = false,
     val canWriteSettings: Boolean = false,
     val canControlDnd: Boolean = false,
+    val canRecord: Boolean = false,
     /** Settings panels exist (API 29+). */
     val panels: Boolean = false,
     /** A torch-capable camera exists. */

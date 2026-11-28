@@ -40,10 +40,10 @@ class LauncherViewModel(
         viewModelScope.launch { drawers.drawers().collect { send(LauncherEvent.DrawersLoaded(it)) } }
         viewModelScope.launch { wallpaper.darkText().collect { send(LauncherEvent.WallpaperColorsChanged(it)) } }
         viewModelScope.launch { blur.available().collect { send(LauncherEvent.BlurAvailabilityChanged(it)) } }
-        // Device state is only watched while search is open, which also refreshes permissions on each open.
+        // Restarting on each resume re-reads permissions the user changed in Settings.
         viewModelScope.launch {
-            _state.map { it.searchOpen }.distinctUntilChanged().collectLatest { open ->
-                if (open) actions.deviceState().collect { send(LauncherEvent.DeviceStateChanged(it)) }
+            _state.map { it.resumes }.distinctUntilChanged().collectLatest {
+                actions.deviceState().collect { send(LauncherEvent.DeviceStateChanged(it)) }
             }
         }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
