@@ -62,6 +62,6 @@ Package: `com.vdhsn.saff.launcher`. One-time setup:
 
 Flow:
 
-- Every trunk pre-release uploads its AAB to the **internal** testing track (status completed). The versionCode is `run_number * 10 + run_attempt`, so re-runs get a fresh, higher value (the tag carries both numbers).
+- Every trunk pre-release uploads its AAB to the **internal** testing track (status completed) together with the R8 mapping file for crash deobfuscation. The versionCode is `run_number * 10 + run_attempt`, so re-runs get a fresh, higher value (the tag carries both numbers).
 - Promoting a release moves that same versionCode from internal to the **production** track as a **draft**, with the release notes (trimmed to Play's 500 characters) as en-US notes. The AAB is not uploaded again, since Play rejects a duplicate versionCode.
 - Open Play Console, review the production draft and send it for review manually.
