@@ -46,6 +46,13 @@ class LauncherAppsService(private val context: Context) : AppsService {
         fresh.map { (id, info) -> AppEntry(id, info.label.toString()) }
     }
 
+    override fun availableUsers(): Set<Long> = try {
+        users.userProfiles.filter { users.isUserUnlocked(it) && !users.isQuietModeEnabled(it) }
+            .map { users.getSerialNumberForUser(it) }.toSet()
+    } catch (_: RuntimeException) {
+        emptySet()
+    }
+
     override fun launch(id: AppId, bounds: IntRect?): Boolean = try {
         val user = users.getUserForSerialNumber(id.userSerial)
         val rect = bounds?.let { Rect(it.left, it.top, it.right, it.bottom) }

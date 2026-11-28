@@ -19,6 +19,8 @@ const val ICON_DP = 40
 interface AppsService {
     /** Launchable apps of all running (non-paused) profiles; never throws. */
     suspend fun list(): List<AppEntry>
+    /** Serials of profiles that are running and unlocked right now. */
+    fun availableUsers(): Set<Long>
     /** Launches the app; [bounds] is its on-screen rect for the open animation. Returns false on failure; never throws. */
     fun launch(id: AppId, bounds: IntRect?): Boolean
     /** Opens the system app info screen; never throws. */
