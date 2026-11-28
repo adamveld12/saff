@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = lightBars(state)
                 }
             }
-            LaunchedEffect(state.permissionAsk) { if (state.permissionAsk == ActionPermission.Microphone) permissions.requestMicrophone() }
+            LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone) permissions.requestMicrophone() }
             val overlay = overlayOpen(state)
             val blurred = overlay && state.blurAvailable
             val dim by animateFloatAsState(if (overlay) dimAlpha(blurred) else 0f, tween(250))
