@@ -19,10 +19,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,9 +31,9 @@ import com.saff.launcher.LauncherState
 @Composable
 fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
     when (val dialog = state.dialog) {
-        is Dialog.NewDrawer -> LabelDialog("New drawer", "", { onEvent(LauncherEvent.NewDrawerConfirmed(it, dialog.app)) }, onEvent)
+        is Dialog.NewDrawer -> LabelDialog("New drawer", state.input, { onEvent(LauncherEvent.NewDrawerConfirmed(it, dialog.app)) }, onEvent)
         is Dialog.RenameDrawer -> state.drawers.find { it.id == dialog.id }?.let { drawer ->
-            LabelDialog("Rename drawer", drawer.label, { onEvent(LauncherEvent.RenameConfirmed(dialog.id, it)) }, onEvent)
+            LabelDialog("Rename drawer", state.input, { onEvent(LauncherEvent.RenameConfirmed(dialog.id, it)) }, onEvent)
         }
         is Dialog.DrawerMenu -> MenuDialog(
             listOf(
@@ -75,7 +71,7 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
             onEvent,
         )
         is Dialog.Picker -> state.drawers.find { it.id == dialog.drawerId }?.let { drawer ->
-            PickerDialog(state.apps, drawer.apps.toSet(), { onEvent(DrawerAppsEvent.Toggle(drawer.id, it)) }, onEvent, loadIcon)
+            PickerDialog(state.apps, drawer.apps.toSet(), state.input, { onEvent(DrawerAppsEvent.Toggle(drawer.id, it)) }, onEvent, loadIcon)
         }
         else -> Unit
     }
@@ -85,17 +81,17 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
 private fun PickerDialog(
     apps: List<AppEntry>,
     selected: Set<AppId>,
+    query: String,
     onToggle: (AppId) -> Unit,
     onEvent: (LauncherEvent) -> Unit,
     loadIcon: suspend (AppId) -> ImageBitmap?,
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { onEvent(LauncherEvent.DialogDismissed) },
         confirmButton = { TextButton({ onEvent(LauncherEvent.DialogDismissed) }) { Text("Done") } },
         text = {
             Column {
-                OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text("Search") })
+                OutlinedTextField(query, { onEvent(LauncherEvent.InputChanged(it)) }, singleLine = true, placeholder = { Text("Search") })
                 LazyColumn(Modifier.heightIn(max = 400.dp)) {
                     items(filterApps(apps, query), key = { it.id.toString() }) { app ->
                         Row(Modifier.fillMaxWidth().clickable { onToggle(app.id) }, verticalAlignment = Alignment.CenterVertically) {
@@ -125,12 +121,11 @@ private fun MenuDialog(items: List<Pair<String, LauncherEvent>>, onEvent: (Launc
 }
 
 @Composable
-private fun LabelDialog(title: String, initial: String, onConfirm: (String) -> Unit, onEvent: (LauncherEvent) -> Unit) {
-    var label by rememberSaveable { mutableStateOf(initial) }
+private fun LabelDialog(title: String, label: String, onConfirm: (String) -> Unit, onEvent: (LauncherEvent) -> Unit) {
     AlertDialog(
         onDismissRequest = { onEvent(LauncherEvent.DialogDismissed) },
         title = { Text(title) },
-        text = { OutlinedTextField(label, { label = it }, singleLine = true) },
+        text = { OutlinedTextField(label, { onEvent(LauncherEvent.InputChanged(it)) }, singleLine = true) },
         confirmButton = { TextButton({ onConfirm(label.trim()) }, enabled = label.isNotBlank()) { Text("OK") } },
         dismissButton = { TextButton({ onEvent(LauncherEvent.DialogDismissed) }) { Text("Cancel") } },
     )
