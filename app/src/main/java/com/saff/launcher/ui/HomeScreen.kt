@@ -29,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
@@ -83,6 +84,10 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             .systemBarsPadding()
             .padding(24.dp),
     ) {
+        if (!state.allAppsSeen) Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("⌃", fontSize = 24.sp, style = textShadow)
+            Text("Swipe up for all apps", fontSize = 14.sp, style = textShadow)
+        }
         Column {
             state.now?.let {
                 Text(it.format(timeFormat), fontSize = 48.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.ClockClicked) })

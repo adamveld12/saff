@@ -21,6 +21,7 @@ class LauncherViewModel(
     private val drawers: DrawersService,
     private val clock: ClockService,
     private val systemApps: SystemAppsService,
+    private val hints: HintService,
     wallpaper: WallpaperService,
     blur: BlurService,
     initialCollator: Collator,
@@ -38,6 +39,7 @@ class LauncherViewModel(
         viewModelScope.launch { drawers.drawers().collect { send(LauncherEvent.DrawersLoaded(it)) } }
         viewModelScope.launch { wallpaper.darkText().collect { send(LauncherEvent.WallpaperColorsChanged(it)) } }
         viewModelScope.launch { blur.available().collect { send(LauncherEvent.BlurAvailabilityChanged(it)) } }
+        send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
         viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }
     }
 
@@ -67,6 +69,7 @@ class LauncherViewModel(
             is LauncherEvent.DrawersReordered -> launchSave { drawers.setOrder(event.ids) }
             is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) } }
             is LauncherEvent.PackageRemoved -> launchSave { drawers.removePackage(event.packageName, event.userSerial) }
+            LauncherEvent.OpenAllApps -> hints.markAllAppsOpened()
             LauncherEvent.ClockClicked -> if (!systemApps.openClock()) send(LauncherEvent.ActionFailed("No clock app found"))
             LauncherEvent.WallpaperPickerRequested -> if (!systemApps.openWallpaperPicker()) send(LauncherEvent.ActionFailed("No wallpaper app found"))
             LauncherEvent.DateClicked -> if (!systemApps.openCalendar()) send(LauncherEvent.ActionFailed("No calendar app found"))

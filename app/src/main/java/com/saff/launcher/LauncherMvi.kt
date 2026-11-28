@@ -12,6 +12,8 @@ data class LauncherState(
     val apps: List<AppEntry> = emptyList(),
     val loading: Boolean = true,
     val allAppsOpen: Boolean = false,
+    /** All apps has been opened at least once; true until the stored flag loads so the first-run hint never flashes. */
+    val allAppsSeen: Boolean = true,
     /** Filter typed in All apps; cleared whenever it closes. */
     val query: String = "",
     val now: LocalDateTime? = null,
@@ -70,6 +72,7 @@ sealed interface LauncherEvent {
     data class LocaleChanged(val order: Comparator<Any>) : LauncherEvent
     data class Tick(val now: LocalDateTime) : LauncherEvent
     data object OpenAllApps : LauncherEvent
+    data class AllAppsSeenLoaded(val seen: Boolean) : LauncherEvent
     data object CloseAllApps : LauncherEvent
     data class QueryChanged(val text: String) : LauncherEvent
     data object HomePressed : LauncherEvent
@@ -129,7 +132,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.WallpaperColorsChanged -> state.copy(darkText = event.darkText)
     is LauncherEvent.BlurAvailabilityChanged -> state.copy(blurAvailable = event.available)
     is LauncherEvent.Tick -> state.copy(now = event.now)
-    LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
+    LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true, allAppsSeen = true)
+    is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false, query = "")
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
     LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")

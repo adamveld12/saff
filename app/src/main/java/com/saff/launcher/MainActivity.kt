@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
                     RoomDrawersService(applicationContext),
                     SystemClockService(applicationContext),
                     IntentSystemAppsService(applicationContext),
+                    PrefsHintService(applicationContext),
                     SystemWallpaperService(applicationContext),
                     SystemBlurService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),
