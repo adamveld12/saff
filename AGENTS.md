@@ -7,3 +7,6 @@
 - Always use the Question tool to ask questions. Never leave open questions unanswered; proactively ask them.
 - Act as a design partner: proactively offer different approaches when one seems better, unless told otherwise.
 - Always prefer sub agents, using Sonnet or a small task model, for all work, so the main thread stays open for discussion and rapid follow-ups.
+
+## Architecture note
+- Purity is strict everywhere, including UI: state changes go through pure reducers (`(State, Event) -> State`, MVI-style). Activities, ViewModels and Composables only wire events to reducers and services.
