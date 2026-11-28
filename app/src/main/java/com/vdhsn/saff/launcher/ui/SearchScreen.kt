@@ -110,7 +110,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                             Modifier.fillMaxWidth()
                                 .onGloballyPositioned { cells[result.app.id] = it }
                                 .combinedClickable(
-                                    onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.AllAppsMenu(result.app.id))) },
+                                    onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.AppMenu(result.app.id))) },
                                     onClick = { onEvent(LauncherEvent.AppClicked(result.app.id, boundsOf(result.app.id))) },
                                 )
                                 .padding(horizontal = 24.dp, vertical = 8.dp),
