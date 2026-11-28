@@ -94,7 +94,9 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.DrawerClicked ->
         state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
     is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = initialInput(state, event.dialog), inputTruncated = false, rejectedLabel = null)
-    is LauncherEvent.LabelRejected -> state.copy(dialog = event.dialog, input = event.label, inputTruncated = false, rejectedLabel = event.label)
+    is LauncherEvent.LabelRejected ->
+        if (event.dialog is Dialog.RenameDrawer && state.drawers.none { it.id == event.dialog.id }) state
+        else state.copy(dialog = event.dialog, input = event.label, inputTruncated = false, rejectedLabel = event.label)
     is LauncherEvent.InputChanged -> {
         val isLabel = state.dialog is Dialog.NewDrawer || state.dialog is Dialog.RenameDrawer
         state.copy(input = if (isLabel) event.text.take(MAX_LABEL) else event.text, inputTruncated = isLabel && event.text.length > MAX_LABEL)
