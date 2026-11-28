@@ -88,6 +88,7 @@ sealed interface LauncherEvent {
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
     data object SaveFailed : LauncherEvent
     data class WallpaperColorsChanged(val darkText: Boolean) : LauncherEvent
+    data object WallpaperPickerRequested : LauncherEvent
     data object ClockClicked : LauncherEvent
     data object DateClicked : LauncherEvent
     /** A requested action could not run; [message] is shown briefly. */
@@ -166,7 +167,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = "", inputTruncated = false, rejectedLabel = null)
     LauncherEvent.SaveFailed -> state.copy(message = "Couldn't save changes")
     LauncherEvent.SettingsLabelSaveFailed -> state.copy(message = "Couldn't save changes", settingsResync = true)
-    LauncherEvent.ClockClicked, LauncherEvent.DateClicked -> state
+    LauncherEvent.ClockClicked, LauncherEvent.DateClicked, LauncherEvent.WallpaperPickerRequested -> state
     is LauncherEvent.ActionFailed -> state.copy(message = event.message)
     LauncherEvent.MessageCleared -> state.copy(message = null)
     is LauncherEvent.LabelRejected ->
