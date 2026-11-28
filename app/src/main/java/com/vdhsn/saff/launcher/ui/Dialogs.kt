@@ -50,7 +50,7 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
             ),
             onEvent,
         )
-        is Dialog.AllAppsMenu -> MenuDialog(
+        is Dialog.AppMenu -> MenuDialog(
             buildList {
                 add("New drawer with this app" to LauncherEvent.ShowDialog(Dialog.NewDrawer(dialog.app)))
                 if (state.drawers.isNotEmpty()) add("Add to drawer…" to LauncherEvent.ShowDialog(Dialog.ChooseDrawer(dialog.app)))

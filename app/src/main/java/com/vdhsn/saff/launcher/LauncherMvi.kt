@@ -10,9 +10,7 @@ data class LauncherState(
     /** Latest locale-aware label order (e.g. a Collator); keeps sorting pure. */
     val collator: Comparator<Any>,
     val apps: List<AppEntry> = emptyList(),
-    val loading: Boolean = true,
-    val allAppsOpen: Boolean = false,
-    /** All apps has been opened at least once; true until the stored flag loads so the first-run hint never flashes. */
+    /** Search has been opened at least once; true until the stored flag loads so the first-run hint never flashes. */
     val allAppsSeen: Boolean = true,
     val searchOpen: Boolean = false,
     /** Search opens with the keyboard up. */
@@ -77,7 +75,7 @@ sealed interface Dialog {
     data class NewDrawer(val app: AppId?) : Dialog
     data class ConfirmDelete(val id: Long) : Dialog
     data class DrawerAppMenu(val drawerId: Long, val app: AppId) : Dialog
-    data class AllAppsMenu(val app: AppId) : Dialog
+    data class AppMenu(val app: AppId) : Dialog
     data class ChooseDrawer(val app: AppId) : Dialog
     data class Picker(val drawerId: Long) : Dialog
 }
@@ -101,7 +99,6 @@ sealed interface LauncherEvent {
     /** Swipe down at the top of the results. */
     data object CloseSearch : LauncherEvent
     data class AllAppsSeenLoaded(val seen: Boolean) : LauncherEvent
-    data object CloseAllApps : LauncherEvent
     /** The search bar was tapped. */
     data object OpenSearch : LauncherEvent
     data class QueryChanged(val text: String) : LauncherEvent
@@ -168,7 +165,7 @@ sealed interface LauncherEvent {
 const val MAX_LABEL = 40
 
 /** All apps and drawer settings cover home, so they keep light content. */
-fun overlayOpen(state: LauncherState) = state.allAppsOpen || state.searchOpen || state.searchSettingsOpen || state.settingsDrawer != null
+fun overlayOpen(state: LauncherState) = state.searchOpen || state.searchSettingsOpen || state.settingsDrawer != null
 
 fun homeContentColor(state: LauncherState) = if (state.darkText) Color.Black else Color.White
 
@@ -188,7 +185,7 @@ private fun closeSearch(state: LauncherState) = state.copy(searchOpen = false, q
 
 fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (event) {
     is LauncherEvent.AppsLoaded ->
-        state.copy(apps = sortApps(event.apps, state.collator), loading = false)
+        state.copy(apps = sortApps(event.apps, state.collator))
     is LauncherEvent.LocaleChanged ->
         state.copy(collator = event.order, apps = sortApps(state.apps, event.order), reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.WallpaperColorsChanged -> state.copy(darkText = event.darkText)
@@ -197,7 +194,6 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.OpenAppsSearch -> state.copy(searchOpen = true, searchFocus = false, searchTab = SearchTab.Apps, query = "", allAppsSeen = true)
     LauncherEvent.CloseSearch -> closeSearch(state)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
-    LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
     LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab, query = "")
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
@@ -234,12 +230,11 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction, autoBrightness = false))
     is LauncherEvent.AutoBrightnessChanged -> state.copy(device = state.device.copy(autoBrightness = event.on))
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)
-    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
+    LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
         state.searchSettingsOpen -> state.copy(searchSettingsOpen = false)
         state.settingsDrawer != null -> state.copy(settingsDrawer = null)
         state.searchOpen -> closeSearch(state)
-        state.allAppsOpen -> state.copy(allAppsOpen = false)
         else -> state.copy(expandedDrawer = null)
     }
     is LauncherEvent.OpenSettings -> state.copy(
@@ -257,7 +252,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.LayoutChanged ->
         state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(layout = event.layout) else it })
     is LauncherEvent.AppClicked -> state
-    LauncherEvent.LaunchSucceeded -> closeSearch(state).copy(allAppsOpen = false)
+    LauncherEvent.LaunchSucceeded -> closeSearch(state)
     is LauncherEvent.LaunchFailed ->
         state.copy(apps = state.apps.filterNot { it.id == event.id }, reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.DrawersLoaded -> {

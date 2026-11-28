@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vdhsn.saff.launcher.ui.AllAppsScreen
 import com.vdhsn.saff.launcher.ui.DrawerSettingsScreen
 import com.vdhsn.saff.launcher.ui.Dialogs
 import com.vdhsn.saff.launcher.ui.HomeScreen
@@ -104,7 +103,6 @@ class MainActivity : ComponentActivity() {
                         )
                         Dialogs(state, viewModel::send, viewModel::icon)
                         state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) }
-                        if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, viewModel::send, viewModel::icon)
                         // Search settings, opened from the mic, hides it so the keyboard goes away.
                         if (state.searchOpen && !state.searchSettingsOpen) SearchScreen(state, viewModel::send, viewModel::icon)
                         if (state.searchSettingsOpen) SearchSettingsScreen(state, viewModel::send)
