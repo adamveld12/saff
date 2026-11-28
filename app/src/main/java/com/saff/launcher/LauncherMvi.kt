@@ -1,6 +1,7 @@
 package com.saff.launcher
 
 import android.content.Intent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntRect
 import java.text.Normalizer
 import java.time.LocalDateTime
@@ -29,6 +30,8 @@ data class LauncherState(
     val settingsStored: String = "",
     /** The next [LauncherEvent.DrawersLoaded] resets the field to the stored label. */
     val settingsResync: Boolean = false,
+    /** The wallpaper wants dark text on home. */
+    val darkText: Boolean = false,
     val dialog: Dialog? = null,
     /** Text typed in the open dialog (drawer label or picker search). */
     val input: String = "",
@@ -84,6 +87,7 @@ sealed interface LauncherEvent {
     data class LayoutChanged(val id: Long, val layout: DrawerLayout) : LauncherEvent
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
     data object SaveFailed : LauncherEvent
+    data class WallpaperColorsChanged(val darkText: Boolean) : LauncherEvent
     data object ClockClicked : LauncherEvent
     data object DateClicked : LauncherEvent
     /** A requested action could not run; [message] is shown briefly. */
@@ -102,11 +106,20 @@ sealed interface LauncherEvent {
 
 const val MAX_LABEL = 40
 
+/** All apps and drawer settings cover home, so they keep light content. */
+fun overlayOpen(state: LauncherState) = state.allAppsOpen || state.settingsDrawer != null
+
+fun homeContentColor(state: LauncherState) = if (state.darkText) Color.Black else Color.White
+
+/** Dark status and navigation bar icons, for dark wallpaper text. */
+fun lightBars(state: LauncherState) = state.darkText && !overlayOpen(state)
+
 fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (event) {
     is LauncherEvent.AppsLoaded ->
         state.copy(apps = sortApps(event.apps, state.collator), loading = false)
     is LauncherEvent.LocaleChanged ->
         state.copy(collator = event.order, apps = sortApps(state.apps, event.order), reloadRequests = state.reloadRequests + 1)
+    is LauncherEvent.WallpaperColorsChanged -> state.copy(darkText = event.darkText)
     is LauncherEvent.Tick -> state.copy(now = event.now)
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false, query = "")

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -44,7 +44,7 @@ private val dateFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 
 @Composable
 private fun DrawerHeader(label: String, modifier: Modifier) {
-    Text(label, color = Color.White, fontSize = 24.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.fillMaxWidth().padding(vertical = 12.dp))
+    Text(label, fontSize = 24.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.fillMaxWidth().padding(vertical = 12.dp))
 }
 
 @Composable
@@ -76,8 +76,8 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
     ) {
         Column {
             state.now?.let {
-                Text(it.format(timeFormat), color = Color.White, fontSize = 48.sp, modifier = Modifier.clickable { onEvent(LauncherEvent.ClockClicked) })
-                Text(it.format(dateFormat), color = Color.White, fontSize = 18.sp, modifier = Modifier.clickable { onEvent(LauncherEvent.DateClicked) })
+                Text(it.format(timeFormat), fontSize = 48.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.ClockClicked) })
+                Text(it.format(dateFormat), fontSize = 18.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.DateClicked) })
             }
             val autoScroll = remember { AutoScroll(scrollState) }
             CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
@@ -93,7 +93,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     Column {
                         DrawerHeader(drawer.label, gestures)
                         AnimatedVisibility(drawer.id == state.expandedDrawer) {
-                            if (apps.isEmpty()) Text("No apps — long-press the drawer to add", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
+                            if (apps.isEmpty()) Text("No apps — long-press the drawer to add", color = LocalContentColor.current.copy(alpha = 0.7f), fontSize = 16.sp, style = textShadow, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
                             val tap = { app: AppId, bounds: IntRect? -> onEvent(LauncherEvent.AppClicked(app, bounds)) }
                             val menu = { app: AppId -> onEvent(LauncherEvent.ShowDialog(Dialog.DrawerAppMenu(drawer.id, app))) }
                             val reorder = { ids: List<AppId> -> onEvent(DrawerAppsEvent.Reorder(drawer.id, ids)) }
@@ -110,7 +110,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     }
                 }
                 Text(
-                    "+ New drawer", color = Color.Gray, fontSize = 16.sp,
+                    "+ New drawer", color = LocalContentColor.current.copy(alpha = 0.7f), fontSize = 16.sp, style = textShadow,
                     modifier = Modifier
                         .clickable { onEvent(LauncherEvent.ShowDialog(Dialog.NewDrawer(null))) }
                         .padding(vertical = 12.dp),
