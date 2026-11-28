@@ -24,6 +24,7 @@ sealed interface Dialog {
     data class NewDrawer(val app: AppId?) : Dialog
     data class RenameDrawer(val id: Long) : Dialog
     data class DrawerMenu(val id: Long) : Dialog
+    data class ConfirmDelete(val id: Long) : Dialog
     data class DrawerAppMenu(val drawerId: Long, val app: AppId) : Dialog
     data class AllAppsMenu(val app: AppId) : Dialog
     data class ChooseDrawer(val app: AppId) : Dialog
