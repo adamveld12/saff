@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     HomeScreen(state, viewModel::send, viewModel::icon)
                     Dialogs(state, viewModel::send, viewModel::icon)
-                    state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send) }
+                    state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) }
                     if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, viewModel::send, viewModel::icon)
                     state.message?.let {
                         Text(it, color = Color.White, modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(24.dp))
