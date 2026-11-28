@@ -1,0 +1,6 @@
+package com.saff.launcher
+
+/** Asks for runtime permissions; the answer comes back as an event. */
+interface PermissionRequester {
+    fun requestMicrophone()
+}

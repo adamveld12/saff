@@ -53,6 +53,12 @@ class LauncherViewModel(
                 if (listening) voice.listen().collect { send(LauncherEvent.VoiceHeard(it)) }
             }
         }
+        viewModelScope.launch {
+            _state.map { it.permissionAsk }.distinctUntilChanged().collect { ask ->
+                val pages = ask?.let(::permissionPages).orEmpty()
+                if (pages.isNotEmpty() && !actions.open(pages)) send(LauncherEvent.ActionFailed("Couldn't open settings"))
+            }
+        }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
         viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }
     }
@@ -106,9 +112,6 @@ class LauncherViewModel(
             is LauncherEvent.VoiceHeard -> if (event.voice == VoiceEvent.Failed) send(LauncherEvent.ActionFailed("Didn't catch that"))
             is LauncherEvent.SearchSettingsChanged -> searchSettings.save(event.settings)
             LauncherEvent.RecentsCleared -> searchSettings.clearRecents()
-            LauncherEvent.GrantPermissionsRequested -> nextPermission(state.device)?.let {
-                if (!actions.open(permissionPages(it))) send(LauncherEvent.ActionFailed("Couldn't open settings"))
-            }
             is LauncherEvent.BrightnessChanged -> actions.setBrightness(event.fraction)
             is LauncherEvent.AutoBrightnessChanged -> actions.setAutoBrightness(event.on)
             is LauncherEvent.ActionFailed -> viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }

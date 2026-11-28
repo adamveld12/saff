@@ -24,6 +24,10 @@ data class LauncherState(
     val voiceLevel: Float = 0f,
     /** The device has a speech recognizer. */
     val voiceAvailable: Boolean = false,
+    /** The permission the walk-through is asking for now; fulfilled outside the reducer, null when no walk-through runs. */
+    val permissionAsk: ActionPermission? = null,
+    /** The app resumed during the walk-through; the next device state says whether [permissionAsk] was granted. */
+    val resumeCheck: Boolean = false,
     /** The Search settings page is open. */
     val searchSettingsOpen: Boolean = false,
     /** Text typed in the search bar; cleared whenever search closes. */
@@ -110,8 +114,10 @@ sealed interface LauncherEvent {
     /** The bar's mic was tapped. */
     data object MicClicked : LauncherEvent
     data class VoiceHeard(val voice: VoiceEvent) : LauncherEvent
-    /** Opens the page where the next missing permission is granted. */
+    /** Starts walking through the missing permissions. */
     data object GrantPermissionsRequested : LauncherEvent
+    /** The microphone permission dialog answered. */
+    data class MicPermissionResult(val granted: Boolean) : LauncherEvent
     data object HomePressed : LauncherEvent
     data object BackPressed : LauncherEvent
     data class AppClicked(val id: AppId, val bounds: IntRect?) : LauncherEvent
@@ -161,6 +167,8 @@ fun dimAlpha(blurred: Boolean) = if (blurred) 0.4f else 0.6f
 /** Dark status and navigation bar icons, for dark wallpaper text. */
 fun lightBars(state: LauncherState) = state.darkText && !overlayOpen(state)
 
+private fun askNextPermission(state: LauncherState) = state.copy(permissionAsk = nextPermission(state.device), resumeCheck = false)
+
 private fun closeSearch(state: LauncherState) = state.copy(searchOpen = false, query = "", listening = false, voiceLevel = 0f)
 
 fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (event) {
@@ -175,7 +183,9 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
     LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchTab = state.settings.defaultTab, query = "")
-    LauncherEvent.GrantPermissionsRequested, is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested -> state
+    LauncherEvent.GrantPermissionsRequested -> askNextPermission(state)
+    is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted))
+    is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested -> state
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     is LauncherEvent.SearchSettingsChanged -> state.copy(settings = event.settings)
     is LauncherEvent.RecentsChanged -> state.copy(recents = event.recents)
@@ -194,9 +204,16 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         VoiceEvent.Failed -> state.copy(listening = false, voiceLevel = 0f)
     }
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
-    LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1)
+    LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1, resumeCheck = state.permissionAsk != null)
     LauncherEvent.Paused -> state.copy(listening = false, voiceLevel = 0f)
-    is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device)
+    // After a resume in the walk-through: granted goes on to the next permission, anything else ends the walk-through.
+    is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device).let {
+        when {
+            !it.resumeCheck -> it
+            it.permissionAsk?.let { ask -> granted(ask, event.device) } == true -> askNextPermission(it)
+            else -> it.copy(permissionAsk = null, resumeCheck = false)
+        }
+    }
     is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction, autoBrightness = false))
     is LauncherEvent.AutoBrightnessChanged -> state.copy(device = state.device.copy(autoBrightness = event.on))
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)
