@@ -77,6 +77,9 @@ class LauncherViewModel(
             is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) } }
             is LauncherEvent.PackageRemoved -> launchSave { drawers.removePackage(event.packageName, event.userSerial) }
             LauncherEvent.OpenAllApps -> hints.markAllAppsOpened()
+            is LauncherEvent.WebSearchRequested -> webSearchUrl(state.settings, event.query)?.let {
+                if (systemApps.openUrl(it)) send(LauncherEvent.ResultOpened) else send(LauncherEvent.ActionFailed("No browser found"))
+            }
             LauncherEvent.ClockClicked -> if (!systemApps.openClock()) send(LauncherEvent.ActionFailed("No clock app found"))
             LauncherEvent.WallpaperPickerRequested -> if (!systemApps.openWallpaperPicker()) send(LauncherEvent.ActionFailed("No wallpaper app found"))
             LauncherEvent.DateClicked -> if (!systemApps.openCalendar()) send(LauncherEvent.ActionFailed("No calendar app found"))

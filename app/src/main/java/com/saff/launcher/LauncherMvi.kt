@@ -16,6 +16,7 @@ data class LauncherState(
     val allAppsSeen: Boolean = true,
     val searchOpen: Boolean = false,
     val searchTab: SearchTab = SearchTab.All,
+    val settings: SearchSettings = SearchSettings(),
     /** Text typed in the search bar; cleared whenever search closes. */
     val query: String = "",
     val device: DeviceState = DeviceState(),
@@ -84,6 +85,7 @@ sealed interface LauncherEvent {
     data class QueryChanged(val text: String) : LauncherEvent
     data class SearchTabSelected(val tab: SearchTab) : LauncherEvent
     data class ActionClicked(val id: String) : LauncherEvent
+    data class WebSearchRequested(val query: String) : LauncherEvent
     /** A result opened another screen or app, so search closes. */
     data object ResultOpened : LauncherEvent
     data object Resumed : LauncherEvent
@@ -153,7 +155,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
     LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchTab = SearchTab.All, query = "")
-    LauncherEvent.SearchSettingsRequested, is LauncherEvent.ActionClicked -> state
+    LauncherEvent.SearchSettingsRequested, is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested -> state
     LauncherEvent.ResultOpened -> state.copy(searchOpen = false, query = "")
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
     LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1)

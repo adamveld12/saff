@@ -3,6 +3,7 @@ package com.saff.launcher
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.AlarmClock
 
 interface SystemAppsService {
@@ -12,6 +13,8 @@ interface SystemAppsService {
     fun openCalendar(): Boolean
     /** Opens the wallpaper chooser; false if nothing handles it. */
     fun openWallpaperPicker(): Boolean
+    /** Opens [url] in the default browser; false if nothing handles it. */
+    fun openUrl(url: String): Boolean
 }
 
 class IntentSystemAppsService(private val context: Context) : SystemAppsService {
@@ -22,6 +25,8 @@ class IntentSystemAppsService(private val context: Context) : SystemAppsService 
         val intent = Intent(Intent.ACTION_SET_WALLPAPER)
         return intent.resolveActivity(context.packageManager) != null && start(Intent.createChooser(intent, null))
     }
+
+    override fun openUrl(url: String) = start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
     private fun start(intent: Intent) = try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
