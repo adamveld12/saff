@@ -10,6 +10,8 @@
 - Use the Conventional Commits format for every commit message (e.g. `feat: ...`, `fix: ...`, `chore: ...`).
 - Commit early and often. Every commit must build and run.
 - Merge PRs with rebase merge, so every Conventional Commit lands on trunk and shows in the release changelog.
+- Eagerly delete dead code without asking.
+- Always prefer reusing existing functions over writing new ones.
 
 ## Architecture note
 - Purity is strict everywhere, including UI: state changes go through pure reducers (`(State, Event) -> State`, MVI-style). Activities, ViewModels and Composables only wire events to reducers and services.
