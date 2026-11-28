@@ -18,6 +18,14 @@ android {
     }
 
     signingConfigs {
+        System.getenv("SAFF_DEBUG_KEYSTORE_FILE")?.let { keystore ->
+            getByName("debug") {
+                storeFile = file(keystore)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         System.getenv("SAFF_KEYSTORE_FILE")?.let { keystore ->
             create("release") {
                 storeFile = file(keystore)
