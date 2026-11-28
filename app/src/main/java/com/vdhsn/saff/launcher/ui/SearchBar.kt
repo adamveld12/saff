@@ -50,9 +50,9 @@ fun SearchPill(modifier: Modifier, onLongPress: () -> Unit, content: @Composable
         content = content,
     )
 
-/** Search icon, then [middle] filling the width, then the mic and web buttons; a button is left out without its callback. [level] is the loudness while listening, else null. */
+/** Search icon, then [middle] filling the width, then the mic button, left out without its callback. [level] is the loudness while listening, else null. */
 @Composable
-fun RowScope.SearchBarContents(onMic: (() -> Unit)?, level: Float?, onWeb: (() -> Unit)?, middle: @Composable () -> Unit) {
+fun RowScope.SearchBarContents(onMic: (() -> Unit)?, level: Float?, middle: @Composable () -> Unit) {
     Text("⌕", fontSize = 24.sp, style = textShadow)
     Box(Modifier.weight(1f).padding(start = 12.dp)) { middle() }
     if (onMic != null) {
@@ -65,5 +65,4 @@ fun RowScope.SearchBarContents(onMic: (() -> Unit)?, level: Float?, onWeb: (() -
             Icon(painterResource(R.drawable.ic_mic), "Voice search", Modifier.size(22.dp))
         }
     }
-    if (onWeb != null) Icon(painterResource(R.drawable.ic_web), "Search the web", Modifier.padding(start = 4.dp).clickable(onClick = onWeb).padding(8.dp).size(22.dp))
 }
