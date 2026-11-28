@@ -22,13 +22,12 @@ jobs:
       tag: ${{ steps.meta.outputs.tag }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: jdx/mise-action@v5
+      - uses: actions/cache@v4
         with:
-          distribution: temurin
-          java-version: 21
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: platforms;android-37.2 build-tools;37.0.0
+          path: ~/.android-sdk
+          key: android-sdk-${{ runner.os }}-${{ hashFiles('mise.toml') }}
+      - run: mise run setup:sdk
       - uses: gradle/actions/setup-gradle@v5
       - id: meta
         run: echo "tag=v$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
@@ -45,7 +44,7 @@ jobs:
             echo "::warning::SAFF_DEBUG_KEYSTORE_BASE64 is empty, signing the debug APK with a throwaway key (see RELEASING.md)"
           fi
           export SAFF_VERSION_NAME="pr${{ github.event.pull_request.number }}-${PR_HEAD_SHA:0:7}"
-          ./gradlew assembleDebug assembleRelease
+          mise run check
       - if: github.event_name == 'push'
         env:
           KEYSTORE_BASE64: ${{ secrets.SAFF_KEYSTORE_BASE64 }}
@@ -60,7 +59,7 @@ jobs:
           done
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/saff-release.jks"
           export SAFF_KEYSTORE_FILE="$RUNNER_TEMP/saff-release.jks"
-          ./gradlew assembleRelease
+          mise run build:release
           mv app/build/outputs/apk/release/app-release.apk "saff-${SAFF_VERSION_NAME}.apk"
       - if: github.event_name == 'pull_request'
         run: mv app/build/outputs/apk/debug/app-debug.apk saff-debug.apk

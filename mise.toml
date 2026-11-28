@@ -33,6 +33,10 @@ depends = ["setup:sdk"]
 description = "Build the debug APK"
 run = "./gradlew assembleDebug"
 
+[tasks."build:release"]
+description = "Build the release APK"
+run = "./gradlew assembleRelease"
+
 [tasks."lint:ci"]
 description = "Lint the GitHub workflows"
 run = "actionlint"
