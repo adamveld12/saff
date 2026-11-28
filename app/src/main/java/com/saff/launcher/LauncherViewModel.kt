@@ -10,13 +10,14 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import java.text.Collator
 
 /** Wires events and services to the pure reducer; holds no logic of its own. */
 class LauncherViewModel(
     private val apps: AppsService,
+    private val drawers: DrawersService,
     private val clock: ClockService,
     initialCollator: Collator,
 ) : ViewModel() {
@@ -29,15 +30,32 @@ class LauncherViewModel(
                 send(LauncherEvent.AppsLoaded(apps.list()))
             }
         }
+        viewModelScope.launch { drawers.drawers().collect { send(LauncherEvent.DrawersLoaded(it)) } }
         viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }
     }
 
     fun send(event: LauncherEvent) {
-        _state.update { reduce(it, event) }
+        val state = _state.updateAndGet { reduce(it, event) }
+        persist(event, state)
         if (event is LauncherEvent.AppClicked) {
             send(if (apps.launch(event.id, event.bounds)) LauncherEvent.LaunchSucceeded else LauncherEvent.LaunchFailed(event.id))
         }
     }
+
+    /** Stores the effect of [event]; [state] is the state after reducing it. */
+    private fun persist(event: LauncherEvent, state: LauncherState) {
+        when (event) {
+            is LauncherEvent.NewDrawerConfirmed -> launchIo { drawers.create(event.label, listOfNotNull(event.app)) }
+            is LauncherEvent.RenameConfirmed -> launchIo { drawers.rename(event.id, event.label) }
+            is LauncherEvent.DrawerDeleted -> launchIo { drawers.delete(event.id) }
+            is LauncherEvent.DrawersReordered -> launchIo { drawers.setOrder(event.ids) }
+            is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchIo { drawers.setApps(d.id, d.apps) } }
+            is LauncherEvent.AppInfoRequested -> apps.openAppInfo(event.id)
+            else -> Unit
+        }
+    }
+
+    private fun launchIo(block: suspend () -> Unit) { viewModelScope.launch { block() } }
 
     suspend fun icon(id: AppId): ImageBitmap? = apps.icon(id)
 }

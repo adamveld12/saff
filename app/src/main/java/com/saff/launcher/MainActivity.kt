@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
                 LauncherViewModel(
                     LauncherAppsService(applicationContext),
+                    RoomDrawersService(applicationContext),
                     SystemClockService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),
                 ) as T

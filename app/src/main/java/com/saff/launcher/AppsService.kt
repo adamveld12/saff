@@ -18,6 +18,8 @@ interface AppsService {
     suspend fun list(): List<AppEntry>
     /** Launches the app; [bounds] is its on-screen rect for the open animation. Returns false on failure; never throws. */
     fun launch(id: AppId, bounds: IntRect?): Boolean
+    /** Opens the system app info screen; never throws. */
+    fun openAppInfo(id: AppId)
     suspend fun icon(id: AppId): ImageBitmap?
     /** Emits whenever installed apps or profile availability change. */
     fun changes(): Flow<Unit>

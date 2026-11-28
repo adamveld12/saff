@@ -55,6 +55,14 @@ class LauncherAppsService(private val context: Context) : AppsService {
         false
     }
 
+    override fun openAppInfo(id: AppId) {
+        try {
+            users.getUserForSerialNumber(id.userSerial)?.let { launcherApps.startAppDetailsActivity(id.component, it, null, null) }
+        } catch (_: RuntimeException) {
+            // App uninstalled or profile gone.
+        }
+    }
+
     override suspend fun icon(id: AppId): ImageBitmap? = icons[id] ?: withContext(Dispatchers.IO) {
         try {
             val drawable = infos[id]?.getBadgedIcon(0) ?: return@withContext null
