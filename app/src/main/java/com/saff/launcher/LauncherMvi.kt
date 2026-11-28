@@ -21,6 +21,8 @@ data class LauncherState(
     val input: String = "",
     /** The last input was cut to [MAX_LABEL] characters. */
     val inputTruncated: Boolean = false,
+    /** A label the database refused; the open dialog flags it until reopened. */
+    val rejectedLabel: String? = null,
 )
 
 sealed interface Dialog {
@@ -59,6 +61,8 @@ sealed interface LauncherEvent {
     data class DrawersLoaded(val drawers: List<DrawerContent>) : LauncherEvent
     data class DrawerClicked(val id: Long) : LauncherEvent
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
+    /** The database refused [label] for [dialog]. */
+    data class LabelRejected(val dialog: Dialog, val label: String) : LauncherEvent
     data class InputChanged(val text: String) : LauncherEvent
     data object DialogDismissed : LauncherEvent
     data class NewDrawerConfirmed(val label: String, val app: AppId?) : LauncherEvent
@@ -89,16 +93,17 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.DrawersLoaded -> state.copy(drawers = event.drawers)
     is LauncherEvent.DrawerClicked ->
         state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
-    is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = initialInput(state, event.dialog), inputTruncated = false)
+    is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = initialInput(state, event.dialog), inputTruncated = false, rejectedLabel = null)
+    is LauncherEvent.LabelRejected -> state.copy(dialog = event.dialog, input = event.label, inputTruncated = false, rejectedLabel = event.label)
     is LauncherEvent.InputChanged -> {
         val isLabel = state.dialog is Dialog.NewDrawer || state.dialog is Dialog.RenameDrawer
         state.copy(input = if (isLabel) event.text.take(MAX_LABEL) else event.text, inputTruncated = isLabel && event.text.length > MAX_LABEL)
     }
-    LauncherEvent.DialogDismissed -> state.copy(dialog = null, input = "")
+    LauncherEvent.DialogDismissed -> state.copy(dialog = null, input = "", rejectedLabel = null)
     // The new drawer arrives through DrawersLoaded once stored.
     is LauncherEvent.NewDrawerConfirmed -> state.copy(dialog = null, input = "")
-    is LauncherEvent.RenameConfirmed ->
-        state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(label = event.label) else it }, dialog = null, input = "")
+    // The renamed drawer arrives through DrawersLoaded once stored.
+    is LauncherEvent.RenameConfirmed -> state.copy(dialog = null, input = "")
     is LauncherEvent.DrawerDeleted -> state.copy(
         drawers = state.drawers.filterNot { it.id == event.id },
         expandedDrawer = state.expandedDrawer.takeUnless { it == event.id },
@@ -120,7 +125,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
 /** Why the label in the open dialog cannot be used, or null. */
 fun labelError(state: LauncherState): String? {
     val renaming = (state.dialog as? Dialog.RenameDrawer)?.id
-    val taken = state.drawers.any { it.id != renaming && it.label.trim().equals(state.input.trim(), ignoreCase = true) }
+    val taken = state.drawers.any { it.id != renaming && it.label.trim().equals(state.input.trim(), ignoreCase = true) } ||
+        state.rejectedLabel?.equals(state.input.trim(), ignoreCase = true) == true
     return if (taken) "A drawer with this name exists" else null
 }
 

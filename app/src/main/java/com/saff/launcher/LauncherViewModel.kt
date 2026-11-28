@@ -46,8 +46,8 @@ class LauncherViewModel(
     /** Stores the effect of [event]; [state] is the state after reducing it. */
     private fun persist(event: LauncherEvent, state: LauncherState) {
         when (event) {
-            is LauncherEvent.NewDrawerConfirmed -> launchIo { drawers.create(event.label, listOfNotNull(event.app)) }
-            is LauncherEvent.RenameConfirmed -> launchIo { drawers.rename(event.id, event.label) }
+            is LauncherEvent.NewDrawerConfirmed -> launchIo { if (!drawers.create(event.label, listOfNotNull(event.app))) send(LauncherEvent.LabelRejected(Dialog.NewDrawer(event.app), event.label)) }
+            is LauncherEvent.RenameConfirmed -> launchIo { if (!drawers.rename(event.id, event.label)) send(LauncherEvent.LabelRejected(Dialog.RenameDrawer(event.id), event.label)) }
             is LauncherEvent.DrawerDeleted -> launchIo { drawers.delete(event.id) }
             is LauncherEvent.DrawersReordered -> launchIo { drawers.setOrder(event.ids) }
             is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchIo { drawers.setApps(d.id, d.apps) } }
