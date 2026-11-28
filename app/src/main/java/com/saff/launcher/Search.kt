@@ -24,8 +24,7 @@ enum class WebEngine(val label: String, val url: String) {
     DuckDuckGo("DuckDuckGo", "https://duckduckgo.com/?q=%s"),
     Bing("Bing", "https://www.bing.com/search?q=%s"),
     Brave("Brave", "https://search.brave.com/search?q=%s"),
-    Startpage("Startpage", "https://www.startpage.com/do/search?q=%s"),
-    Ecosia("Ecosia", "https://www.ecosia.org/search?q=%s"),
+    Perplexity("Perplexity", "https://www.perplexity.ai/search?q=%s"),
     Custom("Custom", ""),
 }
 
