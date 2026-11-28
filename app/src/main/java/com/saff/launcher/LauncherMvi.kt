@@ -9,6 +9,8 @@ data class LauncherState(
     val loading: Boolean = true,
     val allAppsOpen: Boolean = false,
     val now: LocalDateTime? = null,
+    /** Bumped to request an app list reload. */
+    val reloadRequests: Int = 0,
 )
 
 sealed interface LauncherEvent {
@@ -20,6 +22,7 @@ sealed interface LauncherEvent {
     data object HomePressed : LauncherEvent
     data object BackPressed : LauncherEvent
     data class AppClicked(val id: AppId, val bounds: IntRect?) : LauncherEvent
+    data object LaunchFailed : LauncherEvent
 }
 
 fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (event) {
@@ -29,6 +32,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
     LauncherEvent.CloseAllApps, LauncherEvent.HomePressed, LauncherEvent.BackPressed -> state.copy(allAppsOpen = false)
     is LauncherEvent.AppClicked -> state.copy(allAppsOpen = false)
+    LauncherEvent.LaunchFailed -> state.copy(reloadRequests = state.reloadRequests + 1)
 }
 
 fun isHomeIntent(action: String?, categories: Set<String>?): Boolean =

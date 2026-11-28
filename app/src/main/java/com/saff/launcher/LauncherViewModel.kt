@@ -7,7 +7,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.Collator
@@ -22,7 +24,7 @@ class LauncherViewModel(
 
     init {
         viewModelScope.launch {
-            apps.changes().onStart { emit(Unit) }.collectLatest {
+            merge(apps.changes(), _state.map { it.reloadRequests }.distinctUntilChanged()).collectLatest {
                 send(LauncherEvent.AppsLoaded(apps.list(), Collator.getInstance()))
             }
         }
@@ -31,7 +33,7 @@ class LauncherViewModel(
 
     fun send(event: LauncherEvent) {
         _state.update { reduce(it, event) }
-        if (event is LauncherEvent.AppClicked) apps.launch(event.id, event.bounds)
+        if (event is LauncherEvent.AppClicked && !apps.launch(event.id, event.bounds)) send(LauncherEvent.LaunchFailed)
     }
 
     suspend fun icon(id: AppId): ImageBitmap? = apps.icon(id)

@@ -16,8 +16,8 @@ const val ICON_DP = 40
 interface AppsService {
     /** Launchable apps of all running (non-paused) profiles; never throws. */
     suspend fun list(): List<AppEntry>
-    /** Launches the app; [bounds] is its on-screen rect for the open animation. Never throws. */
-    fun launch(id: AppId, bounds: IntRect?)
+    /** Launches the app; [bounds] is its on-screen rect for the open animation. Returns false on failure; never throws. */
+    fun launch(id: AppId, bounds: IntRect?): Boolean
     suspend fun icon(id: AppId): ImageBitmap?
     /** Emits whenever installed apps or profile availability change. */
     fun changes(): Flow<Unit>

@@ -46,14 +46,13 @@ class LauncherAppsService(private val context: Context) : AppsService {
         fresh.map { (id, info) -> AppEntry(id, info.label.toString()) }
     }
 
-    override fun launch(id: AppId, bounds: IntRect?) {
-        try {
-            val user = users.getUserForSerialNumber(id.userSerial) ?: return
-            val rect = bounds?.let { Rect(it.left, it.top, it.right, it.bottom) }
-            launcherApps.startMainActivity(id.component, user, rect, null)
-        } catch (_: RuntimeException) {
-            // App uninstalled or profile gone: ignore the tap.
-        }
+    override fun launch(id: AppId, bounds: IntRect?): Boolean = try {
+        val user = users.getUserForSerialNumber(id.userSerial)
+        val rect = bounds?.let { Rect(it.left, it.top, it.right, it.bottom) }
+        user?.let { launcherApps.startMainActivity(id.component, it, rect, null) } != null
+    } catch (_: RuntimeException) {
+        // App uninstalled or profile gone.
+        false
     }
 
     override suspend fun icon(id: AppId): ImageBitmap? = icons[id] ?: withContext(Dispatchers.IO) {
