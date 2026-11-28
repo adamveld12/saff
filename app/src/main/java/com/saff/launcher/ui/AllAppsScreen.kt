@@ -4,12 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -44,16 +45,16 @@ fun AllAppsScreen(
     onEvent: (LauncherEvent) -> Unit,
     loadIcon: suspend (AppId) -> ImageBitmap?,
 ) {
-    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     val closeOnPull = rememberOverscrollSwipe { if (it == Swipe.Down) onEvent(LauncherEvent.CloseAllApps) }
     Box(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
-        LazyColumn(Modifier.fillMaxSize().nestedScroll(closeOnPull), state = listState) {
+        LazyVerticalGrid(GridCells.Adaptive(72.dp), Modifier.fillMaxSize().nestedScroll(closeOnPull), state = gridState) {
             items(apps, key = { it.id.toString() }) { app ->
                 var coords: LayoutCoordinates? = null
-                AppRow(
+                AppCell(
                     app, loadIcon,
                     Modifier
-                        .fillMaxWidth()
+                        .height(appCellHeight())
                         .onGloballyPositioned { coords = it }
                         .combinedClickable(
                             onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.AllAppsMenu(app.id))) },
@@ -61,8 +62,7 @@ fun AllAppsScreen(
                                 val bounds: IntRect? = coords?.takeIf { it.isAttached }?.boundsInWindow()?.roundToIntRect()
                                 onEvent(LauncherEvent.AppClicked(app.id, bounds))
                             },
-                        )
-                        .padding(horizontal = 24.dp, vertical = 10.dp),
+                        ),
                 )
             }
         }
