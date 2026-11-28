@@ -21,6 +21,7 @@ class LauncherViewModel(
     private val drawers: DrawersService,
     private val clock: ClockService,
     private val systemApps: SystemAppsService,
+    wallpaper: WallpaperService,
     initialCollator: Collator,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LauncherState(initialCollator))
@@ -34,6 +35,7 @@ class LauncherViewModel(
         }
         viewModelScope.launch { apps.removedPackages().collect { send(LauncherEvent.PackageRemoved(it.packageName, it.userSerial)) } }
         viewModelScope.launch { drawers.drawers().collect { send(LauncherEvent.DrawersLoaded(it)) } }
+        viewModelScope.launch { wallpaper.darkText().collect { send(LauncherEvent.WallpaperColorsChanged(it)) } }
         viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }
     }
 

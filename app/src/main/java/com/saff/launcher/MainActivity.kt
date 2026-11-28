@@ -13,7 +13,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
@@ -39,6 +44,7 @@ class MainActivity : ComponentActivity() {
                     RoomDrawersService(applicationContext),
                     SystemClockService(applicationContext),
                     IntentSystemAppsService(applicationContext),
+                    SystemWallpaperService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),
                 ) as T
         }
@@ -49,14 +55,25 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val view = LocalView.current
+            SideEffect {
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = lightBars(state)
+                    isAppearanceLightNavigationBars = lightBars(state)
+                }
+            }
             MaterialTheme(colorScheme = darkColorScheme()) {
-                Box(Modifier.fillMaxSize()) {
-                    HomeScreen(state, viewModel::send, viewModel::icon)
-                    Dialogs(state, viewModel::send, viewModel::icon)
-                    state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) }
-                    if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, state.query, viewModel::send, viewModel::icon)
-                    state.message?.let {
-                        Text(it, color = Color.White, modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(24.dp))
+                CompositionLocalProvider(LocalContentColor provides Color.White) {
+                    Box(Modifier.fillMaxSize()) {
+                        CompositionLocalProvider(LocalContentColor provides homeContentColor(state)) {
+                            HomeScreen(state, viewModel::send, viewModel::icon)
+                        }
+                        Dialogs(state, viewModel::send, viewModel::icon)
+                        state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) }
+                        if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, state.query, viewModel::send, viewModel::icon)
+                        state.message?.let {
+                            Text(it, color = Color.White, modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(24.dp))
+                        }
                     }
                 }
             }

@@ -27,6 +27,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
@@ -37,13 +39,16 @@ import com.saff.launcher.AppEntry
 import com.saff.launcher.AppId
 import com.saff.launcher.ICON_DP
 
+/** Soft shadow that keeps text readable over any wallpaper. */
+val textShadow = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 6f))
+
 /** Icon + name row; the caller supplies gestures and padding through [modifier]. */
 @Composable
 fun AppRow(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier) {
     val icon = produceState<ImageBitmap?>(null, app.id) { value = loadIcon(app.id) }.value
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) Image(icon, null, Modifier.size(ICON_DP.dp)) else Spacer(Modifier.size(ICON_DP.dp))
-        Text(app.label, color = Color.White, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
+        Text(app.label, fontSize = 18.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
     }
 }
 
@@ -90,6 +95,6 @@ fun AppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: 
     val icon = produceState<ImageBitmap?>(null, app.id) { value = loadIcon(app.id) }.value
     Column(modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         if (icon != null) Image(icon, null, Modifier.size(ICON_DP.dp)) else Spacer(Modifier.size(ICON_DP.dp))
-        Text(app.label, color = Color.White, fontSize = CELL_LABEL_SIZE, lineHeight = CELL_LABEL_LINE, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        Text(app.label, style = textShadow, fontSize = CELL_LABEL_SIZE, lineHeight = CELL_LABEL_LINE, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }
