@@ -27,6 +27,7 @@ data class DeviceState(
     val torchOn: Boolean = false,
     /** 0..1. */
     val brightness: Float = 0f,
+    val autoBrightness: Boolean = false,
     val dndOn: Boolean = false,
     val canWriteSettings: Boolean = false,
     val canControlDnd: Boolean = false,

@@ -24,8 +24,10 @@ interface ActionsService {
     fun deviceState(): Flow<DeviceState>
     /** Each setter returns false if the device refused; never throws. */
     fun setTorch(on: Boolean): Boolean
-    /** [fraction] is 0..1; needs "Modify system settings". */
+    /** [fraction] is 0..1 and switches automatic brightness off so it sticks; needs "Modify system settings". */
     fun setBrightness(fraction: Float): Boolean
+    /** Needs "Modify system settings". */
+    fun setAutoBrightness(on: Boolean): Boolean
     /** Needs Do Not Disturb access. */
     fun setDnd(on: Boolean): Boolean
     /** Starts the Settings screen or panel for [intentAction]; false if nothing handles it. */
@@ -54,6 +56,7 @@ class SystemActionsService(private val context: Context) : ActionsService {
                 DeviceState(
                     torchOn,
                     Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 0) / MAX_BRIGHTNESS.toFloat(),
+                    Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
                     notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL,
                     Settings.System.canWrite(context),
                     notifications.isNotificationPolicyAccessGranted,
@@ -89,8 +92,18 @@ class SystemActionsService(private val context: Context) : ActionsService {
         false
     }
 
-    override fun setBrightness(fraction: Float) = try {
-        Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, (fraction * MAX_BRIGHTNESS).roundToInt().coerceIn(1, MAX_BRIGHTNESS))
+    override fun setBrightness(fraction: Float) = setAutoBrightness(false) &&
+        try {
+            Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, (fraction * MAX_BRIGHTNESS).roundToInt().coerceIn(1, MAX_BRIGHTNESS))
+        } catch (_: SecurityException) {
+            false
+        }
+
+    override fun setAutoBrightness(on: Boolean) = try {
+        Settings.System.putInt(
+            context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
+            if (on) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+        )
     } catch (_: SecurityException) {
         false
     }
