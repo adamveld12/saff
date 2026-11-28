@@ -32,8 +32,8 @@ interface ActionsService {
     fun setAutoBrightness(on: Boolean): Boolean
     /** Needs Do Not Disturb access. */
     fun setDnd(on: Boolean): Boolean
-    /** Starts the Settings screen or panel for [intentAction]; false if nothing handles it. */
-    fun open(intentAction: String): Boolean
+    /** Starts the first of the Settings screens or panels in [intentActions] that the device handles; false if none does. */
+    fun open(intentActions: List<String>): Boolean
 }
 
 class SystemActionsService(private val context: Context) : ActionsService {
@@ -118,11 +118,15 @@ class SystemActionsService(private val context: Context) : ActionsService {
         false
     }
 
-    override fun open(intentAction: String) = try {
-        context.startActivity(Intent(intentAction).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
+    override fun open(intentActions: List<String>) = intentActions.any {
+        try {
+            context.startActivity(Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     private companion object { const val MAX_BRIGHTNESS = 255 }

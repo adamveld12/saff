@@ -6,14 +6,14 @@ enum class ActionKind { Toggle, Slider, Open }
 
 enum class ActionPermission { WriteSettings, NotificationPolicy }
 
-/** A device action: [fallback] and [panel] are Settings intent actions; [panel] is preferred from API 29. */
+/** A device action: [fallbacks] and [panel] are Settings intent actions; [panel] is preferred from API 29, then [fallbacks] from specific to broad. */
 data class SearchAction(
     val id: String,
     val label: String,
     val keywords: List<String>,
     val kind: ActionKind,
     val permission: ActionPermission?,
-    val fallback: String,
+    val fallbacks: List<String>,
     val panel: String? = null,
 )
 
