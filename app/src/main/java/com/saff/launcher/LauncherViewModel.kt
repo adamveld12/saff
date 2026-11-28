@@ -51,9 +51,6 @@ class LauncherViewModel(
             is LauncherEvent.NewDrawerConfirmed -> launchIo {
                 reportLabel(drawers.create(event.label, listOfNotNull(event.app)), Dialog.NewDrawer(event.app), event.label)
             }
-            is LauncherEvent.RenameConfirmed -> launchIo {
-                reportLabel(drawers.rename(event.id, event.label), Dialog.RenameDrawer(event.id), event.label)
-            }
             is LauncherEvent.LayoutChanged -> launchSave { drawers.setLayout(event.id, event.layout) }
             is LauncherEvent.SettingsLabelSaved -> launchIo {
                 when (drawers.rename(event.id, event.label)) {
