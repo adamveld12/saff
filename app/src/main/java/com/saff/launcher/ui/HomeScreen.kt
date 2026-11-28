@@ -91,12 +91,18 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             .systemBarsPadding()
             .padding(24.dp),
     ) {
-        if (!state.allAppsSeen) Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box {
-                Icon(painterResource(R.drawable.ic_chevron_up), null, Modifier.offset(y = 1.dp).blur(3.dp), tint = Color.Black.copy(alpha = 0.5f))
-                Icon(painterResource(R.drawable.ic_chevron_up), null)
+        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (!state.allAppsSeen) {
+                Box {
+                    Icon(painterResource(R.drawable.ic_chevron_up), null, Modifier.offset(y = 1.dp).blur(3.dp), tint = Color.Black.copy(alpha = 0.5f))
+                    Icon(painterResource(R.drawable.ic_chevron_up), null)
+                }
+                Text("Swipe up for all apps", fontSize = 14.sp, style = textShadow)
             }
-            Text("Swipe up for all apps", fontSize = 14.sp, style = textShadow)
+            // Swipes on the bar reach the home gesture above; only taps are handled here.
+            SearchPill(Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onEvent(LauncherEvent.OpenSearch) }, onLongPress = { onEvent(LauncherEvent.SearchSettingsRequested) }) }) {
+                SearchBarContents { Text("Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f)) }
+            }
         }
         Column {
             state.now?.let {
@@ -150,6 +156,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                         .clickable { onEvent(LauncherEvent.ShowDialog(Dialog.NewDrawer(null))) }
                         .padding(vertical = 12.dp),
                 )
+                Spacer(Modifier.height(SEARCH_BAR_HEIGHT + 32.dp))
             }
             }
         }

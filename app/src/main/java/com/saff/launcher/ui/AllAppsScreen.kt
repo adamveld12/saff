@@ -2,22 +2,8 @@ package com.saff.launcher.ui
 
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.input.ImeAction
-import com.saff.launcher.filterApps
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -47,47 +33,31 @@ import com.saff.launcher.Swipe
 fun AllAppsScreen(
     apps: List<AppEntry>,
     loading: Boolean,
-    query: String,
     onEvent: (LauncherEvent) -> Unit,
     loadIcon: suspend (AppId) -> ImageBitmap?,
 ) {
     val gridState = rememberLazyGridState()
     val closeOnPull = rememberOverscrollSwipe { if (it == Swipe.Down) onEvent(LauncherEvent.CloseAllApps) }
-    val matches = filterApps(apps, query)
-    val focus = remember { FocusRequester() }
     val cells = remember { HashMap<AppId, LayoutCoordinates>() }
     // Null when the cell is scrolled out of view.
     val boundsOf = { id: AppId -> cells[id]?.takeIf { it.isAttached }?.boundsInWindow()?.roundToIntRect() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    // Covers launching and every way All apps closes.
-    DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
-    Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
-        OutlinedTextField(
-            query, { onEvent(LauncherEvent.QueryChanged(it)) },
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
-            placeholder = { Text("Search apps") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { matches.firstOrNull()?.let { onEvent(LauncherEvent.AppClicked(it.id, boundsOf(it.id))) } }),
-        )
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+    Box(Modifier.fillMaxSize().systemBarsPadding()) {
         LazyVerticalGrid(GridCells.Adaptive(72.dp), Modifier.fillMaxSize().nestedScroll(closeOnPull), state = gridState) {
-            items(matches, key = { it.id.toString() }) { app ->
+            items(apps, key = { it.id.toString() }) { app ->
                 AppCell(
                     app, loadIcon,
                     Modifier
                         .height(appCellHeight())
                         .onGloballyPositioned { cells[app.id] = it }
                         .combinedClickable(
-                            onLongClick = { keyboard?.hide(); onEvent(LauncherEvent.ShowDialog(Dialog.AllAppsMenu(app.id))) },
+                            onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.AllAppsMenu(app.id))) },
                             onClick = { onEvent(LauncherEvent.AppClicked(app.id, boundsOf(app.id))) },
                         ),
                 )
             }
         }
-        if (matches.isEmpty()) {
-            Text(if (loading) "Loading…" else if (apps.isEmpty()) "No apps" else "No matches", color = Color.Gray, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
-        }
+        if (apps.isEmpty()) {
+            Text(if (loading) "Loading…" else "No apps", color = Color.Gray, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
         }
     }
 }

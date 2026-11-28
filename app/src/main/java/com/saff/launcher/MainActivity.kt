@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
                         )
                         Dialogs(state, viewModel::send, viewModel::icon)
                         state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) }
-                        if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, state.query, viewModel::send, viewModel::icon)
+                        if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, viewModel::send, viewModel::icon)
                         state.message?.let {
                             Text(
                                 it, color = Color.White,
