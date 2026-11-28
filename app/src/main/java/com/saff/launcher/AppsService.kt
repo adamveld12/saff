@@ -10,6 +10,9 @@ data class AppId(val component: ComponentName, val userSerial: Long)
 
 data class AppEntry(val id: AppId, val label: String)
 
+/** A package uninstalled for one profile. */
+data class RemovedPackage(val packageName: String, val userSerial: Long)
+
 /** Icon edge in dp, shared by the service (bitmap size) and the UI (display size). */
 const val ICON_DP = 40
 
@@ -21,6 +24,8 @@ interface AppsService {
     /** Opens the system app info screen; never throws. */
     fun openAppInfo(id: AppId)
     suspend fun icon(id: AppId): ImageBitmap?
+    /** Emits when a package is uninstalled; not for profile pause or temporary unavailability. */
+    fun removedPackages(): Flow<RemovedPackage>
     /** Emits whenever installed apps or profile availability change. */
     fun changes(): Flow<Unit>
 }

@@ -55,6 +55,8 @@ abstract class DrawerDao {
     @Query("UPDATE drawer SET label = :label WHERE id = :id") abstract suspend fun rename(id: Long, label: String)
     @Query("DELETE FROM drawer WHERE id = :id") abstract suspend fun delete(id: Long)
     @Query("UPDATE drawer SET position = :position WHERE id = :id") abstract suspend fun setPosition(id: Long, position: Int)
+    @Query("DELETE FROM drawer_app WHERE userSerial = :userSerial AND substr(componentName, 1, length(:packageName) + 1) = :packageName || '/'")
+    abstract suspend fun removePackage(packageName: String, userSerial: Long)
     @Query("DELETE FROM drawer_app WHERE drawerId = :id") abstract suspend fun clearApps(id: Long)
 
     @Transaction
@@ -98,5 +100,6 @@ class RoomDrawersService(context: Context) : DrawersService {
     override suspend fun rename(id: Long, label: String) = dao.rename(id, label)
     override suspend fun delete(id: Long) = dao.delete(id)
     override suspend fun setApps(id: Long, apps: List<AppId>) = dao.setApps(id, apps)
+    override suspend fun removePackage(packageName: String, userSerial: Long) = dao.removePackage(packageName, userSerial)
     override suspend fun setOrder(ids: List<Long>) = dao.setOrder(ids)
 }

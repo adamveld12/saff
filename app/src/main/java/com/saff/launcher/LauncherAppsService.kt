@@ -75,6 +75,20 @@ class LauncherAppsService(private val context: Context) : AppsService {
         }
     }
 
+    override fun removedPackages(): Flow<RemovedPackage> = callbackFlow {
+        val callback = object : LauncherApps.Callback() {
+            override fun onPackageRemoved(packageName: String, user: UserHandle) {
+                trySend(RemovedPackage(packageName, users.getSerialNumberForUser(user)))
+            }
+            override fun onPackageAdded(packageName: String, user: UserHandle) = Unit
+            override fun onPackageChanged(packageName: String, user: UserHandle) = Unit
+            override fun onPackagesAvailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = Unit
+            override fun onPackagesUnavailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = Unit
+        }
+        launcherApps.registerCallback(callback)
+        awaitClose { launcherApps.unregisterCallback(callback) }
+    }
+
     override fun changes(): Flow<Unit> = callbackFlow {
         fun changed(pkgs: Array<String>) {
             icons.keys.removeIf { it.component.packageName in pkgs }
