@@ -11,7 +11,12 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -47,6 +52,9 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     HomeScreen(state, viewModel::send, viewModel::icon)
                     Dialogs(state, viewModel::send, viewModel::icon)
+                    state.message?.let {
+                        Text(it, color = Color.White, modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(24.dp))
+                    }
                     if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, viewModel::send, viewModel::icon)
                 }
             }
