@@ -2,6 +2,7 @@ package com.vdhsn.saff.launcher
 
 import android.content.Intent
 import android.provider.Settings
+import kotlin.math.roundToInt
 
 private fun action(id: String, label: String, keywords: String, fallbacks: List<String>, kind: ActionKind = ActionKind.Open, permission: ActionPermission? = null, panel: String? = null) =
     SearchAction(id, label, keywords.split(", "), kind, permission, fallbacks, panel)
@@ -36,6 +37,10 @@ data class DeviceState(
     val panels: Boolean = false,
     /** A torch-capable camera exists. */
     val hasTorch: Boolean = false,
+    /** Torch strength, 1..[torchMax]. */
+    val torchLevel: Int = 1,
+    /** Highest torch strength; 1 when the strength cannot be set (before API 33). */
+    val torchMax: Int = 1,
 )
 
 /** In the order the Search settings page walks through them. */
@@ -66,6 +71,9 @@ fun permissionPages(permission: ActionPermission) = (when (permission) {
 
 /** Pages that name saff itself, as a package: URI. */
 val OWN_PACKAGE_PAGES = setOf(Settings.ACTION_MANAGE_WRITE_SETTINGS, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+
+/** The torch strength level for a slider [fraction] of 0..1. */
+fun torchLevel(fraction: Float, max: Int) = (fraction * max).roundToInt().coerceIn(1, max)
 
 /** The catalog without actions this device cannot do. */
 fun availableActions(device: DeviceState) = SEARCH_ACTIONS.filter { it.id != "flashlight" || device.hasTorch }

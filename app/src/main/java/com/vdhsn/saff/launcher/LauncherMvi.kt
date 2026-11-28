@@ -110,6 +110,8 @@ sealed interface LauncherEvent {
     data object Resumed : LauncherEvent
     data object Paused : LauncherEvent
     data class DeviceStateChanged(val device: DeviceState) : LauncherEvent
+    /** The flashlight slider moved; turns the torch on at that strength. */
+    data class TorchStrengthChanged(val fraction: Float) : LauncherEvent
     data class BrightnessChanged(val fraction: Float) : LauncherEvent
     data class AutoBrightnessChanged(val on: Boolean) : LauncherEvent
     /** The search bar was long-pressed. */
@@ -227,6 +229,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
             else -> ask(it, null, false)
         }
     }
+    is LauncherEvent.TorchStrengthChanged -> state.copy(device = state.device.copy(torchOn = true, torchLevel = torchLevel(event.fraction, state.device.torchMax)))
     is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction, autoBrightness = false))
     is LauncherEvent.AutoBrightnessChanged -> state.copy(device = state.device.copy(autoBrightness = event.on))
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)

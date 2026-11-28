@@ -121,6 +121,9 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                 .padding(start = 24.dp + ICON_DP.dp + 16.dp, top = 12.dp, end = 24.dp, bottom = 12.dp),
                         ) {
                             Text(actionTitle(result.action, state.device), fontSize = 18.sp, style = textShadow)
+                            if (result.action.id == "flashlight" && state.device.torchMax > 1) {
+                                Slider(state.device.torchLevel / state.device.torchMax.toFloat(), { onEvent(LauncherEvent.TorchStrengthChanged(it)) })
+                            }
                             if (result.action.kind == ActionKind.Slider && state.device.canWriteSettings) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Slider(state.device.brightness, { onEvent(LauncherEvent.BrightnessChanged(it)) }, Modifier.weight(1f))
