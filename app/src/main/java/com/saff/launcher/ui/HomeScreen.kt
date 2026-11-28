@@ -2,18 +2,14 @@ package com.saff.launcher.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.roundToIntRect
 import com.saff.launcher.AppId
 import com.saff.launcher.Dialog
+import com.saff.launcher.DrawerAppsEvent
 import com.saff.launcher.installedApps
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,32 +69,24 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 Text(it.format(dateFormat), color = Color.White, fontSize = 18.sp)
             }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                for (drawer in state.drawers) {
-                    DrawerHeader(
-                        drawer.label,
-                        Modifier.combinedClickable(
-                            onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.DrawerMenu(drawer.id))) },
-                            onClick = { onEvent(LauncherEvent.DrawerClicked(drawer.id)) },
-                        ),
-                    )
-                    AnimatedVisibility(drawer.id == state.expandedDrawer) {
-                        Column {
-                            for (app in installedApps(drawer, state.apps)) {
-                                var coords: LayoutCoordinates? = null
-                                AppRow(
-                                    app, loadIcon,
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .onGloballyPositioned { coords = it }
-                                        .combinedClickable(
-                                            onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.DrawerAppMenu(drawer.id, app.id))) },
-                                            onClick = {
-                                                val bounds = coords?.takeIf { it.isAttached }?.boundsInWindow()?.roundToIntRect()
-                                                onEvent(LauncherEvent.AppClicked(app.id, bounds))
-                                            },
-                                        )
-                                        .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
-                                )
+                ReorderableColumn(
+                    keys = state.drawers.map { it.id },
+                    onTap = { id, _ -> onEvent(LauncherEvent.DrawerClicked(id)) },
+                    onMenu = { onEvent(LauncherEvent.ShowDialog(Dialog.DrawerMenu(it))) },
+                    onReorder = { onEvent(LauncherEvent.DrawersReordered(it)) },
+                ) { id, gestures ->
+                    val drawer = state.drawers.first { it.id == id }
+                    val apps = installedApps(drawer, state.apps).associateBy { it.id }
+                    Column {
+                        DrawerHeader(drawer.label, gestures)
+                        AnimatedVisibility(drawer.id == state.expandedDrawer) {
+                            ReorderableColumn(
+                                keys = apps.keys.toList(),
+                                onTap = { app, bounds -> onEvent(LauncherEvent.AppClicked(app, bounds)) },
+                                onMenu = { onEvent(LauncherEvent.ShowDialog(Dialog.DrawerAppMenu(drawer.id, it))) },
+                                onReorder = { onEvent(DrawerAppsEvent.Reorder(drawer.id, it)) },
+                            ) { app, appGestures ->
+                                AppRow(apps.getValue(app), loadIcon, appGestures.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp))
                             }
                         }
                     }
