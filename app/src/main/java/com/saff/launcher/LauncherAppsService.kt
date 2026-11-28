@@ -1,46 +1,98 @@
 package com.saff.launcher
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Rect
+import android.os.UserHandle
 import android.os.UserManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntRect
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
 
-class LauncherAppsService(context: Context) : AppsService {
+class LauncherAppsService(private val context: Context) : AppsService {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val users = context.getSystemService(UserManager::class.java)
     private val infos = ConcurrentHashMap<AppId, LauncherActivityInfo>()
     private val icons = ConcurrentHashMap<AppId, ImageBitmap>()
+    private val iconPx = (ICON_DP * context.resources.displayMetrics.density).roundToInt()
 
     override suspend fun list(): List<AppEntry> = withContext(Dispatchers.IO) {
-        infos.clear()
-        icons.clear()
-        users.userProfiles.flatMap { user ->
-            val serial = users.getSerialNumberForUser(user)
-            launcherApps.getActivityList(null, user).map { info ->
-                AppId(info.componentName, serial).also { infos[it] = info }
-                    .let { AppEntry(it, info.label.toString()) }
+        val fresh = HashMap<AppId, LauncherActivityInfo>()
+        for (user in users.userProfiles) {
+            try {
+                if (users.isQuietModeEnabled(user)) continue
+                val serial = users.getSerialNumberForUser(user)
+                for (info in launcherApps.getActivityList(null, user)) fresh[AppId(info.componentName, serial)] = info
+            } catch (_: RuntimeException) {
+                // Profile removed or locked while listing: skip it.
             }
+        }
+        infos.keys.retainAll(fresh.keys)
+        infos.putAll(fresh)
+        fresh.map { (id, info) -> AppEntry(id, info.label.toString()) }
+    }
+
+    override fun launch(id: AppId, bounds: IntRect?) {
+        try {
+            val user = users.getUserForSerialNumber(id.userSerial) ?: return
+            val rect = bounds?.let { Rect(it.left, it.top, it.right, it.bottom) }
+            launcherApps.startMainActivity(id.component, user, rect, null)
+        } catch (_: RuntimeException) {
+            // App uninstalled or profile gone: ignore the tap.
         }
     }
 
-    override fun launch(id: AppId) {
-        val user = users.getUserForSerialNumber(id.userSerial) ?: return
-        launcherApps.startMainActivity(id.component, user, null, null)
+    override suspend fun icon(id: AppId): ImageBitmap? = icons[id] ?: withContext(Dispatchers.IO) {
+        try {
+            val drawable = infos[id]?.getBadgedIcon(0) ?: return@withContext null
+            val bitmap = Bitmap.createBitmap(iconPx, iconPx, Bitmap.Config.ARGB_8888)
+            drawable.setBounds(0, 0, iconPx, iconPx)
+            drawable.draw(Canvas(bitmap))
+            bitmap.asImageBitmap().also { icons[id] = it }
+        } catch (_: RuntimeException) {
+            null
+        }
     }
 
-    override suspend fun icon(id: AppId): ImageBitmap? = icons[id] ?: withContext(Dispatchers.IO) {
-        val drawable = infos[id]?.getIcon(0) ?: return@withContext null
-        val size = 96
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        drawable.setBounds(0, 0, size, size)
-        drawable.draw(Canvas(bitmap))
-        bitmap.asImageBitmap().also { icons[id] = it }
+    override fun changes(): Flow<Unit> = callbackFlow {
+        fun changed(pkgs: Array<String>) {
+            icons.keys.removeIf { it.component.packageName in pkgs }
+            trySend(Unit)
+        }
+        val callback = object : LauncherApps.Callback() {
+            override fun onPackageRemoved(packageName: String, user: UserHandle) = changed(arrayOf(packageName))
+            override fun onPackageAdded(packageName: String, user: UserHandle) = changed(arrayOf(packageName))
+            override fun onPackageChanged(packageName: String, user: UserHandle) = changed(arrayOf(packageName))
+            override fun onPackagesAvailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = changed(packageNames)
+            override fun onPackagesUnavailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = changed(packageNames)
+        }
+        // Profiles pausing or resuming do not touch packages.
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) { trySend(Unit) }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+            addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+        }
+        launcherApps.registerCallback(callback)
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        awaitClose {
+            launcherApps.unregisterCallback(callback)
+            context.unregisterReceiver(receiver)
+        }
     }
 }

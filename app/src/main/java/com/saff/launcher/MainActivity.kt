@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                LauncherViewModel(LauncherAppsService(applicationContext), SystemClockService()) as T
+                LauncherViewModel(LauncherAppsService(applicationContext), SystemClockService(applicationContext)) as T
         }
     }
 
@@ -38,15 +38,15 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(background = Color.Black, surface = Color.Black)) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     HomeScreen(state, viewModel::send)
-                    if (state.allAppsOpen) AllAppsScreen(state.apps, viewModel::send, viewModel::icon)
+                    if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, viewModel::send, viewModel::icon)
                 }
             }
-            BackHandler(enabled = state.allAppsOpen) { viewModel.send(LauncherEvent.CloseAllApps) }
+            BackHandler { viewModel.send(LauncherEvent.BackPressed) }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        viewModel.send(LauncherEvent.CloseAllApps)
+        if (isHomeIntent(intent.action, intent.categories)) viewModel.send(LauncherEvent.HomePressed)
     }
 }
