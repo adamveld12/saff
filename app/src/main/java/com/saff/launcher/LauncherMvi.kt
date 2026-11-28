@@ -18,6 +18,10 @@ data class LauncherState(
     val expandedDrawer: Long? = null,
     /** The drawer whose full-screen settings page is open. */
     val settingsDrawer: Long? = null,
+    /** Label being edited on the settings page, and its flags like [inputTruncated] and [rejectedLabel]. */
+    val settingsLabel: String = "",
+    val settingsLabelTruncated: Boolean = false,
+    val settingsRejected: String? = null,
     val dialog: Dialog? = null,
     /** Text typed in the open dialog (drawer label or picker search). */
     val input: String = "",
@@ -65,6 +69,10 @@ sealed interface LauncherEvent {
     data class DrawersLoaded(val drawers: List<DrawerContent>) : LauncherEvent
     data class DrawerClicked(val id: Long) : LauncherEvent
     data class OpenSettings(val id: Long) : LauncherEvent
+    data class SettingsLabelChanged(val text: String) : LauncherEvent
+    data class SettingsLabelSaved(val id: Long, val label: String) : LauncherEvent
+    /** The database refused [label] for the settings page. */
+    data class SettingsLabelRejected(val id: Long, val label: String) : LauncherEvent
     data class LayoutChanged(val id: Long, val layout: DrawerLayout) : LauncherEvent
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
     data object SaveFailed : LauncherEvent
@@ -101,7 +109,17 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         state.allAppsOpen -> state.copy(allAppsOpen = false)
         else -> state.copy(expandedDrawer = null)
     }
-    is LauncherEvent.OpenSettings -> state.copy(settingsDrawer = event.id, dialog = null, input = "")
+    is LauncherEvent.OpenSettings -> state.copy(
+        settingsDrawer = event.id, dialog = null, input = "",
+        settingsLabel = state.drawers.find { it.id == event.id }?.label.orEmpty(), settingsLabelTruncated = false, settingsRejected = null,
+    )
+    is LauncherEvent.SettingsLabelChanged -> state.copy(
+        settingsLabel = event.text.take(MAX_LABEL), settingsLabelTruncated = event.text.length > MAX_LABEL, settingsRejected = null,
+    )
+    // The renamed drawer arrives through DrawersLoaded once stored.
+    is LauncherEvent.SettingsLabelSaved -> state.copy(settingsLabel = event.label, settingsLabelTruncated = false)
+    is LauncherEvent.SettingsLabelRejected ->
+        if (state.settingsDrawer == event.id) state.copy(settingsLabel = event.label, settingsRejected = event.label) else state
     is LauncherEvent.LayoutChanged ->
         state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(layout = event.layout) else it })
     is LauncherEvent.AppClicked -> state
@@ -152,6 +170,14 @@ fun labelError(state: LauncherState): String? {
     val renaming = (state.dialog as? Dialog.RenameDrawer)?.id
     val taken = state.drawers.any { it.id != renaming && it.label.trim().equals(state.input.trim(), ignoreCase = true) } ||
         state.rejectedLabel?.equals(state.input.trim(), ignoreCase = true) == true
+    return if (taken) "A drawer with this name exists" else null
+}
+
+/** Why the label typed on the settings page cannot be used, or null. */
+fun settingsLabelError(state: LauncherState): String? {
+    val typed = state.settingsLabel.trim()
+    val taken = state.drawers.any { it.id != state.settingsDrawer && it.label.trim().equals(typed, ignoreCase = true) } ||
+        state.settingsRejected?.equals(typed, ignoreCase = true) == true
     return if (taken) "A drawer with this name exists" else null
 }
 

@@ -55,6 +55,13 @@ class LauncherViewModel(
                 reportLabel(drawers.rename(event.id, event.label), Dialog.RenameDrawer(event.id), event.label)
             }
             is LauncherEvent.LayoutChanged -> launchSave { drawers.setLayout(event.id, event.layout) }
+            is LauncherEvent.SettingsLabelSaved -> launchIo {
+                when (drawers.rename(event.id, event.label)) {
+                    SaveResult.Saved -> Unit
+                    SaveResult.Conflict -> send(LauncherEvent.SettingsLabelRejected(event.id, event.label))
+                    SaveResult.Failed -> send(LauncherEvent.SaveFailed)
+                }
+            }
             is LauncherEvent.DrawerDeleted -> launchSave { drawers.delete(event.id) }
             is LauncherEvent.DrawersReordered -> launchSave { drawers.setOrder(event.ids) }
             is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) } }
