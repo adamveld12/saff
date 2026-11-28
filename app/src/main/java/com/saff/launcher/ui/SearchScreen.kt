@@ -54,16 +54,16 @@ import com.saff.launcher.ICON_DP
 import com.saff.launcher.Dialog
 import com.saff.launcher.LauncherEvent
 import com.saff.launcher.LauncherState
-import com.saff.launcher.SEARCH_ACTIONS
 import com.saff.launcher.SearchResult
 import com.saff.launcher.SearchTab
 import com.saff.launcher.actionTitle
+import com.saff.launcher.availableActions
 import com.saff.launcher.search
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
-    val results = search(state.query, state.searchTab, state.apps, SEARCH_ACTIONS)
+    val results = search(state.query, state.searchTab, state.apps, availableActions(state.device))
     val focus = remember { FocusRequester() }
     val cells = remember { HashMap<AppId, LayoutCoordinates>() }
     // Null when the row is scrolled out of view.

@@ -37,9 +37,13 @@ class SystemActionsService(private val context: Context) : ActionsService {
     private val notifications = context.getSystemService(NotificationManager::class.java)
 
     private val torchId: String? by lazy {
-        camera.cameraIdList.firstOrNull {
-            val info = camera.getCameraCharacteristics(it)
-            info.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true && info.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+        try {
+            camera.cameraIdList.firstOrNull {
+                val info = camera.getCameraCharacteristics(it)
+                info.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true && info.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+            }
+        } catch (_: CameraAccessException) {
+            null
         }
     }
 
@@ -54,6 +58,7 @@ class SystemActionsService(private val context: Context) : ActionsService {
                     Settings.System.canWrite(context),
                     notifications.isNotificationPolicyAccessGranted,
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
+                    torchId != null,
                 ),
             )
         }
