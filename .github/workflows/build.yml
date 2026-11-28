@@ -114,3 +114,20 @@ jobs:
           gh release create "$TAG" --draft --title "$TAG" --prerelease \
             --target "$GITHUB_SHA" --notes-file notes.md "saff-$TAG.apk" "saff-$TAG.aab"
           gh release edit "$TAG" --draft=false --prerelease
+      - id: play
+        env:
+          PLAY_JSON: ${{ secrets.SAFF_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_JSON" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::SAFF_PLAY_SERVICE_ACCOUNT_JSON is empty, skipping the Google Play upload (see RELEASING.md)"
+          fi
+      - if: steps.play.outputs.enabled == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.SAFF_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.vdhsn.saff.launcher
+          releaseFiles: saff-${{ needs.build.outputs.tag }}.aab
+          track: internal
+          status: completed
