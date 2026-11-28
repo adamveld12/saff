@@ -60,7 +60,8 @@ fun nextPermission(device: DeviceState) = ActionPermission.entries.firstOrNull {
 fun permissionPages(permission: ActionPermission) = when (permission) {
     ActionPermission.WriteSettings -> listOf(Settings.ACTION_MANAGE_WRITE_SETTINGS)
     ActionPermission.NotificationPolicy -> listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-    ActionPermission.Microphone -> listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+    // Asked with the runtime permission dialog instead.
+    ActionPermission.Microphone -> emptyList()
 } + Settings.ACTION_SETTINGS
 
 /** Pages that name saff itself, as a package: URI. */

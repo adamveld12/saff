@@ -1,6 +1,9 @@
 package com.saff.launcher
 
+import android.Manifest
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
@@ -66,6 +69,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val microphonePrompt = registerForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.send(LauncherEvent.MicPermissionResult(it)) }
+    private val permissions = object : PermissionRequester {
+        override fun requestMicrophone() = microphonePrompt.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -78,6 +86,7 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = lightBars(state)
                 }
             }
+            LaunchedEffect(state.permissionAsk) { if (state.permissionAsk == ActionPermission.Microphone) permissions.requestMicrophone() }
             val overlay = overlayOpen(state)
             val blurred = overlay && state.blurAvailable
             val dim by animateFloatAsState(if (overlay) dimAlpha(blurred) else 0f, tween(250))
