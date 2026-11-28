@@ -18,6 +18,8 @@ import java.text.Collator
 class LauncherViewModel(
     private val apps: AppsService,
     private val clock: ClockService,
+    /** Built per load so it reflects the current configuration locale. */
+    private val collator: () -> Collator,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LauncherState())
     val state: StateFlow<LauncherState> = _state.asStateFlow()
@@ -25,7 +27,7 @@ class LauncherViewModel(
     init {
         viewModelScope.launch {
             merge(apps.changes(), _state.map { it.reloadRequests }.distinctUntilChanged()).collectLatest {
-                send(LauncherEvent.AppsLoaded(apps.list(), Collator.getInstance()))
+                send(LauncherEvent.AppsLoaded(apps.list(), collator()))
             }
         }
         viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }

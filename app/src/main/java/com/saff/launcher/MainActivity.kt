@@ -20,13 +20,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saff.launcher.ui.AllAppsScreen
 import com.saff.launcher.ui.HomeScreen
+import java.text.Collator
 
 class MainActivity : ComponentActivity() {
     private val viewModel: LauncherViewModel by viewModels {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                LauncherViewModel(LauncherAppsService(applicationContext), SystemClockService(applicationContext)) as T
+                LauncherViewModel(
+                    LauncherAppsService(applicationContext),
+                    SystemClockService(applicationContext),
+                ) { Collator.getInstance(applicationContext.resources.configuration.locales[0]) } as T
         }
     }
 
