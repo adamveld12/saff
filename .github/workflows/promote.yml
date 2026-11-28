@@ -1,0 +1,33 @@
+name: Promote
+
+on:
+  release:
+    types: [released]
+
+permissions:
+  contents: read
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          CREATED: ${{ github.event.release.created_at }}
+          BODY: ${{ github.event.release.body }}
+        run: |
+          prev=$(gh release list --exclude-pre-releases --exclude-drafts --json tagName,createdAt \
+            --jq "[.[] | select(.createdAt < \"$CREATED\" and .tagName != \"$TAG\")][0].tagName // empty")
+          marker='<!-- changelog -->'
+          {
+            printf '%s\n' "$BODY" | awk -v m="$marker" '$0 == m {exit} {print}'
+            echo "$marker"
+            .github/scripts/changelog.sh "${prev:+$prev..}$TAG"
+          } > notes.md
+          gh release edit "$TAG" --notes-file notes.md
