@@ -92,8 +92,10 @@ private fun PickerDialog(
         text = {
             Column {
                 OutlinedTextField(query, { onEvent(LauncherEvent.InputChanged(it)) }, singleLine = true, placeholder = { Text("Search") })
+                val matches = filterApps(apps, query)
+                if (matches.isEmpty()) Text("No matches", modifier = Modifier.padding(vertical = 12.dp))
                 LazyColumn(Modifier.heightIn(max = 400.dp)) {
-                    items(filterApps(apps, query), key = { it.id.toString() }) { app ->
+                    items(matches, key = { it.id.toString() }) { app ->
                         Row(Modifier.fillMaxWidth().clickable { onToggle(app.id) }, verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(app.id in selected, null)
                             AppRow(app, loadIcon, Modifier.padding(vertical = 6.dp).padding(start = 8.dp))
