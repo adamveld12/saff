@@ -31,7 +31,8 @@ sealed interface LauncherEvent {
 fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (event) {
     is LauncherEvent.AppsLoaded ->
         state.copy(apps = sortApps(event.apps, event.order), loading = false)
-    is LauncherEvent.LocaleChanged -> state.copy(apps = sortApps(state.apps, event.order))
+    is LauncherEvent.LocaleChanged ->
+        state.copy(apps = sortApps(state.apps, event.order), reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.Tick -> state.copy(now = event.now)
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
     LauncherEvent.CloseAllApps, LauncherEvent.HomePressed, LauncherEvent.BackPressed -> state.copy(allAppsOpen = false)
