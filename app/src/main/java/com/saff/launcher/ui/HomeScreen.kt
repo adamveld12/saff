@@ -3,6 +3,7 @@ package com.saff.launcher.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -55,6 +56,8 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
         Modifier
             .fillMaxSize()
             .nestedScroll(openOnPull)
+            // Presses that a drawer, app or the clock handles are already consumed, so this is empty space only.
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { onEvent(LauncherEvent.WallpaperPickerRequested) }) }
             .pointerInput(Unit) {
                 val tracker = VelocityTracker()
                 var dx = 0f
