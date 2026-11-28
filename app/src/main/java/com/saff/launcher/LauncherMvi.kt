@@ -13,7 +13,31 @@ data class LauncherState(
     val now: LocalDateTime? = null,
     /** Bumped to request an app list reload. */
     val reloadRequests: Int = 0,
+    val drawers: List<DrawerContent> = emptyList(),
+    /** The single open drawer (accordion). */
+    val expandedDrawer: Long? = null,
+    val dialog: Dialog? = null,
 )
+
+sealed interface Dialog {
+    /** Label prompt for a new drawer, optionally seeded with [app]. */
+    data class NewDrawer(val app: AppId?) : Dialog
+    data class RenameDrawer(val id: Long) : Dialog
+    data class DrawerMenu(val id: Long) : Dialog
+    data class DrawerAppMenu(val drawerId: Long, val app: AppId) : Dialog
+    data class AllAppsMenu(val app: AppId) : Dialog
+    data class ChooseDrawer(val app: AppId) : Dialog
+    data class Picker(val drawerId: Long) : Dialog
+}
+
+/** Events that change one drawer's app list. */
+sealed interface DrawerAppsEvent : LauncherEvent {
+    val drawerId: Long
+    data class Add(override val drawerId: Long, val app: AppId) : DrawerAppsEvent
+    data class Remove(override val drawerId: Long, val app: AppId) : DrawerAppsEvent
+    data class Toggle(override val drawerId: Long, val app: AppId) : DrawerAppsEvent
+    data class Reorder(override val drawerId: Long, val apps: List<AppId>) : DrawerAppsEvent
+}
 
 sealed interface LauncherEvent {
     data class AppsLoaded(val apps: List<AppEntry>) : LauncherEvent
@@ -27,6 +51,15 @@ sealed interface LauncherEvent {
     data class AppClicked(val id: AppId, val bounds: IntRect?) : LauncherEvent
     data object LaunchSucceeded : LauncherEvent
     data class LaunchFailed(val id: AppId) : LauncherEvent
+    data class DrawersLoaded(val drawers: List<DrawerContent>) : LauncherEvent
+    data class DrawerClicked(val id: Long) : LauncherEvent
+    data class ShowDialog(val dialog: Dialog) : LauncherEvent
+    data object DialogDismissed : LauncherEvent
+    data class NewDrawerConfirmed(val label: String, val app: AppId?) : LauncherEvent
+    data class RenameConfirmed(val id: Long, val label: String) : LauncherEvent
+    data class DrawerDeleted(val id: Long) : LauncherEvent
+    data class DrawersReordered(val ids: List<Long>) : LauncherEvent
+    data class AppInfoRequested(val id: AppId) : LauncherEvent
 }
 
 fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (event) {
@@ -36,12 +69,63 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         state.copy(collator = event.order, apps = sortApps(state.apps, event.order), reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.Tick -> state.copy(now = event.now)
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
-    LauncherEvent.CloseAllApps, LauncherEvent.HomePressed, LauncherEvent.BackPressed -> state.copy(allAppsOpen = false)
+    LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
+    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, expandedDrawer = null, dialog = null)
+    LauncherEvent.BackPressed ->
+        if (state.allAppsOpen) state.copy(allAppsOpen = false) else state.copy(expandedDrawer = null)
     is LauncherEvent.AppClicked -> state
     LauncherEvent.LaunchSucceeded -> state.copy(allAppsOpen = false)
     is LauncherEvent.LaunchFailed ->
         state.copy(apps = state.apps.filterNot { it.id == event.id }, reloadRequests = state.reloadRequests + 1)
+    is LauncherEvent.DrawersLoaded -> state.copy(drawers = event.drawers)
+    is LauncherEvent.DrawerClicked ->
+        state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
+    is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog)
+    LauncherEvent.DialogDismissed -> state.copy(dialog = null)
+    // The new drawer arrives through DrawersLoaded once stored.
+    is LauncherEvent.NewDrawerConfirmed -> state.copy(dialog = null)
+    is LauncherEvent.RenameConfirmed ->
+        state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(label = event.label) else it }, dialog = null)
+    is LauncherEvent.DrawerDeleted -> state.copy(
+        drawers = state.drawers.filterNot { it.id == event.id },
+        expandedDrawer = state.expandedDrawer.takeUnless { it == event.id },
+        dialog = null,
+    )
+    is LauncherEvent.DrawersReordered ->
+        state.copy(drawers = event.ids.mapNotNull { id -> state.drawers.find { it.id == id } })
+    is LauncherEvent.AppInfoRequested -> state.copy(dialog = null)
+    is DrawerAppsEvent -> state.copy(
+        drawers = state.drawers.map { if (it.id == event.drawerId) it.copy(apps = newApps(it.apps, event)) else it },
+        dialog = if (event is DrawerAppsEvent.Toggle || event is DrawerAppsEvent.Reorder) state.dialog else null,
+    )
 }
+
+fun newApps(apps: List<AppId>, event: DrawerAppsEvent): List<AppId> = when (event) {
+    is DrawerAppsEvent.Add -> if (event.app in apps) apps else apps + event.app
+    is DrawerAppsEvent.Remove -> apps - event.app
+    is DrawerAppsEvent.Toggle -> if (event.app in apps) apps - event.app else apps + event.app
+    is DrawerAppsEvent.Reorder -> event.apps
+}
+
+/** The drawer's installed apps, in drawer order; uninstalled ones are skipped. */
+fun installedApps(drawer: DrawerContent, apps: List<AppEntry>): List<AppEntry> {
+    val byId = apps.associateBy { it.id }
+    return drawer.apps.mapNotNull { byId[it] }
+}
+
+/** Index where a dragged item lands: [from]'s center moved by [dy] among items of the given [heights]. */
+fun dropIndex(heights: List<Int>, from: Int, dy: Float): Int {
+    var top = 0
+    val center = heights.take(from).sum() + heights[from] / 2f + dy
+    heights.forEachIndexed { index, h ->
+        if (center < top + h) return index
+        top += h
+    }
+    return heights.lastIndex
+}
+
+fun <T> moved(list: List<T>, from: Int, to: Int): List<T> =
+    list.toMutableList().apply { add(to, removeAt(from)) }
 
 private fun sortApps(apps: List<AppEntry>, order: Comparator<Any>) = apps.sortedWith(compareBy(order) { it.label })
 
