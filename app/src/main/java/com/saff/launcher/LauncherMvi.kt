@@ -5,6 +5,8 @@ import androidx.compose.ui.unit.IntRect
 import java.time.LocalDateTime
 
 data class LauncherState(
+    /** Latest locale-aware label order (e.g. a Collator); keeps sorting pure. */
+    val collator: Comparator<Any>,
     val apps: List<AppEntry> = emptyList(),
     val loading: Boolean = true,
     val allAppsOpen: Boolean = false,
@@ -14,8 +16,7 @@ data class LauncherState(
 )
 
 sealed interface LauncherEvent {
-    /** [order] compares labels (e.g. a Collator) so sorting stays pure and locale-aware. */
-    data class AppsLoaded(val apps: List<AppEntry>, val order: Comparator<Any>) : LauncherEvent
+    data class AppsLoaded(val apps: List<AppEntry>) : LauncherEvent
     /** Locale changed: re-sort the current apps with an [order] built from the new locale. */
     data class LocaleChanged(val order: Comparator<Any>) : LauncherEvent
     data class Tick(val now: LocalDateTime) : LauncherEvent
@@ -30,9 +31,9 @@ sealed interface LauncherEvent {
 
 fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (event) {
     is LauncherEvent.AppsLoaded ->
-        state.copy(apps = sortApps(event.apps, event.order), loading = false)
+        state.copy(apps = sortApps(event.apps, state.collator), loading = false)
     is LauncherEvent.LocaleChanged ->
-        state.copy(apps = sortApps(state.apps, event.order), reloadRequests = state.reloadRequests + 1)
+        state.copy(collator = event.order, apps = sortApps(state.apps, event.order), reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.Tick -> state.copy(now = event.now)
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
     LauncherEvent.CloseAllApps, LauncherEvent.HomePressed, LauncherEvent.BackPressed -> state.copy(allAppsOpen = false)
