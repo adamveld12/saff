@@ -55,13 +55,17 @@ fun rememberOverscrollSwipe(onSwipe: (Swipe) -> Unit): NestedScrollConnection {
     return remember {
         object : NestedScrollConnection {
             var pulled = 0f
+            // The list itself scrolled during this gesture (or its fling): not a new swipe from the edge.
+            var scrolled = false
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y != 0f) scrolled = true
                 pulled = if (consumed.y != 0f) 0f else pulled + available.y
                 return Offset.Zero
             }
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                swipe(with(density) { classifySwipe(0f, pulled, available.y, 100.dp.toPx(), 800.dp.toPx()) })
+                swipe(if (scrolled) Swipe.None else with(density) { classifySwipe(0f, pulled, available.y, 100.dp.toPx(), 800.dp.toPx()) })
                 pulled = 0f
+                scrolled = false
                 return Velocity.Zero
             }
         }
