@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saff.launcher.ui.AllAppsScreen
+import com.saff.launcher.ui.Dialogs
 import com.saff.launcher.ui.HomeScreen
 import java.text.Collator
 
@@ -44,7 +45,8 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.state.collectAsStateWithLifecycle()
             MaterialTheme(colorScheme = darkColorScheme(background = Color.Black, surface = Color.Black)) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
-                    HomeScreen(state, viewModel::send)
+                    HomeScreen(state, viewModel::send, viewModel::icon)
+                    Dialogs(state, viewModel::send)
                     if (state.allAppsOpen) AllAppsScreen(state.apps, state.loading, viewModel::send, viewModel::icon)
                 }
             }
