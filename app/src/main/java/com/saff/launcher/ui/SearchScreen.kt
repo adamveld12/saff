@@ -140,7 +140,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             }
         }
         SearchPill(Modifier.padding(horizontal = 24.dp).offset(y = lerp(maxHeight - SEARCH_BAR_HEIGHT - 24.dp, 8.dp, t))) {
-            SearchBarContents({ onEvent(LauncherEvent.WebSearchRequested(state.query)) }.takeIf { webTemplate(state.settings) != null }) {
+            SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable }, state.voiceLevel.takeIf { state.listening }, { onEvent(LauncherEvent.WebSearchRequested(state.query)) }.takeIf { webTemplate(state.settings) != null }) {
                 BasicTextField(
                     state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
                     Modifier.fillMaxWidth().focusRequester(focus),
@@ -157,7 +157,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     }),
                     decorationBox = { field ->
                         Box {
-                            if (state.query.isEmpty()) Text("Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
+                            if (state.query.isEmpty()) Text(if (state.listening) "Listening…" else "Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
                             field()
                         }
                     },

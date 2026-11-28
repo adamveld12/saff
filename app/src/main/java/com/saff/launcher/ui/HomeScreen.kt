@@ -102,7 +102,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             }
             // Swipes on the bar reach the home gesture above; only taps are handled here.
             SearchPill(Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onEvent(LauncherEvent.OpenSearch) }, onLongPress = { onEvent(LauncherEvent.SearchSettingsRequested) }) }) {
-                SearchBarContents({ onEvent(LauncherEvent.OpenSearch) }.takeIf { webTemplate(state.settings) != null }) { Text("Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f)) }
+                SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable }, null, { onEvent(LauncherEvent.OpenSearch) }.takeIf { webTemplate(state.settings) != null }) { Text("Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f)) }
             }
         }
         Column {

@@ -19,6 +19,11 @@ data class LauncherState(
     val settings: SearchSettings = SearchSettings(),
     /** Each app's last launch time. */
     val recents: Map<AppId, Long> = emptyMap(),
+    /** The microphone is listening; partial text fills [query] and [voiceLevel] is its loudness, 0..1. */
+    val listening: Boolean = false,
+    val voiceLevel: Float = 0f,
+    /** The device has a speech recognizer. */
+    val voiceAvailable: Boolean = false,
     /** The Search settings page is open. */
     val searchSettingsOpen: Boolean = false,
     /** Text typed in the search bar; cleared whenever search closes. */
@@ -101,6 +106,9 @@ sealed interface LauncherEvent {
     data class SearchSettingsChanged(val settings: SearchSettings) : LauncherEvent
     data class RecentsChanged(val recents: Map<AppId, Long>) : LauncherEvent
     data object RecentsCleared : LauncherEvent
+    /** The bar's mic was tapped. */
+    data object MicClicked : LauncherEvent
+    data class VoiceHeard(val voice: VoiceEvent) : LauncherEvent
     /** Opens the page where the next missing permission is granted. */
     data object GrantPermissionsRequested : LauncherEvent
     data object HomePressed : LauncherEvent
@@ -152,6 +160,8 @@ fun dimAlpha(blurred: Boolean) = if (blurred) 0.4f else 0.6f
 /** Dark status and navigation bar icons, for dark wallpaper text. */
 fun lightBars(state: LauncherState) = state.darkText && !overlayOpen(state)
 
+private fun closeSearch(state: LauncherState) = state.copy(searchOpen = false, query = "", listening = false, voiceLevel = 0f)
+
 fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (event) {
     is LauncherEvent.AppsLoaded ->
         state.copy(apps = sortApps(event.apps, state.collator), loading = false)
@@ -169,18 +179,30 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.SearchSettingsChanged -> state.copy(settings = event.settings)
     is LauncherEvent.RecentsChanged -> state.copy(recents = event.recents)
     LauncherEvent.RecentsCleared -> state.copy(recents = emptyMap())
-    LauncherEvent.ResultOpened -> state.copy(searchOpen = false, query = "")
+    LauncherEvent.ResultOpened -> closeSearch(state)
+    // Without the microphone permission the mic opens Search settings, where it is granted.
+    LauncherEvent.MicClicked -> when {
+        !state.device.canRecord -> state.copy(searchSettingsOpen = true, listening = false, voiceLevel = 0f)
+        state.listening -> state.copy(listening = false, voiceLevel = 0f)
+        else -> (if (state.searchOpen) state else reduce(state, LauncherEvent.OpenSearch)).copy(listening = true)
+    }
+    is LauncherEvent.VoiceHeard -> when (val voice = event.voice) {
+        is VoiceEvent.Partial -> state.copy(query = voice.text)
+        is VoiceEvent.Final -> state.copy(query = voice.text, listening = false, voiceLevel = 0f)
+        is VoiceEvent.Level -> state.copy(voiceLevel = voice.level)
+        VoiceEvent.Failed -> state.copy(listening = false, voiceLevel = 0f)
+    }
     is LauncherEvent.QueryChanged -> state.copy(query = event.text)
     LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1)
     is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device)
     is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction, autoBrightness = false))
     is LauncherEvent.AutoBrightnessChanged -> state.copy(device = state.device.copy(autoBrightness = event.on))
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)
-    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, searchOpen = false, searchSettingsOpen = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
+    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
         state.searchSettingsOpen -> state.copy(searchSettingsOpen = false)
         state.settingsDrawer != null -> state.copy(settingsDrawer = null)
-        state.searchOpen -> state.copy(searchOpen = false, query = "")
+        state.searchOpen -> closeSearch(state)
         state.allAppsOpen -> state.copy(allAppsOpen = false)
         else -> state.copy(expandedDrawer = null)
     }
@@ -199,7 +221,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.LayoutChanged ->
         state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(layout = event.layout) else it })
     is LauncherEvent.AppClicked -> state
-    LauncherEvent.LaunchSucceeded -> state.copy(allAppsOpen = false, searchOpen = false, query = "")
+    LauncherEvent.LaunchSucceeded -> closeSearch(state).copy(allAppsOpen = false)
     is LauncherEvent.LaunchFailed ->
         state.copy(apps = state.apps.filterNot { it.id == event.id }, reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.DrawersLoaded -> {
