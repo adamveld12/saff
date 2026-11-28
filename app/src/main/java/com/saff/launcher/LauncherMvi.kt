@@ -111,6 +111,9 @@ fun overlayOpen(state: LauncherState) = state.allAppsOpen || state.settingsDrawe
 
 fun homeContentColor(state: LauncherState) = if (state.darkText) Color.Black else Color.White
 
+/** Dim over the wallpaper behind overlays; lighter when the window is also blurred. */
+fun dimAlpha(blurred: Boolean) = if (blurred) 0.4f else 0.6f
+
 /** Dark status and navigation bar icons, for dark wallpaper text. */
 fun lightBars(state: LauncherState) = state.darkText && !overlayOpen(state)
 
