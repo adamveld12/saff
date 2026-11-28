@@ -38,6 +38,34 @@ data class DeviceState(
     val hasTorch: Boolean = false,
 )
 
+/** In the order the Search settings page walks through them. */
+enum class ActionPermission { WriteSettings, NotificationPolicy, Microphone }
+
+fun permissionLabel(permission: ActionPermission) = when (permission) {
+    ActionPermission.WriteSettings -> "Modify system settings"
+    ActionPermission.NotificationPolicy -> "Do Not Disturb access"
+    ActionPermission.Microphone -> "Microphone"
+}
+
+fun granted(permission: ActionPermission, device: DeviceState) = when (permission) {
+    ActionPermission.WriteSettings -> device.canWriteSettings
+    ActionPermission.NotificationPolicy -> device.canControlDnd
+    ActionPermission.Microphone -> device.canRecord
+}
+
+/** The first permission still missing, or null. */
+fun nextPermission(device: DeviceState) = ActionPermission.entries.firstOrNull { !granted(it, device) }
+
+/** Where the user grants [permission], from specific to broad. */
+fun permissionPages(permission: ActionPermission) = when (permission) {
+    ActionPermission.WriteSettings -> listOf(Settings.ACTION_MANAGE_WRITE_SETTINGS)
+    ActionPermission.NotificationPolicy -> listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+    ActionPermission.Microphone -> listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+} + Settings.ACTION_SETTINGS
+
+/** Pages that name saff itself, as a package: URI. */
+val OWN_PACKAGE_PAGES = setOf(Settings.ACTION_MANAGE_WRITE_SETTINGS, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+
 /** The catalog without actions this device cannot do. */
 fun availableActions(device: DeviceState) = SEARCH_ACTIONS.filter { it.id != "flashlight" || device.hasTorch }
 

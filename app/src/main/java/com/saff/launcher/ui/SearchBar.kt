@@ -32,11 +32,11 @@ fun SearchPill(modifier: Modifier, content: @Composable RowScope.() -> Unit) =
         content = content,
     )
 
-/** Search icon, then [middle] filling the width, then the mic and web buttons. */
+/** Search icon, then [middle] filling the width, then the mic and web buttons; no web button without [onWeb]. */
 @Composable
-fun RowScope.SearchBarContents(onWeb: () -> Unit, middle: @Composable () -> Unit) {
+fun RowScope.SearchBarContents(onWeb: (() -> Unit)?, middle: @Composable () -> Unit) {
     Text("⌕", fontSize = 24.sp, style = textShadow)
     Box(Modifier.weight(1f).padding(start = 12.dp)) { middle() }
     Icon(painterResource(R.drawable.ic_mic), null, Modifier.padding(start = 12.dp).size(22.dp))
-    Icon(painterResource(R.drawable.ic_web), "Search the web", Modifier.padding(start = 4.dp).clickable(onClick = onWeb).padding(8.dp).size(22.dp))
+    if (onWeb != null) Icon(painterResource(R.drawable.ic_web), "Search the web", Modifier.padding(start = 4.dp).clickable(onClick = onWeb).padding(8.dp).size(22.dp))
 }

@@ -66,6 +66,7 @@ import com.saff.launcher.SearchTab
 import com.saff.launcher.actionTitle
 import com.saff.launcher.availableActions
 import com.saff.launcher.search
+import com.saff.launcher.webTemplate
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -139,7 +140,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             }
         }
         SearchPill(Modifier.padding(horizontal = 24.dp).offset(y = lerp(maxHeight - SEARCH_BAR_HEIGHT - 24.dp, 8.dp, t))) {
-            SearchBarContents({ onEvent(LauncherEvent.WebSearchRequested(state.query)) }) {
+            SearchBarContents({ onEvent(LauncherEvent.WebSearchRequested(state.query)) }.takeIf { webTemplate(state.settings) != null }) {
                 BasicTextField(
                     state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
                     Modifier.fillMaxWidth().focusRequester(focus),

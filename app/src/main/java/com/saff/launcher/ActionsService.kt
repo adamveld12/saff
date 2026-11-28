@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
@@ -120,7 +121,7 @@ class SystemActionsService(private val context: Context) : ActionsService {
 
     override fun open(intentActions: List<String>) = intentActions.any {
         try {
-            context.startActivity(Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            context.startActivity(Intent(it).apply { if (it in OWN_PACKAGE_PAGES) data = Uri.parse("package:${context.packageName}") }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
         } catch (_: ActivityNotFoundException) {
             false
