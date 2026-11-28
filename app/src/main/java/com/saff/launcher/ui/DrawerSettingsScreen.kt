@@ -3,6 +3,12 @@ package com.saff.launcher.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.saff.launcher.DrawerAppsEvent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -36,7 +42,13 @@ import com.saff.launcher.settingsLabelError
 /** Full-screen settings of one drawer; the app list reuses the app picker. */
 @Composable
 fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
-    Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp)) {
+    val scrollState = rememberScrollState()
+    val autoScroll = remember { AutoScroll(scrollState) }
+    CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
+    Column(
+        Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()
+            .onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState).padding(24.dp),
+    ) {
         Text("‹ Back", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.clickable { onEvent(LauncherEvent.BackPressed) }.padding(bottom = 16.dp))
         val error = settingsLabelError(state)
         val save = { if (state.settingsLabel.isNotBlank() && error == null) onEvent(LauncherEvent.SettingsLabelSaved(drawer.id, state.settingsLabel.trim())) }
@@ -59,8 +71,15 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
             }
         }
         Text("Apps", color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
-        for (app in installedApps(drawer, state.apps)) AppRow(app, loadIcon, Modifier.padding(vertical = 8.dp))
+        val installed = installedApps(drawer, state.apps).associateBy { it.id }
+        ReorderableColumn(installed.keys.toList(), { _, _ -> }, {}, { onEvent(DrawerAppsEvent.Reorder(drawer.id, it)) }) { id, gestures ->
+            Row(gestures.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                AppRow(installed.getValue(id), loadIcon, Modifier.weight(1f).padding(vertical = 8.dp))
+                Text("×", color = Color.Gray, fontSize = 24.sp, modifier = Modifier.clickable { onEvent(DrawerAppsEvent.Remove(drawer.id, id)) }.padding(horizontal = 16.dp, vertical = 4.dp))
+            }
+        }
         TextButton({ onEvent(LauncherEvent.ShowDialog(Dialog.Picker(drawer.id))) }) { Text("Add apps") }
         TextButton({ onEvent(LauncherEvent.ShowDialog(Dialog.ConfirmDelete(drawer.id))) }) { Text("Delete drawer", color = Color.Red) }
+    }
     }
 }
