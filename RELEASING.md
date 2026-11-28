@@ -43,7 +43,7 @@ Phones with an older PR build must uninstall it once after this lands, since the
 ## Flow
 
 - Pull requests build a debug APK (`com.vdhsn.saff.launcher.debug`, "Saffron debug"), which installs next to the release app.
-- Every push to `trunk` builds a signed, minified release APK and AAB (`saff-<tag>.apk` and `saff-<tag>.aab`) and publishes them as a pre-release `v<YYYY.MM.DD>-<run_number>`. The build fails if any secret is missing. Releases are immutable once published, so the assets cannot be replaced.
+- Every push to `trunk` builds a signed, minified release APK and AAB (`saff-<tag>.apk` and `saff-<tag>.aab`) and publishes them as a pre-release `v<YYYY.MM.DD>-<run_number>.<run_attempt>`. The build fails if any secret is missing. Releases are immutable once published, so the assets cannot be replaced.
 - Pre-release notes start with a `<!-- changelog -->` line followed by the grouped changelog.
 
 ## Promoting to stable
@@ -62,6 +62,6 @@ Package: `com.vdhsn.saff.launcher`. One-time setup:
 
 Flow:
 
-- Every trunk pre-release uploads its AAB to the **internal** testing track (status completed). The versionCode is the trunk run number.
+- Every trunk pre-release uploads its AAB to the **internal** testing track (status completed). The versionCode is `run_number * 10 + run_attempt`, so re-runs get a fresh, higher value (the tag carries both numbers).
 - Promoting a release moves that same versionCode from internal to the **production** track as a **draft**, with the release notes (trimmed to Play's 500 characters) as en-US notes. The AAB is not uploaded again, since Play rejects a duplicate versionCode.
 - Open Play Console, review the production draft and send it for review manually.

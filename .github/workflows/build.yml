@@ -30,7 +30,7 @@ jobs:
       - run: mise run setup:sdk
       - uses: gradle/actions/setup-gradle@v5
       - id: meta
-        run: echo "tag=v$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+        run: echo "tag=v$(date -u +%Y.%m.%d)-${{ github.run_number }}.${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - if: github.event_name == 'pull_request'
         env:
           SAFF_VERSION_CODE: ${{ github.run_number }}
@@ -51,7 +51,8 @@ jobs:
           SAFF_KEYSTORE_PASSWORD: ${{ secrets.SAFF_KEYSTORE_PASSWORD }}
           SAFF_KEY_ALIAS: ${{ secrets.SAFF_KEY_ALIAS }}
           SAFF_KEY_PASSWORD: ${{ secrets.SAFF_KEY_PASSWORD }}
-          SAFF_VERSION_CODE: ${{ github.run_number }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
           SAFF_VERSION_NAME: ${{ steps.meta.outputs.tag }}
         run: |
           for v in KEYSTORE_BASE64 SAFF_KEYSTORE_PASSWORD SAFF_KEY_ALIAS SAFF_KEY_PASSWORD; do
@@ -59,6 +60,7 @@ jobs:
           done
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/saff-release.jks"
           export SAFF_KEYSTORE_FILE="$RUNNER_TEMP/saff-release.jks"
+          export SAFF_VERSION_CODE=$((RUN_NUMBER * 10 + RUN_ATTEMPT))
           mise run build:release
           mise run bundle:release
           mv app/build/outputs/apk/release/app-release.apk "saff-${SAFF_VERSION_NAME}.apk"
