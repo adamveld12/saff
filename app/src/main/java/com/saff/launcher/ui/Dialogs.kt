@@ -4,7 +4,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.ImageBitmap
+import com.saff.launcher.AppEntry
+import com.saff.launcher.AppId
+import com.saff.launcher.filterApps
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,7 +33,7 @@ import com.saff.launcher.LauncherState
 
 /** Renders [LauncherState.dialog]; every action is an event. */
 @Composable
-fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit) {
+fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
     when (val dialog = state.dialog) {
         is Dialog.NewDrawer -> LabelDialog("New drawer", "", { onEvent(LauncherEvent.NewDrawerConfirmed(it, dialog.app)) }, onEvent)
         is Dialog.RenameDrawer -> state.drawers.find { it.id == dialog.id }?.let { drawer ->
@@ -31,6 +41,7 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit) {
         }
         is Dialog.DrawerMenu -> MenuDialog(
             listOf(
+                "Add apps" to LauncherEvent.ShowDialog(Dialog.Picker(dialog.id)),
                 "Rename" to LauncherEvent.ShowDialog(Dialog.RenameDrawer(dialog.id)),
                 "Delete" to LauncherEvent.DrawerDeleted(dialog.id),
             ),
@@ -54,8 +65,39 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit) {
             state.drawers.map { it.label to DrawerAppsEvent.Add(it.id, dialog.app) },
             onEvent,
         )
+        is Dialog.Picker -> state.drawers.find { it.id == dialog.drawerId }?.let { drawer ->
+            PickerDialog(state.apps, drawer.apps.toSet(), { onEvent(DrawerAppsEvent.Toggle(drawer.id, it)) }, onEvent, loadIcon)
+        }
         else -> Unit
     }
+}
+
+@Composable
+private fun PickerDialog(
+    apps: List<AppEntry>,
+    selected: Set<AppId>,
+    onToggle: (AppId) -> Unit,
+    onEvent: (LauncherEvent) -> Unit,
+    loadIcon: suspend (AppId) -> ImageBitmap?,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { onEvent(LauncherEvent.DialogDismissed) },
+        confirmButton = { TextButton({ onEvent(LauncherEvent.DialogDismissed) }) { Text("Done") } },
+        text = {
+            Column {
+                OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text("Search") })
+                LazyColumn(Modifier.heightIn(max = 400.dp)) {
+                    items(filterApps(apps, query), key = { it.id.toString() }) { app ->
+                        Row(Modifier.fillMaxWidth().clickable { onToggle(app.id) }, verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(app.id in selected, null)
+                            AppRow(app, loadIcon, Modifier.padding(vertical = 6.dp).padding(start = 8.dp))
+                        }
+                    }
+                }
+            }
+        },
+    )
 }
 
 @Composable
