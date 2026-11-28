@@ -93,10 +93,19 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 ) { id, gestures ->
                     val drawer = state.drawers.first { it.id == id }
                     val apps = installedApps(drawer, state.apps).associateBy { it.id }
-                    Column {
-                        DrawerHeader(drawer.label, gestures)
+                    // The whole drawer, label and content, reacts to touch; apps inside handle their own presses first.
+                    Column(gestures) {
+                        DrawerHeader(drawer.label, Modifier)
                         AnimatedVisibility(drawer.id == state.expandedDrawer) {
-                            if (apps.isEmpty()) Text("No apps — long-press the drawer to add", color = LocalContentColor.current.copy(alpha = 0.7f), fontSize = 16.sp, style = textShadow, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
+                            if (apps.isEmpty()) {
+                                val settings = { onEvent(LauncherEvent.OpenSettings(drawer.id)) }
+                                Text(
+                                    "No apps — tap to add", color = LocalContentColor.current.copy(alpha = 0.7f), fontSize = 16.sp, style = textShadow,
+                                    modifier = Modifier.fillMaxWidth()
+                                        .pointerInput(drawer.id) { detectTapGestures(onLongPress = { settings() }, onTap = { settings() }) }
+                                        .padding(start = 16.dp, top = 8.dp, bottom = 16.dp),
+                                )
+                            }
                             val tap = { app: AppId, bounds: IntRect? -> onEvent(LauncherEvent.AppClicked(app, bounds)) }
                             val menu = { app: AppId -> onEvent(LauncherEvent.ShowDialog(Dialog.DrawerAppMenu(drawer.id, app))) }
                             val reorder = { ids: List<AppId> -> onEvent(DrawerAppsEvent.Reorder(drawer.id, ids)) }
