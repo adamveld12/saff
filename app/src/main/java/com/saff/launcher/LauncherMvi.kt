@@ -10,6 +10,8 @@ data class LauncherState(
     val apps: List<AppEntry> = emptyList(),
     val loading: Boolean = true,
     val allAppsOpen: Boolean = false,
+    /** Filter typed in All apps; cleared whenever it closes. */
+    val query: String = "",
     val now: LocalDateTime? = null,
     /** Bumped to request an app list reload. */
     val reloadRequests: Int = 0,
@@ -63,6 +65,7 @@ sealed interface LauncherEvent {
     data class Tick(val now: LocalDateTime) : LauncherEvent
     data object OpenAllApps : LauncherEvent
     data object CloseAllApps : LauncherEvent
+    data class QueryChanged(val text: String) : LauncherEvent
     data object HomePressed : LauncherEvent
     data object BackPressed : LauncherEvent
     data class AppClicked(val id: AppId, val bounds: IntRect?) : LauncherEvent
@@ -105,11 +108,12 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         state.copy(collator = event.order, apps = sortApps(state.apps, event.order), reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.Tick -> state.copy(now = event.now)
     LauncherEvent.OpenAllApps -> state.copy(allAppsOpen = true)
-    LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false)
-    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
+    LauncherEvent.CloseAllApps -> state.copy(allAppsOpen = false, query = "")
+    is LauncherEvent.QueryChanged -> state.copy(query = event.text)
+    LauncherEvent.HomePressed -> state.copy(allAppsOpen = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
         state.settingsDrawer != null -> state.copy(settingsDrawer = null)
-        state.allAppsOpen -> state.copy(allAppsOpen = false)
+        state.allAppsOpen -> state.copy(allAppsOpen = false, query = "")
         else -> state.copy(expandedDrawer = null)
     }
     is LauncherEvent.OpenSettings -> state.copy(
@@ -127,7 +131,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.LayoutChanged ->
         state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(layout = event.layout) else it })
     is LauncherEvent.AppClicked -> state
-    LauncherEvent.LaunchSucceeded -> state.copy(allAppsOpen = false)
+    LauncherEvent.LaunchSucceeded -> state.copy(allAppsOpen = false, query = "")
     is LauncherEvent.LaunchFailed ->
         state.copy(apps = state.apps.filterNot { it.id == event.id }, reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.DrawersLoaded -> {

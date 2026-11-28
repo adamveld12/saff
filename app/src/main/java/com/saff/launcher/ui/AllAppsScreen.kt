@@ -3,6 +3,17 @@ package com.saff.launcher.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import com.saff.launcher.filterApps
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -42,14 +53,26 @@ import com.saff.launcher.classifySwipe
 fun AllAppsScreen(
     apps: List<AppEntry>,
     loading: Boolean,
+    query: String,
     onEvent: (LauncherEvent) -> Unit,
     loadIcon: suspend (AppId) -> ImageBitmap?,
 ) {
     val gridState = rememberLazyGridState()
     val closeOnPull = rememberOverscrollSwipe { if (it == Swipe.Down) onEvent(LauncherEvent.CloseAllApps) }
-    Box(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
+    val matches = filterApps(apps, query)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
+        OutlinedTextField(
+            query, { onEvent(LauncherEvent.QueryChanged(it)) },
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
+            placeholder = { Text("Search apps") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { matches.firstOrNull()?.let { onEvent(LauncherEvent.AppClicked(it.id, null)) } }),
+        )
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         LazyVerticalGrid(GridCells.Adaptive(72.dp), Modifier.fillMaxSize().nestedScroll(closeOnPull), state = gridState) {
-            items(apps, key = { it.id.toString() }) { app ->
+            items(matches, key = { it.id.toString() }) { app ->
                 var coords: LayoutCoordinates? = null
                 AppCell(
                     app, loadIcon,
@@ -66,8 +89,9 @@ fun AllAppsScreen(
                 )
             }
         }
-        if (apps.isEmpty()) {
-            Text(if (loading) "Loading…" else "No apps", color = Color.Gray, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
+        if (matches.isEmpty()) {
+            Text(if (loading) "Loading…" else if (apps.isEmpty()) "No apps" else "No matches", color = Color.Gray, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
+        }
         }
     }
 }
