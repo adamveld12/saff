@@ -4,6 +4,8 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
@@ -72,6 +74,7 @@ class MainActivity : ComponentActivity() {
             }
             val overlay = overlayOpen(state)
             val blurred = overlay && state.blurAvailable
+            val dim by animateFloatAsState(if (overlay) dimAlpha(blurred) else 0f, tween(250))
             SideEffect { setWindowBlur(blurred) }
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -79,8 +82,8 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(LocalContentColor provides homeContentColor(state)) {
                             Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) }
                         }
-                        if (overlay) Box(
-                            Modifier.fillMaxSize().background(Color.Black.copy(alpha = dimAlpha(blurred)))
+                        if (dim > 0f) Box(
+                            Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim))
                                 // Keeps touches from reaching the hidden home screen.
                                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
                         )
