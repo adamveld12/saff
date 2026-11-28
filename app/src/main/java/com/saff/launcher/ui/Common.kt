@@ -14,7 +14,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import com.saff.launcher.Swipe
 import com.saff.launcher.classifySwipe
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,5 +72,15 @@ fun rememberOverscrollSwipe(onSwipe: (Swipe) -> Unit): NestedScrollConnection {
                 return Velocity.Zero
             }
         }
+    }
+}
+
+/** Icon with its name below; the caller supplies gestures and size through [modifier]. */
+@Composable
+fun AppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier) {
+    val icon = produceState<ImageBitmap?>(null, app.id) { value = loadIcon(app.id) }.value
+    Column(modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        if (icon != null) Image(icon, null, Modifier.size(ICON_DP.dp)) else Spacer(Modifier.size(ICON_DP.dp))
+        Text(app.label, color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }

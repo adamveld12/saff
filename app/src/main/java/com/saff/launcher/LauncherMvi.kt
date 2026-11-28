@@ -179,6 +179,20 @@ fun dropIndex(heights: List<Int>, from: Int, dy: Float): Int {
     return heights.lastIndex
 }
 
+/** Index where a dragged grid cell lands: [from]'s center moved by ([dx], [dy]) in a grid of [cols] equal cells. */
+fun gridDropIndex(cols: Int, cellW: Float, cellH: Float, count: Int, from: Int, dx: Float, dy: Float): Int {
+    val col = (((from % cols) + 0.5f) * cellW + dx).div(cellW).toInt().coerceIn(0, cols - 1)
+    val row = (((from / cols) + 0.5f) * cellH + dy).div(cellH).toInt()
+    return (row * cols + col).coerceIn(0, count - 1)
+}
+
+/** Slot of the non-dragged item at [index] while item [from] hovers over slot [to]. */
+fun slotAfter(from: Int, to: Int, index: Int): Int = when (index) {
+    in (from + 1)..to -> index - 1
+    in to until from -> index + 1
+    else -> index
+}
+
 /** Vertical shift of the non-dragged item at [index] while item [from] hovers over slot [to]. */
 fun shiftOf(heights: List<Int>, from: Int, to: Int, index: Int): Int = when (index) {
     in (from + 1)..to -> -heights[from]
