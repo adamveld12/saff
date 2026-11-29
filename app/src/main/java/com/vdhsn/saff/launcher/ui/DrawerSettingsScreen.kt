@@ -69,7 +69,7 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }),
         )
-        Text("Layout", color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
+        SectionHeader("Layout")
         Row {
             for ((layout, name) in listOf(DrawerLayout.ROWS to "Rows", DrawerLayout.COLUMNS to "Columns")) {
                 Row(Modifier.clickable { onEvent(LauncherEvent.LayoutChanged(drawer.id, layout)) }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -82,7 +82,7 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
             Text("Pin open", color = Color.White, fontSize = 18.sp, modifier = Modifier.weight(1f))
             Switch(drawer.pinned, { onEvent(LauncherEvent.PinnedChanged(drawer.id, it)) })
         }
-        Text("Apps", color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
+        SectionHeader("Apps")
         val installed = installedApps(drawer, state.apps).associateBy { it.id }
         ReorderableGrid(installed.keys.toList(), { _, _ -> }, {}, { onEvent(DrawerAppsEvent.Reorder(drawer.id, it)) }) { id, gestures ->
             Box {

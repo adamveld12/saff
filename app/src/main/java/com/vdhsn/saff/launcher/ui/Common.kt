@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -107,3 +109,8 @@ fun AppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: 
 @Composable
 fun BackButton(color: Color, onBack: () -> Unit) =
     Text("‹ Back", color = color, fontSize = 16.sp, modifier = Modifier.clickable(onClick = onBack).padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 16.dp))
+
+/** A settings section label: the full content color (no dimming), underlined, a step above body text. */
+@Composable
+fun SectionHeader(text: String) =
+    Text(text, color = LocalContentColor.current, fontSize = 16.sp, textDecoration = TextDecoration.Underline, modifier = Modifier.padding(top = 16.dp))

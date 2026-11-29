@@ -41,7 +41,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
     BackButton(Color.White) { onEvent(LauncherEvent.BackPressed) }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
-        Heading("Web search engine")
+        SectionHeader("Web search engine")
         WebEngine.entries.forEach { OptionRow(it.label, s.engine == it) { change(s.copy(engine = it)) } }
         if (s.engine == WebEngine.Custom) {
             OutlinedTextField(
@@ -49,23 +49,23 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                 singleLine = true, isError = !s.customUrl.contains("%s"),
             )
         }
-        Heading("Result types")
+        SectionHeader("Result types")
         SwitchRow("Apps", s.apps) { change(s.copy(apps = it)) }
         SwitchRow("Actions", s.actions) { change(s.copy(actions = it)) }
         SwitchRow("Web", s.web) { change(s.copy(web = it)) }
-        Heading("App layout")
+        SectionHeader("App layout")
         DrawerLayout.entries.forEach { OptionRow(it.name.lowercase().replaceFirstChar(Char::uppercase), s.appLayout == it) { change(s.copy(appLayout = it)) } }
-        Heading("Default tab")
+        SectionHeader("Default tab")
         val tabs = visibleTabs(state.assistantAvailable)
         tabs.forEach { OptionRow(it.name, (s.defaultTab.takeIf { tab -> tab in tabs } ?: SearchTab.All) == it) { change(s.copy(defaultTab = it)) } }
-        Heading("Recents")
+        SectionHeader("Recents")
         SwitchRow("Track recent apps", s.recents) { change(s.copy(recents = it)) }
         TextButton({ onEvent(LauncherEvent.RecentsCleared) }, enabled = state.recents.isNotEmpty()) { Text("Clear recent apps") }
         if (state.assistantAvailable) {
-            Heading("Assistant")
+            SectionHeader("Assistant")
             SwitchRow("Assistant YOLO mode (never ask before deleting)", s.assistantYolo) { change(s.copy(assistantYolo = it)) }
         }
-        Heading("Permissions")
+        SectionHeader("Permissions")
         ActionPermission.entries.forEach {
             val missing = !granted(it, state.device)
             Row(Modifier.fillMaxWidth().clickable(enabled = missing) { onEvent(LauncherEvent.PermissionRequested(it)) }.padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -77,9 +77,6 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
     }
     }
 }
-
-@Composable
-private fun Heading(text: String) = Text(text, color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
 
 @Composable
 private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) =
