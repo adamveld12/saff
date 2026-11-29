@@ -169,7 +169,13 @@ class LauncherViewModel(
         }
     }
 
-    private fun checkModel() { viewModelScope.launch { send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability()))) } }
+    private fun checkModel() {
+        viewModelScope.launch {
+            send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability())))
+            val tools = try { describeTools(assistant.toolNames()) } catch (e: CancellationException) { throw e } catch (e: Exception) { "Tools: ${e::class.java.name}: ${e.message}" }
+            send(LauncherEvent.Chat(ChatEvent.ToolsDiscovered(tools)))
+        }
+    }
 
     /** Follows a download already under way, or starts one once the Assistant tab is open, and shows its progress. */
     private fun ensureModel(state: LauncherState) {
