@@ -68,8 +68,6 @@ data class LauncherState(
     val settingsResync: Boolean = false,
     /** The wallpaper wants dark text on home. */
     val darkText: Boolean = false,
-    /** The system can blur the wallpaper behind windows. */
-    val blurAvailable: Boolean = false,
     val dialog: Dialog? = null,
     /** Text typed in the open dialog (drawer label or picker search). */
     val input: String = "",
@@ -175,7 +173,6 @@ sealed interface LauncherEvent {
     data object SaveFailed : LauncherEvent
     data class WallpaperColorsChanged(val darkText: Boolean) : LauncherEvent
     data object WallpaperPickerRequested : LauncherEvent
-    data class BlurAvailabilityChanged(val available: Boolean) : LauncherEvent
     data object ClockClicked : LauncherEvent
     data object DateClicked : LauncherEvent
     /** A requested action could not run; [message] is shown briefly. */
@@ -199,8 +196,8 @@ fun overlayOpen(state: LauncherState) = state.searchOpen || state.searchSettings
 
 fun homeContentColor(state: LauncherState) = if (state.darkText) Color.Black else Color.White
 
-/** Dim over the wallpaper behind overlays; lighter when the window is also blurred. */
-fun dimAlpha(blurred: Boolean) = if (blurred) 0.4f else 0.6f
+/** Dim over the wallpaper behind overlays. */
+const val OVERLAY_DIM = 0.6f
 
 /** Dark status and navigation bar icons, for dark wallpaper text. */
 fun lightBars(state: LauncherState) = state.darkText && !overlayOpen(state)
@@ -219,7 +216,6 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.LocaleChanged ->
         state.copy(collator = event.order, apps = sortApps(state.apps, event.order), reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.WallpaperColorsChanged -> state.copy(darkText = event.darkText)
-    is LauncherEvent.BlurAvailabilityChanged -> state.copy(blurAvailable = event.available)
     is LauncherEvent.Tick -> state.copy(now = event.now)
     LauncherEvent.OpenAppsSearch -> state.copy(searchOpen = true, searchFocus = false, searchTab = SearchTab.Apps, query = "", allAppsSeen = true)
     LauncherEvent.CloseSearch -> closeSearch(state)

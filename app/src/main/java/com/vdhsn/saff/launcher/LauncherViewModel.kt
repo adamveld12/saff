@@ -39,7 +39,6 @@ class LauncherViewModel(
     private val history: ChatHistoryService,
     private val catalog: CatalogService,
     wallpaper: WallpaperService,
-    blur: BlurService,
     initialCollator: Collator,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings(), recents = searchSettings.recents(), voiceAvailable = voice.available(), catalogAvailable = catalog.available))
@@ -60,7 +59,6 @@ class LauncherViewModel(
         viewModelScope.launch { drawers.drawers().collect { send(LauncherEvent.DrawersLoaded(it)) } }
         viewModelScope.launch { history.chats().collect { send(LauncherEvent.HistoryLoaded(it)) } }
         viewModelScope.launch { whileVisible { wallpaper.darkText() }.collect { send(LauncherEvent.WallpaperColorsChanged(it)) } }
-        viewModelScope.launch { blur.available().collect { send(LauncherEvent.BlurAvailabilityChanged(it)) } }
         // Restarting on each resume re-reads permissions the user changed in Settings.
         viewModelScope.launch { whileVisible { actions.deviceState() }.collect { send(LauncherEvent.DeviceStateChanged(it)) } }
         viewModelScope.launch {

@@ -26,7 +26,7 @@ One search, always one tap away on the home screen, for apps, quick device actio
 - The first-run "⌃ Swipe up for all apps" hint moves to just above the bar.
 
 ## 2. The search screen
-- On open, the bar **animates to the top** of the screen and the results list fills the space below it. The wallpaper is blurred or dimmed behind it, the same as All apps.
+- On open, the bar **animates to the top** of the screen and the results list fills the space below it. The wallpaper is dimmed behind it, the same as All apps.
 - **Tabs** sit under the bar: **All**, **Apps** and **Actions**. They're small and low-key, like text chips. The tab you open on is a setting, All by default. Switching tabs keeps the query.
 - **Before typing,** it shows up to 4 **recent apps** and 4 **suggested actions**, each limited by the current tab.
 - **While typing,** results update on every keystroke.
@@ -100,6 +100,5 @@ A full-screen page, styled like the drawer Settings page.
 9. In-bar voice.
 
 ## Open risks
-- Blur behind the search screen depends on the device, as it already does for All apps.
 - `SpeechRecognizer` quality and availability vary by phone, and some phones have no recognizer.
 - Android 14+ can ask for the torch to be used only in the foreground. That's fine for a launcher.
