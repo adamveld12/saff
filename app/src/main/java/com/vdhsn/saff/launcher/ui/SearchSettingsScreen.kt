@@ -59,6 +59,10 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         Heading("Recents")
         SwitchRow("Track recent apps", s.recents) { change(s.copy(recents = it)) }
         TextButton({ onEvent(LauncherEvent.RecentsCleared) }, enabled = state.recents.isNotEmpty()) { Text("Clear recent apps") }
+        if (state.assistantAvailable) {
+            Heading("Assistant")
+            SwitchRow("Assistant YOLO mode (never ask before deleting)", s.assistantYolo) { change(s.copy(assistantYolo = it)) }
+        }
         Heading("Permissions")
         ActionPermission.entries.forEach {
             val missing = !granted(it, state.device)
