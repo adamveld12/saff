@@ -167,7 +167,7 @@ class LauncherViewModel(
 
     private fun checkModel() { viewModelScope.launch { send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability()))) } }
 
-    /** While the Assistant tab is open and its model still has to arrive, downloads it and shows the progress in the chat. */
+    /** Follows a download already under way, or starts one once the Assistant tab is open, and shows its progress. */
     private fun ensureModel(state: LauncherState) {
         if (!shouldDownload(state) || downloadJob?.isActive == true) return
         downloadJob = viewModelScope.launch {

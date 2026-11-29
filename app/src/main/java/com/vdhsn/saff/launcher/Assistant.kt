@@ -53,16 +53,16 @@ fun modelStatusText(chat: ChatState) = when (chat.model) {
     else -> null
 }
 
-/** " 42%" once the download size is known, else empty. */
-private fun downloadPercent(chat: ChatState) = chat.progress?.takeIf { it.total > 0 }?.let { " ${it.done * 100 / it.total}%" }.orEmpty()
+/** " 42%" once the download size is known, else empty; padded with figure spaces so its width stays put. */
+private fun downloadPercent(chat: ChatState) = chat.progress?.takeIf { it.total > 0 }?.let { " ${(it.done * 100 / it.total).toString().padStart(3, '\u2007')}%" }.orEmpty()
 
 /** The Assistant pill's text: the model's progress while it is not ready. */
 fun assistantPillLabel(chat: ChatState) =
     if (chat.model == ModelStatus.Downloadable || chat.model == ModelStatus.Downloading) "Preparing assistant" + downloadPercent(chat) else SearchTab.Assistant.name
 
-/** The Assistant tab is open and its model still has to arrive. */
+/** A download already under way is followed right away; a new one starts only once the Assistant tab is open. */
 fun shouldDownload(state: LauncherState) =
-    state.searchOpen && state.searchTab == SearchTab.Assistant && (state.chat.model == ModelStatus.Downloadable || state.chat.model == ModelStatus.Downloading)
+    state.chat.model == ModelStatus.Downloading || (state.searchOpen && state.searchTab == SearchTab.Assistant && state.chat.model == ModelStatus.Downloadable)
 
 /** How many rows the transcript shows: the model status, each message, a pending confirmation and an error. */
 fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error).count { it != null } + chat.messages.size
