@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -65,7 +66,8 @@ fun PickerScreen(drawer: DrawerContent, state: LauncherState, onEvent: (Launcher
         }
         val matches = filterApps(state.apps, state.input)
         if (matches.isEmpty()) Text("No matches", modifier = Modifier.padding(vertical = 12.dp))
-        LazyVerticalGrid(GridCells.Adaptive(72.dp), Modifier.padding(top = 8.dp)) {
+        val grid = rememberLazyGridState()
+        LazyVerticalGrid(GridCells.Adaptive(72.dp), Modifier.padding(top = 8.dp).scrollFade(grid), grid) {
             items(matches, key = { it.id.toString() }) { app ->
                 Box(Modifier.height(appCellHeight()).clickable { onEvent(DrawerAppsEvent.Toggle(drawer.id, app.id)) }) {
                     AppCell(app, loadIcon)

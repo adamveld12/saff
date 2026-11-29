@@ -52,7 +52,7 @@ import com.vdhsn.saff.launcher.working
 fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: Modifier = Modifier) {
     val list = rememberLazyListState()
     LaunchedEffect(chat) { chatRows(chat).let { if (it > 0) list.animateScrollToItem(it - 1) } }
-    LazyColumn(modifier, list) {
+    LazyColumn(modifier.scrollFade(list), list) {
         modelStatusText(chat)?.let { status -> item { Text(status, fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) } }
         itemsIndexed(visibleItems(chat)) { index, item ->
             when (item) {

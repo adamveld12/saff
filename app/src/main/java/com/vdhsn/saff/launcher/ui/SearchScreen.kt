@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -116,10 +117,11 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     )
                 }
             }
+            val grid = rememberLazyGridState()
             if (state.searchTab == SearchTab.Assistant) AssistantChat(state.chat, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
             else if (state.searchTab == SearchTab.History) HistoryView(state, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
             else LazyVerticalGrid(
-                GridCells.Fixed(if (columns) cols else 1), Modifier.fillMaxSize().nestedScroll(closeOnPull),
+                GridCells.Fixed(if (columns) cols else 1), Modifier.fillMaxSize().nestedScroll(closeOnPull).scrollFade(grid), grid,
             ) {
                 items(if (columns) columnsOrder(results, state.searchTab, cols, state.query.isBlank()) else results, span = { GridItemSpan(if (columns && it is SearchResult.App) 1 else maxLineSpan) }) { result ->
                     when (result) {
