@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -83,7 +84,8 @@ fun <K : Any> ReorderableGrid(
         val cellHPx = with(density) { cellHeight.toPx() }
         fun slot(index: Int) = IntOffset((index % cols * cellWPx).roundToInt(), (index / cols * cellHPx).roundToInt())
         val from = dragged?.let { keys.indexOf(it) } ?: -1
-        val to = if (from >= 0) gridDropIndex(cols, cellWPx, cellHPx, keys.size, from, dx, dy) else -1
+        // Read through derived state, so the grid recomposes when the drop slot changes, not on every pixel of the drag.
+        val to by remember(cols, cellWPx, cellHPx, keys.size, from) { derivedStateOf { if (from >= 0) gridDropIndex(cols, cellWPx, cellHPx, keys.size, from, dx, dy) else -1 } }
         Box(Modifier.fillMaxWidth().height(cellHeight * ((keys.size + cols - 1) / cols))) {
             keys.forEachIndexed { index, itemKey ->
                 key(itemKey) {
