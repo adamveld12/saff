@@ -124,7 +124,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     // The whole drawer, label and content, reacts to touch; apps inside handle their own presses first.
                     Column(gestures) {
                         DrawerHeader(drawer.label, Modifier)
-                        AnimatedVisibility(drawer.id == state.expandedDrawer) {
+                        AnimatedVisibility(drawer.pinned || drawer.id == state.expandedDrawer) {
                             if (apps.isEmpty()) {
                                 val settings = { onEvent(LauncherEvent.OpenSettings(drawer.id)) }
                                 Text(
