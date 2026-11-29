@@ -113,6 +113,8 @@ sealed interface ChatEvent {
     data object Interrupted : ChatEvent
     /** Asks the interrupted question again, replacing it and its cut-off answer. */
     data object Retry : ChatEvent
+    /** The user stopped the reply; what has arrived so far stays. */
+    data object Stop : ChatEvent
     data class ConfirmRequested(val confirmation: Confirmation) : ChatEvent
     data object Confirmed : ChatEvent
     data object Rejected : ChatEvent
@@ -153,6 +155,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     is ChatEvent.Started -> state.copy(id = event.id)
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
     is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message)
+    ChatEvent.Stop -> state.copy(streaming = false, pendingConfirmation = null)
     ChatEvent.Retry -> state.interrupted?.let { question ->
         val trimmed = state.copy(messages = state.messages.take(state.messages.indexOfLast { it.fromUser }.coerceAtLeast(0)))
         reduceChat(trimmed, ChatEvent.Submit(question))
