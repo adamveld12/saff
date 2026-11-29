@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.input.ImeAction
 import com.vdhsn.saff.launcher.LauncherEvent
@@ -74,6 +75,10 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
                     Text(name, color = Color.White, fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
                 }
             }
+        }
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Pin open", color = Color.White, fontSize = 18.sp, modifier = Modifier.weight(1f))
+            Switch(drawer.pinned, { onEvent(LauncherEvent.PinnedChanged(drawer.id, it)) })
         }
         Text("Apps", color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
         val installed = installedApps(drawer, state.apps).associateBy { it.id }

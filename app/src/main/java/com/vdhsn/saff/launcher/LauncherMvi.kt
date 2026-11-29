@@ -276,7 +276,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         )
     }
     is LauncherEvent.DrawerClicked ->
-        state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
+        if (state.drawers.find { it.id == event.id }?.pinned == true) state
+        else state.copy(expandedDrawer = if (state.expandedDrawer == event.id) null else event.id)
     is LauncherEvent.ShowDialog -> state.copy(dialog = event.dialog, input = "", inputTruncated = false, rejectedLabel = null)
     LauncherEvent.SaveFailed -> state.copy(message = "Couldn't save changes")
     LauncherEvent.SettingsLabelSaveFailed -> state.copy(message = "Couldn't save changes", settingsResync = true)
