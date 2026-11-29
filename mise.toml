@@ -59,12 +59,12 @@ description = "Quick local check: debug build and Android lint (no release/R8)"
 run = "./gradlew assembleDebug :app:lintDebug"
 
 [tasks."screenshot:record"]
-description = "Render the screenshot tests and overwrite the golden images"
-run = "./gradlew recordRoborazziDebug"
+description = "Render the screenshot tests (app and every design system @Preview) and overwrite the golden images"
+run = "./gradlew :app:recordRoborazziDebug :designsystem:recordRoborazziDebug"
 
 [tasks."screenshot:verify"]
 description = "Render the screenshot tests and compare them with the golden images"
-run = "./gradlew verifyRoborazziDebug"
+run = "./gradlew :app:verifyRoborazziDebug :designsystem:verifyRoborazziDebug"
 
 [tasks.install]
 description = "Install the debug APK on the connected device"
