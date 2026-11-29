@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.vdhsn.saff.designsystem.theme.SaffronTheme
 import com.vdhsn.saff.launcher.AppEntry
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.ChatMessage
@@ -20,6 +21,7 @@ import com.vdhsn.saff.launcher.ChatState
 import com.vdhsn.saff.launcher.DrawerContent
 import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.LauncherState
+import com.vdhsn.saff.launcher.ModelStatus
 import com.vdhsn.saff.launcher.ToolCall
 import java.time.LocalDateTime
 import androidx.compose.ui.geometry.Offset
@@ -77,5 +79,9 @@ class ScreenshotTest {
             ChatState(messages = listOf(ChatMessage(true, "Put Mail, Calendar and Docs in my Work drawer")) + listOf("Mail", "Calendar", "Docs").map(add) + ChatMessage(false, "Done, all three apps are now in your Work drawer.")),
             {},
         )
+    }
+
+    @Test fun searchSettings() = capture("search-settings") {
+        SaffronTheme { SearchSettingsScreen(state(emptyList()).copy(chat = ChatState(model = ModelStatus.Available)), {}) }
     }
 }
