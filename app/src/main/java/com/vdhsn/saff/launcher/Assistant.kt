@@ -12,6 +12,10 @@ enum class RawKind { Text, Call, Response }
 /** What the assistant does while answering. */
 sealed interface AssistantEvent {
     data class Text(val token: String) : AssistantEvent
+    /** The whole reply once the model finishes it; it replaces the streamed pieces. */
+    data class FinalText(val text: String) : AssistantEvent
+    /** The reply failed for a reason the user can act on, in plain words. */
+    data class Failed(val message: String) : AssistantEvent
     data class ToolCalled(val name: String, val args: Map<String, String>) : AssistantEvent
     data class ToolReturned(val name: String, val result: String) : AssistantEvent
     /** One raw agent event of [kind], before any filtering; only counted. */
@@ -22,6 +26,8 @@ sealed interface AssistantEvent {
 
 fun chatEventOf(event: AssistantEvent) = when (event) {
     is AssistantEvent.Text -> ChatEvent.Token(event.token)
+    is AssistantEvent.FinalText -> ChatEvent.FinalText(event.text)
+    is AssistantEvent.Failed -> ChatEvent.Failed(event.message)
     is AssistantEvent.ToolCalled -> ChatEvent.ToolCalled(event.name, event.args)
     is AssistantEvent.ToolReturned -> ChatEvent.ToolReturned(event.name, event.result)
     is AssistantEvent.TurnsExhausted -> ChatEvent.TurnsExhausted(event.turns)
@@ -84,6 +90,8 @@ data class ChatState(
 sealed interface ChatEvent {
     data class Submit(val text: String) : ChatEvent
     data class Token(val text: String) : ChatEvent
+    /** The model's complete reply, replacing the text streamed since the last question or tool card. */
+    data class FinalText(val text: String) : ChatEvent
     data class ToolsDiscovered(val tools: String) : ChatEvent
     data class ToolCalled(val name: String, val args: Map<String, String>) : ChatEvent
     data class ToolReturned(val name: String, val result: String) : ChatEvent
@@ -118,6 +126,10 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
         state.copy(
             messages = state.messages.dropLast(if (last == null) 0 else 1) + ChatMessage(false, text),
         )
+    }
+    // The final text is the clean, complete reply: it replaces the streamed pieces, or starts the reply if none came.
+    is ChatEvent.FinalText -> if (event.text.isBlank()) state else state.messages.lastOrNull()?.takeIf { !it.fromUser && it.tool == null }.let { last ->
+        state.copy(messages = state.messages.dropLast(if (last == null) 0 else 1) + ChatMessage(false, event.text))
     }
     // The agent can report one call twice; a repeat of a call that is still running is the same call.
     is ChatEvent.ToolCalled ->
