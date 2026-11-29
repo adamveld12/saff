@@ -147,6 +147,7 @@ sealed interface LauncherEvent {
     /** Storing the settings label failed; the field resets to what is stored. */
     data object SettingsLabelSaveFailed : LauncherEvent
     data class LayoutChanged(val id: Long, val layout: DrawerLayout) : LauncherEvent
+    data class PinnedChanged(val id: Long, val pinned: Boolean) : LauncherEvent
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
     data object SaveFailed : LauncherEvent
     data class WallpaperColorsChanged(val darkText: Boolean) : LauncherEvent
@@ -258,6 +259,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         if (state.settingsDrawer == event.id) state.copy(settingsLabel = event.label, settingsRejected = event.label) else state
     is LauncherEvent.LayoutChanged ->
         state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(layout = event.layout) else it })
+    is LauncherEvent.PinnedChanged ->
+        state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(pinned = event.pinned) else it })
     is LauncherEvent.AppClicked -> state
     LauncherEvent.LaunchSucceeded -> closeSearch(state)
     is LauncherEvent.LaunchFailed ->

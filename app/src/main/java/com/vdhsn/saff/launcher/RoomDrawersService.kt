@@ -30,6 +30,7 @@ data class DrawerEntity(
     @ColumnInfo(collate = ColumnInfo.NOCASE) val label: String,
     val position: Int,
     @ColumnInfo(defaultValue = "COLUMNS") val layout: DrawerLayout = DrawerLayout.COLUMNS,
+    @ColumnInfo(defaultValue = "0") val pinned: Boolean = false,
 )
 
 @Entity(
@@ -63,6 +64,7 @@ abstract class DrawerDao {
     @Query("UPDATE drawer SET label = :label WHERE id = :id") abstract suspend fun rename(id: Long, label: String)
     @Query("DELETE FROM drawer WHERE id = :id") abstract suspend fun delete(id: Long)
     @Query("UPDATE drawer SET layout = :layout WHERE id = :id") abstract suspend fun setLayout(id: Long, layout: DrawerLayout)
+    @Query("UPDATE drawer SET pinned = :pinned WHERE id = :id") abstract suspend fun setPinned(id: Long, pinned: Boolean)
     @Query("UPDATE drawer SET position = :position WHERE id = :id") abstract suspend fun setPosition(id: Long, position: Int)
     @Query("DELETE FROM drawer_app WHERE userSerial = :userSerial AND substr(componentName, 1, length(:packageName) + 1) = :packageName || '/'")
     abstract suspend fun removePackage(packageName: String, userSerial: Long)
@@ -85,9 +87,16 @@ abstract class DrawerDao {
     }
 }
 
-@Database(entities = [DrawerEntity::class, DrawerAppEntity::class], version = 3, exportSchema = true)
+@Database(entities = [DrawerEntity::class, DrawerAppEntity::class], version = 4, exportSchema = true)
 abstract class SaffDatabase : RoomDatabase() {
     abstract fun drawerDao(): DrawerDao
+}
+
+/** v4: drawers can be pinned open, not by default. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE drawer ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
+    }
 }
 
 /** v3: drawers get a layout, COLUMNS by default. */
@@ -137,10 +146,11 @@ private fun DrawerWithApps.toContent() = DrawerContent(
         ComponentName.unflattenFromString(row.componentName)?.let { AppId(it, row.userSerial) }
     },
     drawer.layout,
+    drawer.pinned,
 )
 
 class RoomDrawersService(context: Context) : DrawersService {
-    private val dao = Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().drawerDao()
+    private val dao = Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().drawerDao()
 
     override fun drawers(): Flow<List<DrawerContent>> = dao.observe().map { rows -> rows.map { it.toContent() } }
     override suspend fun current() = try { drawers().first() } catch (_: SQLiteException) { null }
@@ -165,6 +175,7 @@ class RoomDrawersService(context: Context) : DrawersService {
     }
     override suspend fun delete(id: Long) = save { dao.delete(id) }
     override suspend fun setLayout(id: Long, layout: DrawerLayout) = save { dao.setLayout(id, layout) }
+    override suspend fun setPinned(id: Long, pinned: Boolean) = save { dao.setPinned(id, pinned) }
     override suspend fun setApps(id: Long, apps: List<AppId>) = save { dao.setApps(id, apps) }
     override suspend fun removePackage(packageName: String, userSerial: Long) = save { dao.removePackage(packageName, userSerial) }
     override suspend fun setOrder(ids: List<Long>) = save { dao.setOrder(ids) }
