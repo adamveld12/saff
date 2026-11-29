@@ -29,7 +29,10 @@ import com.vdhsn.saff.launcher.ToolCall
 import com.vdhsn.saff.launcher.chatRows
 import com.vdhsn.saff.launcher.humanTool
 import com.vdhsn.saff.launcher.modelStatusText
-import com.vdhsn.saff.launcher.stripToolCall
+import com.vdhsn.saff.launcher.ChatItem
+import com.vdhsn.saff.launcher.chatItems
+import com.vdhsn.saff.launcher.groupedArgs
+import com.vdhsn.saff.launcher.groupedResult
 import com.vdhsn.saff.launcher.working
 
 /** The assistant transcript: the question and reply texts, then a confirm or cancel chip while a tool waits, then any error. */
@@ -39,15 +42,15 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
     LaunchedEffect(chat) { chatRows(chat).let { if (it > 0) list.animateScrollToItem(it - 1) } }
     LazyColumn(modifier, list) {
         modelStatusText(chat)?.let { status -> item { Text(status, fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) } }
-        items(chat.messages) { message ->
-            if (message.tool != null) return@items ToolCard(message.tool)
-            val text = stripToolCall(message.text)
-            if (text.isEmpty()) return@items
-            Text(
-                text, fontSize = 16.sp, style = textShadow,
-                color = LocalContentColor.current.copy(alpha = if (message.fromUser) 0.7f else 1f),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-            )
+        items(chatItems(chat.messages)) { item ->
+            when (item) {
+                is ChatItem.Tools -> ToolCard(item.name, item.calls)
+                is ChatItem.Message -> Text(
+                    item.text, fontSize = 16.sp, style = textShadow,
+                    color = LocalContentColor.current.copy(alpha = if (item.fromUser) 0.7f else 1f),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                )
+            }
         }
         if (working(chat)) item { CircularProgressIndicator(Modifier.padding(horizontal = 24.dp, vertical = 8.dp).size(20.dp), LocalContentColor.current, strokeWidth = 2.dp) }
         chat.pendingConfirmation?.let { ask ->
@@ -66,11 +69,11 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
 }
 
 @Composable
-private fun ToolCard(tool: ToolCall) =
+private fun ToolCard(name: String, calls: List<ToolCall>) =
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).background(LocalContentColor.current.copy(alpha = 0.12f), RoundedCornerShape(12.dp)).padding(12.dp)) {
-        Text(humanTool(tool.name), fontSize = 16.sp, style = textShadow)
-        tool.args.forEach { (key, value) -> Text("$key: $value", fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f)) }
-        Text(tool.result ?: "Running…", fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(humanTool(name) + if (calls.size > 1) " \u00d7${calls.size}" else "", fontSize = 16.sp, style = textShadow)
+        groupedArgs(calls).forEach { (key, value) -> Text("$key: $value", fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        Text(groupedResult(calls), fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f), maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 
 @Composable
