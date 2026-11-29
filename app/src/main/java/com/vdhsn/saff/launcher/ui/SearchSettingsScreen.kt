@@ -34,7 +34,7 @@ import com.vdhsn.saff.launcher.SearchTab
 import com.vdhsn.saff.launcher.WebEngine
 import com.vdhsn.saff.launcher.granted
 import com.vdhsn.saff.launcher.nextPermission
-import com.vdhsn.saff.launcher.visibleTabs
+import com.vdhsn.saff.launcher.defaultTabs
 import com.vdhsn.saff.launcher.permissionLabel
 
 /** Full-screen search preferences, styled like the drawer settings page. */
@@ -60,7 +60,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         SectionHeader("App layout")
         DrawerLayout.entries.forEach { OptionRow(it.name.lowercase().replaceFirstChar(Char::uppercase), s.appLayout == it) { change(s.copy(appLayout = it)) } }
         SectionHeader("Default tab")
-        val tabs = visibleTabs(state.assistantAvailable)
+        val tabs = defaultTabs(state.assistantAvailable)
         tabs.forEach { OptionRow(it.name, (s.defaultTab.takeIf { tab -> tab in tabs } ?: SearchTab.All) == it) { change(s.copy(defaultTab = it)) } }
         SectionHeader("Recents")
         SwitchRow("Track recent apps", s.recents) { change(s.copy(recents = it)) }

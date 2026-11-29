@@ -3,10 +3,13 @@ package com.vdhsn.saff.launcher
 import java.net.URLEncoder
 
 /** Keep the setSearchSetting KDoc in AssistantTools in step with these. */
-enum class SearchTab { All, Apps, Actions, Assistant }
+enum class SearchTab { All, Apps, Actions, Assistant, History }
 
-/** The tabs to show; the assistant's only when it is [assistantAvailable]. */
-fun visibleTabs(assistantAvailable: Boolean) = SearchTab.entries.filter { it != SearchTab.Assistant || assistantAvailable }
+/** The tabs to show; the assistant's and its history's only when it is [assistantAvailable]. */
+fun visibleTabs(assistantAvailable: Boolean) = SearchTab.entries.filter { (it != SearchTab.Assistant && it != SearchTab.History) || assistantAvailable }
+
+/** The tabs search can open on: the visible ones but the history. */
+fun defaultTabs(assistantAvailable: Boolean) = visibleTabs(assistantAvailable) - SearchTab.History
 
 enum class ActionKind { Toggle, Slider, Open }
 
