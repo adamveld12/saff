@@ -8,7 +8,7 @@ enum class SaveResult { Saved, Conflict, Failed }
 enum class DrawerLayout { ROWS, COLUMNS }
 
 /** A drawer with its apps in display order; drawers are emitted in display order too. */
-data class DrawerContent(val id: Long, val label: String, val apps: List<AppId>, val layout: DrawerLayout = DrawerLayout.COLUMNS)
+data class DrawerContent(val id: Long, val label: String, val apps: List<AppId>, val layout: DrawerLayout = DrawerLayout.COLUMNS, val pinned: Boolean = false)
 
 interface DrawersService {
     /** Emits all drawers, in display order, whenever they change. */
@@ -20,6 +20,7 @@ interface DrawersService {
     suspend fun rename(id: Long, label: String): SaveResult
     suspend fun delete(id: Long): Boolean
     suspend fun setLayout(id: Long, layout: DrawerLayout): Boolean
+    suspend fun setPinned(id: Long, pinned: Boolean): Boolean
     /** Replaces the drawer's apps; position is the list index. */
     suspend fun setApps(id: Long, apps: List<AppId>): Boolean
     /** Removes the package's apps of the given profile from every drawer. */

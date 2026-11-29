@@ -84,6 +84,7 @@ class LauncherViewModel(
                 reportLabel(drawers.create(event.label, listOfNotNull(event.app)), Dialog.NewDrawer(event.app), event.label)
             }
             is LauncherEvent.LayoutChanged -> launchSave { drawers.setLayout(event.id, event.layout) }
+            is LauncherEvent.PinnedChanged -> launchSave { drawers.setPinned(event.id, event.pinned) }
             is LauncherEvent.SettingsLabelSaved -> launchIo {
                 when (drawers.rename(event.id, event.label)) {
                     SaveResult.Saved -> Unit
