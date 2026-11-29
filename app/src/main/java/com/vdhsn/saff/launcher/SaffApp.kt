@@ -7,5 +7,6 @@ class SaffApp : Application() {
     val apps by lazy { LauncherAppsService(this) }
     val drawers by lazy { RoomDrawersService(this) }
     val searchSettings by lazy { PrefsSearchSettingsService(this) }
+    val actions by lazy { SystemActionsService(this) }
     val clock by lazy { SystemClockService(this) }
 }

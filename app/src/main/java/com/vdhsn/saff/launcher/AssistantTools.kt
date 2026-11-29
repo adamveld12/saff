@@ -152,5 +152,5 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.list(), app.searchSettings.recents(), app.searchSettings.settings())
+    suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.list(), availableActions(app.actions.deviceState().first()), app.searchSettings.recents(), app.searchSettings.settings())
 }

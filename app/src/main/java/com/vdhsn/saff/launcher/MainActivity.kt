@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
                     clock,
                     IntentSystemAppsService(applicationContext),
                     PrefsHintService(applicationContext),
-                    SystemActionsService(applicationContext),
+                    actions,
                     searchSettings,
                     SpeechVoiceService(applicationContext),
                     MlKitAgentAssistantService(applicationContext) { searchSettings.settings().assistantYolo },
