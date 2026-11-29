@@ -28,10 +28,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.zIndex
+import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.dropIndex
 import com.vdhsn.saff.launcher.edgeScroll
 import com.vdhsn.saff.launcher.moved
@@ -62,10 +62,11 @@ fun <K : Any> ReorderableColumn(
     val haptic = LocalHapticFeedback.current
     val autoScroll = LocalAutoScroll.current
     val density = LocalDensity.current
+    val tokens = Saffron.sizes
     LaunchedEffect(dragged) {
         val key = dragged ?: return@LaunchedEffect
-        val zone = with(density) { 64.dp.toPx() }
-        val maxSpeed = with(density) { 12.dp.toPx() }
+        val zone = with(density) { tokens.dragEdgeZone.toPx() }
+        val maxSpeed = with(density) { tokens.dragEdgeSpeed.toPx() }
         while (true) {
             withFrameNanos { }
             val bounds = coordsByKey[key]?.takeIf { it.isAttached }?.boundsInWindow()

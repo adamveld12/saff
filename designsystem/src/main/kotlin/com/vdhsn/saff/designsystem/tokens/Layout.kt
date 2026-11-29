@@ -45,4 +45,12 @@ data class SaffronSizes(
     val sliderTrack: Dp = 6.dp,
     val sliderKnob: Dp = 20.dp,
     val progressStroke: Dp = 3.dp,
+    /** Width a grid cell is laid out near; the grid fits as many columns as that allows. */
+    val gridCellWidth: Dp = 72.dp,
+    /** How far a drag must travel, and how fast per second, to count as a swipe. */
+    val swipeDistance: Dp = 100.dp,
+    val swipeSpeed: Dp = 800.dp,
+    /** The band at a scroll area's edge where a dragged item scrolls it, and the fastest it scrolls per frame. */
+    val dragEdgeZone: Dp = 64.dp,
+    val dragEdgeSpeed: Dp = 12.dp,
 )

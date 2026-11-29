@@ -96,9 +96,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
                 CompositionLocalProvider(LocalContentColor provides Color.White, LocalCachedIcon provides cachedIcon) {
                     Box(Modifier.fillMaxSize()) {
-                        CompositionLocalProvider(LocalContentColor provides homeContentColor(state)) {
-                            Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) { now.value } }
-                        }
+                        Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) { now.value } }
                         if (overlay) Box(
                             Modifier.fillMaxSize()
                                 // Keeps touches from reaching the hidden home screen.
