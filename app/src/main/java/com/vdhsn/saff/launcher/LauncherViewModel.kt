@@ -263,6 +263,8 @@ class LauncherViewModel(
     private fun launchIo(block: suspend () -> Unit) { viewModelScope.launch { block() } }
 
     suspend fun icon(id: AppId): ImageBitmap? = apps.icon(id)
+
+    fun cachedIcon(id: AppId): ImageBitmap? = apps.cachedIcon(id)
 }
 
 /** Quiet time after the last package change before the apps are rescanned. */

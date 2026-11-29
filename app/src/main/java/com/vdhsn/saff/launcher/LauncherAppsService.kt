@@ -11,6 +11,7 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.UserHandle
 import android.os.UserManager
+import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntRect
@@ -28,7 +29,10 @@ class LauncherAppsService(private val context: Context) : AppsService {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val users = context.getSystemService(UserManager::class.java)
     private val infos = ConcurrentHashMap<AppId, LauncherActivityInfo>()
-    private val icons = ConcurrentHashMap<AppId, ImageBitmap>()
+    // Bounded, since the launcher lives as long as the phone is on: about 1/16 of the heap, a few hundred icons.
+    private val icons = object : LruCache<AppId, ImageBitmap>((Runtime.getRuntime().maxMemory() / 16).toInt()) {
+        override fun sizeOf(key: AppId, value: ImageBitmap) = value.width * value.height * 4
+    }
     private val iconPx = (ICON_DP * context.resources.displayMetrics.density).roundToInt()
     @Volatile private var last: List<AppEntry>? = null
 
@@ -69,13 +73,15 @@ class LauncherAppsService(private val context: Context) : AppsService {
         }
     }
 
+    override fun cachedIcon(id: AppId): ImageBitmap? = icons[id]
+
     override suspend fun icon(id: AppId): ImageBitmap? = icons[id] ?: withContext(Dispatchers.IO) {
         try {
             val drawable = infos[id]?.getBadgedIcon(0) ?: return@withContext null
             val bitmap = Bitmap.createBitmap(iconPx, iconPx, Bitmap.Config.ARGB_8888)
             drawable.setBounds(0, 0, iconPx, iconPx)
             drawable.draw(Canvas(bitmap))
-            bitmap.asImageBitmap().also { icons[id] = it }
+            bitmap.asImageBitmap().also { icons.put(id, it) }
         } catch (_: RuntimeException) {
             null
         }
@@ -97,7 +103,7 @@ class LauncherAppsService(private val context: Context) : AppsService {
 
     override fun changes(): Flow<Unit> = callbackFlow {
         fun changed(pkgs: Array<String>) {
-            icons.keys.removeIf { it.component.packageName in pkgs }
+            icons.snapshot().keys.filter { it.component.packageName in pkgs }.forEach(icons::remove)
             trySend(Unit)
         }
         val callback = object : LauncherApps.Callback() {

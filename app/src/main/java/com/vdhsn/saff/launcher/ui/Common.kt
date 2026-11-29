@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
@@ -51,10 +52,20 @@ import com.vdhsn.saff.launcher.ICON_DP
 /** Soft shadow that keeps text readable over any wallpaper. */
 val textShadow = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 6f))
 
+/** Icons already loaded, read synchronously so a cached icon shows in the first frame instead of popping in. */
+val LocalCachedIcon = staticCompositionLocalOf<(AppId) -> ImageBitmap?> { { null } }
+
+/** The app's icon: the cached one at once if there is one, otherwise loaded and shown when ready. */
+@Composable
+private fun rememberIcon(id: AppId, loadIcon: suspend (AppId) -> ImageBitmap?): ImageBitmap? {
+    val cached = LocalCachedIcon.current
+    return produceState(cached(id), id) { if (value == null) value = loadIcon(id) }.value
+}
+
 /** Icon + name row; the caller supplies gestures and padding through [modifier]. */
 @Composable
 fun AppRow(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier, showLabel: Boolean = true) {
-    val icon = produceState<ImageBitmap?>(null, app.id) { value = loadIcon(app.id) }.value
+    val icon = rememberIcon(app.id, loadIcon)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) Image(icon, null, Modifier.size(ICON_DP.dp)) else Spacer(Modifier.size(ICON_DP.dp))
         if (showLabel) Text(app.label, fontSize = 18.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
@@ -104,7 +115,7 @@ fun iconInset(width: Dp, cols: Int): Dp = (width / cols - ICON_DP.dp) / 2
 /** Icon with its name below, up to two lines; the caller supplies gestures and size through [modifier]. */
 @Composable
 fun AppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier, showLabel: Boolean = true) {
-    val icon = produceState<ImageBitmap?>(null, app.id) { value = loadIcon(app.id) }.value
+    val icon = rememberIcon(app.id, loadIcon)
     Column(modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         if (icon != null) Image(icon, null, Modifier.size(ICON_DP.dp)) else Spacer(Modifier.size(ICON_DP.dp))
         if (showLabel) Text(app.label, style = textShadow, fontSize = CELL_LABEL_SIZE, lineHeight = CELL_LABEL_LINE, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))

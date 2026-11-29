@@ -29,6 +29,8 @@ interface AppsService {
     /** Opens the system app info screen; never throws. */
     fun openAppInfo(id: AppId)
     suspend fun icon(id: AppId): ImageBitmap?
+    /** The icon if it is already loaded, else null; doesn't load it. */
+    fun cachedIcon(id: AppId): ImageBitmap?
     /** Emits when a package is uninstalled; not for profile pause or temporary unavailability. */
     fun removedPackages(): Flow<RemovedPackage>
     /** Emits whenever installed apps or profile availability change. */
