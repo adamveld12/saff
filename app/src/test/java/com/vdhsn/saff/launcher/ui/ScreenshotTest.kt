@@ -81,6 +81,10 @@ class ScreenshotTest {
         )
     }
 
+    @Test fun search() = capture("search") {
+        SaffronTheme { SearchScreen(state(emptyList()).copy(searchOpen = true, searchFocus = false, query = "app"), {}, { icon }) }
+    }
+
     @Test fun searchSettings() = capture("search-settings") {
         SaffronTheme { SearchSettingsScreen(state(emptyList()).copy(chat = ChatState(model = ModelStatus.Available)), {}) }
     }
