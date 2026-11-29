@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.transform
 
 interface AssistantService {
     /** Whether the on-device model can run here, and why; Unavailable on any failure. */
@@ -141,7 +141,12 @@ class MlKitAgentAssistantService(
     ).also { runner = it }
 
     override fun ask(text: String) = flow {
-        emitAll(runner().getOrCreateSession("chat").runAsync(Content.builder().text(withContext(context(), text)).build()).mapNotNull(::assistantEvent))
+        val dev = app.searchSettings.settings().devMode
+        emitAll(runner().getOrCreateSession("chat").runAsync(Content.builder().text(withContext(context(), text)).build()).transform { raw ->
+            if (dev) Log.d(TAG, rawEventLog(raw))
+            rawKind(raw)?.let { emit(AssistantEvent.Raw(it)) }
+            assistantEvent(raw)?.let { emit(it) }
+        })
     }.catch { if (isMaxTurns(it)) emit(AssistantEvent.TurnsExhausted(MAX_TURNS)) else throw it }
 
     override fun confirmations(): Flow<Confirmation> = gate.requests()
@@ -164,6 +169,21 @@ class MlKitAgentAssistantService(
         runner = null
         client?.second?.close(); client = null
     }
+}
+
+private fun rawKind(event: AgentEvent) = when (event) {
+    is AgentEvent.TextMessage -> RawKind.Text
+    is AgentEvent.FunctionCall -> RawKind.Call
+    is AgentEvent.FunctionResponse -> RawKind.Response
+    else -> null
+}
+
+/** One line for the dev log: the event's type, and its name and args, or its text length. */
+private fun rawEventLog(event: AgentEvent) = when (event) {
+    is AgentEvent.TextMessage -> "TextMessage partial=${event.isPartial} length=${event.text.length}"
+    is AgentEvent.FunctionCall -> "FunctionCall ${event.name} ${event.args}"
+    is AgentEvent.FunctionResponse -> "FunctionResponse ${event.name} ${event.response}"
+    else -> event::class.java.simpleName
 }
 
 /** Partial texts are deltas (what `textTokens()` emits); the final non-partial text repeats them, so it is dropped. */
