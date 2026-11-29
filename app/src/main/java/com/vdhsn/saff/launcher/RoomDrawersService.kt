@@ -32,6 +32,7 @@ data class DrawerEntity(
     val position: Int,
     @ColumnInfo(defaultValue = "COLUMNS") val layout: DrawerLayout = DrawerLayout.COLUMNS,
     @ColumnInfo(defaultValue = "0") val pinned: Boolean = false,
+    @ColumnInfo(defaultValue = "1") val showLabels: Boolean = true,
 )
 
 @Entity(
@@ -66,6 +67,7 @@ abstract class DrawerDao {
     @Query("DELETE FROM drawer WHERE id = :id") abstract suspend fun delete(id: Long)
     @Query("UPDATE drawer SET layout = :layout WHERE id = :id") abstract suspend fun setLayout(id: Long, layout: DrawerLayout)
     @Query("UPDATE drawer SET pinned = :pinned WHERE id = :id") abstract suspend fun setPinned(id: Long, pinned: Boolean)
+    @Query("UPDATE drawer SET showLabels = :show WHERE id = :id") abstract suspend fun setShowLabels(id: Long, show: Boolean)
     @Query("UPDATE drawer SET position = :position WHERE id = :id") abstract suspend fun setPosition(id: Long, position: Int)
     @Query("DELETE FROM drawer_app WHERE userSerial = :userSerial AND substr(componentName, 1, length(:packageName) + 1) = :packageName || '/'")
     abstract suspend fun removePackage(packageName: String, userSerial: Long)
@@ -115,14 +117,21 @@ abstract class ChatDao {
     }
 }
 
-@Database(entities = [DrawerEntity::class, DrawerAppEntity::class, ChatEntity::class], version = 5, exportSchema = true)
+@Database(entities = [DrawerEntity::class, DrawerAppEntity::class, ChatEntity::class], version = 6, exportSchema = true)
 abstract class SaffDatabase : RoomDatabase() {
     abstract fun drawerDao(): DrawerDao
     abstract fun chatDao(): ChatDao
 }
 
 fun saffDatabase(context: Context) =
-    Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+    Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
+
+/** v6: drawers show app labels, by default. */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE drawer ADD COLUMN showLabels INTEGER NOT NULL DEFAULT 1")
+    }
+}
 
 /** v5: saved assistant chats. */
 val MIGRATION_4_5 = object : Migration(4, 5) {
@@ -186,6 +195,7 @@ private fun DrawerWithApps.toContent() = DrawerContent(
     },
     drawer.layout,
     drawer.pinned,
+    drawer.showLabels,
 )
 
 class RoomDrawersService(database: SaffDatabase) : DrawersService {
@@ -215,6 +225,7 @@ class RoomDrawersService(database: SaffDatabase) : DrawersService {
     override suspend fun delete(id: Long) = save { dao.delete(id) }
     override suspend fun setLayout(id: Long, layout: DrawerLayout) = save { dao.setLayout(id, layout) }
     override suspend fun setPinned(id: Long, pinned: Boolean) = save { dao.setPinned(id, pinned) }
+    override suspend fun setShowLabels(id: Long, show: Boolean) = save { dao.setShowLabels(id, show) }
     override suspend fun setApps(id: Long, apps: List<AppId>) = save { dao.setApps(id, apps) }
     override suspend fun removePackage(packageName: String, userSerial: Long) = save { dao.removePackage(packageName, userSerial) }
     override suspend fun setOrder(ids: List<Long>) = save { dao.setOrder(ids) }
