@@ -62,7 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.vdhsn.saff.launcher.ActionKind
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.ICON_DP
-import com.vdhsn.saff.launcher.R
+import com.vdhsn.saff.designsystem.R
 import com.vdhsn.saff.launcher.ChatEvent
 import com.vdhsn.saff.launcher.Dialog
 import com.vdhsn.saff.launcher.DrawerLayout
@@ -167,7 +167,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                 .padding(horizontal = inset, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(painterResource(R.drawable.ic_web), null, Modifier.size(ICON_DP.dp).padding(8.dp))
+                            Icon(painterResource(R.drawable.saffron_ic_web), null, Modifier.size(ICON_DP.dp).padding(8.dp))
                             Text("Search the web for \"${result.query}\"", fontSize = 18.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
                         }
                         is SearchResult.Assistant -> Row(
@@ -176,7 +176,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                 .padding(horizontal = inset, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(painterResource(R.drawable.ic_brain), null, Modifier.size(ICON_DP.dp).padding(8.dp))
+                            Icon(painterResource(R.drawable.saffron_ic_brain), null, Modifier.size(ICON_DP.dp).padding(8.dp))
                             Text("Ask the assistant: \"${result.query}\"", fontSize = 18.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
                         }
                     }

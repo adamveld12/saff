@@ -30,7 +30,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import com.vdhsn.saff.launcher.R
+import com.vdhsn.saff.designsystem.R
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -106,8 +106,8 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
         Column(Modifier.align(Alignment.BottomCenter).zIndex(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!state.allAppsSeen) {
                 Box {
-                    Icon(painterResource(R.drawable.ic_chevron_up), null, Modifier.offset(y = 1.dp).blur(3.dp), tint = Color.Black.copy(alpha = 0.5f))
-                    Icon(painterResource(R.drawable.ic_chevron_up), null)
+                    Icon(painterResource(R.drawable.saffron_ic_chevron_up), null, Modifier.offset(y = 1.dp).blur(3.dp), tint = Color.Black.copy(alpha = 0.5f))
+                    Icon(painterResource(R.drawable.saffron_ic_chevron_up), null)
                 }
                 Text("Swipe up for all apps", fontSize = 14.sp, style = textShadow)
             }
