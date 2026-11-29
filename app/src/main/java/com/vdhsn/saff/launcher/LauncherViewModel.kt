@@ -240,8 +240,8 @@ class LauncherViewModel(
 /** How long after an ask the Settings page opens. */
 private const val PAGE_DELAY_MS = 300L
 
-/** Pause before a failed model download is tried again: 1 s, doubling per failure, at most 15 min. */
-fun retryDelayMs(failures: Int) = minOf(1_000L shl minOf(failures, 10), 15 * 60_000L)
+/** Pause before a failed model download is tried again: 10 s, doubling per failure, at most 15 min. */
+fun retryDelayMs(failures: Int) = minOf(10_000L shl minOf(failures, 7), 15 * 60_000L)
 
 /** The model can be closed: no conversation to keep, no reply or download running. */
 fun canRelease(chat: ChatState, replying: Boolean, downloading: Boolean) = chat.messages.isEmpty() && !replying && !downloading
