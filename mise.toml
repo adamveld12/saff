@@ -54,6 +54,14 @@ description = "Per-commit check: debug and release builds plus workflow lint"
 depends = ["lint:ci"]
 run = "./gradlew assembleDebug assembleRelease"
 
+[tasks."screenshot:record"]
+description = "Render the screenshot tests and overwrite the golden images"
+run = "./gradlew recordRoborazziDebug"
+
+[tasks."screenshot:verify"]
+description = "Render the screenshot tests and compare them with the golden images"
+run = "./gradlew verifyRoborazziDebug"
+
 [tasks.install]
 description = "Install the debug APK on the connected device"
 depends = ["build"]
