@@ -106,7 +106,10 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
             messages = state.messages.dropLast(if (last == null) 0 else 1) + ChatMessage(false, text),
         )
     }
-    is ChatEvent.ToolCalled -> state.copy(messages = state.messages + ChatMessage(false, "", ToolCall(event.name, event.args)))
+    // The agent can report one call twice; a repeat of a call that is still running is the same call.
+    is ChatEvent.ToolCalled ->
+        if (state.messages.any { it.tool?.name == event.name && it.tool.args == event.args && it.tool.result == null }) state
+        else state.copy(messages = state.messages + ChatMessage(false, "", ToolCall(event.name, event.args)))
     // The oldest call of this name still running gets the result.
     is ChatEvent.ToolReturned -> state.copy(messages = state.messages.indexOfFirst { it.tool?.name == event.name && it.tool.result == null }.let { i ->
         state.messages.mapIndexed { n, m -> if (n == i) m.copy(tool = m.tool?.copy(result = event.result)) else m }
