@@ -97,7 +97,10 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
         return check
     }
 
-    override suspend fun toolNames() = AppFunctionAgentTools.discover(context).map { it.name }
+    // Our own functions by id, from the KSP-generated inventory, rather than whatever discovery happens to find.
+    private val functionIds = `$AssistantTools_AppFunctionInventory`().functionIdToMetadataMap.keys.toList()
+
+    override suspend fun toolNames() = AppFunctionAgentTools.discover(context, functionIds).map { it.name }
 
     override fun download() = flow {
         var total = 0L
@@ -115,7 +118,7 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
     private suspend fun runner() = runner ?: AgentRunner(
         context,
         Agent.builder().setName("Assistant").setInstructions(INSTRUCTIONS).setMaxTurns(8)
-            .addTools(AppFunctionAgentTools.discover(context).map { ConfirmingTool(it, yolo, ::confirm) }).build(),
+            .addTools(AppFunctionAgentTools.discover(context, functionIds).map { ConfirmingTool(it, yolo, ::confirm) }).build(),
         model,
     ).also { runner = it }
 
