@@ -96,9 +96,9 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
             val overlay = overlayOpen(state)
+            // Search settings sits on glass cards, so the wallpaper stays undimmed around them.
             // Read only in draw, so the fade doesn't recompose the whole screen each frame.
-            val dim = animateFloatAsState(if (overlay) OVERLAY_DIM else 0f, tween(250))
-            val dimShown by remember { derivedStateOf { dim.value > 0f } }
+            val dim = animateFloatAsState(if (overlay && !state.searchSettingsOpen) OVERLAY_DIM else 0f, tween(250))
             SaffronTheme {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
                 CompositionLocalProvider(LocalContentColor provides Color.White, LocalCachedIcon provides cachedIcon) {
@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(LocalContentColor provides homeContentColor(state)) {
                             Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) { now.value } }
                         }
-                        if (dimShown) Box(
+                        if (overlay) Box(
                             Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = dim.value)) }
                                 // Keeps touches from reaching the hidden home screen.
                                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },

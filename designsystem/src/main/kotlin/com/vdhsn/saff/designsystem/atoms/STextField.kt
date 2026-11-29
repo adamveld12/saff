@@ -30,6 +30,7 @@ fun STextField(
     enabled: Boolean = true,
     error: Boolean = false,
     singleLine: Boolean = true,
+    minLines: Int = 1,
 ) {
     val c = Saffron.colors
     val shape = Saffron.shapes.md
@@ -40,6 +41,7 @@ fun STextField(
         modifier.dimWhen(!enabled).fillMaxWidth().glass(shape, stroke = if (error) c.danger else if (focused) c.accent else c.stroke),
         enabled = enabled,
         singleLine = singleLine,
+        minLines = minLines,
         textStyle = Saffron.typography.body.copy(color = c.textPrimary),
         cursorBrush = SolidColor(c.accent),
         interactionSource = interaction,
