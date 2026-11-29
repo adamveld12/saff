@@ -75,4 +75,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
+    implementation(libs.mlkit.genai.agent)
+    implementation(libs.appfunctions)
+    ksp(libs.appfunctions.compiler)
 }
