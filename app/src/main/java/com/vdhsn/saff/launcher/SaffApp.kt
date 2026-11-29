@@ -1,0 +1,11 @@
+package com.vdhsn.saff.launcher
+
+import android.app.Application
+
+/** Process-wide services, shared by the activity and the assistant's tools so both see the same data. */
+class SaffApp : Application() {
+    val apps by lazy { LauncherAppsService(this) }
+    val drawers by lazy { RoomDrawersService(this) }
+    val searchSettings by lazy { PrefsSearchSettingsService(this) }
+    val clock by lazy { SystemClockService(this) }
+}

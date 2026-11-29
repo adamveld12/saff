@@ -39,3 +39,39 @@ private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer")
 
 /** Destructive tools ask first, unless [yolo]. Matches by suffix, as discovered tool names may carry a prefix. */
 fun needsConfirmation(tool: String, yolo: Boolean) = !yolo && destructiveTools.any { tool.endsWith(it) }
+
+fun drawerNamed(drawers: List<DrawerContent>, label: String) = drawers.find { it.label.equals(label.trim(), ignoreCase = true) }
+
+fun appNamed(apps: List<AppEntry>, label: String) = apps.find { fold(it.label) == fold(label.trim()) }
+
+fun describeDrawer(drawer: DrawerContent, apps: List<AppEntry>) =
+    "${drawer.label} (${drawer.layout.name}): ${installedApps(drawer, apps).joinToString { it.label }.ifEmpty { "no apps" }}"
+
+fun describeSettings(settings: SearchSettings) = with(settings) {
+    "Web engine: ${engine.label}${if (engine == WebEngine.Custom) " ($customUrl)" else ""}. Show apps: $apps, actions: $actions, web: $web. " +
+        "App results layout: ${appLayout.name}. Default tab: ${defaultTab.name}. Track recents: $recents."
+}
+
+fun describeUsage(recents: Map<AppId, Launch>, apps: List<AppEntry>) =
+    recents.entries.sortedByDescending { it.value.count }.mapNotNull { (id, launch) ->
+        apps.find { it.id == id }?.let { "${it.label}: ${launch.count} launches, last ${java.time.Instant.ofEpochMilli(launch.at)}" }
+    }.joinToString("\n").ifEmpty { "No app usage recorded" }
+
+/** What [search] finds for [query], one result per line; the web row shows its URL. */
+fun describeSearch(query: String, tab: String, apps: List<AppEntry>, recents: Map<AppId, Launch>, settings: SearchSettings) =
+    search(query, SearchTab.entries.find { it.name.equals(tab, ignoreCase = true) } ?: SearchTab.All, apps, SEARCH_ACTIONS, recents, settings).take(20).joinToString("\n") {
+        when (it) {
+            is SearchResult.App -> "App: ${it.app.label}"
+            is SearchResult.Action -> "Action: ${it.action.label}"
+            is SearchResult.Web -> "Web: ${webSearchUrl(settings, it.query)}"
+        }
+    }.ifEmpty { "No results" }
+
+/** Tool outputs for a write: what happened in words the model can relay. */
+fun describeSave(result: SaveResult) = when (result) {
+    SaveResult.Saved -> "Done"
+    SaveResult.Conflict -> "A drawer with this name already exists"
+    SaveResult.Failed -> "Couldn't save"
+}
+
+fun describeWrite(ok: Boolean) = if (ok) "Done" else "Couldn't save"

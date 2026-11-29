@@ -1,0 +1,156 @@
+package com.vdhsn.saff.launcher
+
+import androidx.appfunctions.AppFunctionAccessLevel
+import androidx.appfunctions.AppFunctionDeclaration
+import androidx.appfunctions.AppFunctionService
+import androidx.appfunctions.AppFunctionServiceEntryPoint
+import androidx.appfunctions.ExperimentalAppFunctionsApi
+import androidx.appfunctions.metadata.AppFunctionMetadata
+import kotlinx.coroutines.flow.first
+
+/** The assistant's tools: thin calls into the launcher's services. Drawers and apps are named by their label. */
+@OptIn(ExperimentalAppFunctionsApi::class)
+@AppFunctionServiceEntryPoint(serviceName = "SaffAppFunctionService", appFunctionXmlFileName = "saff_app_functions")
+abstract class AssistantTools : AppFunctionService() {
+    private val app get() = application as SaffApp
+
+    private suspend fun drawer(label: String, then: suspend (DrawerContent) -> String) =
+        drawerNamed(app.drawers.current().orEmpty(), label)?.let { then(it) } ?: "No drawer named $label"
+
+    private suspend fun drawerApp(label: String, name: String, then: suspend (DrawerContent, AppEntry) -> String) =
+        drawer(label) { d -> appNamed(app.apps.list(), name)?.let { then(d, it) } ?: "No installed app named $name" }
+
+    /** Lists every drawer with how many apps it holds. */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun listDrawers(): String = app.drawers.current().orEmpty().joinToString("\n") { "${it.label}: ${it.apps.size} apps" }.ifEmpty { "No drawers" }
+
+    /**
+     * Shows one drawer: its layout and its apps in order.
+     *
+     * @param drawer The drawer's name
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun getDrawer(drawer: String): String = drawer(drawer) { describeDrawer(it, app.apps.list()) }
+
+    /**
+     * Creates an empty drawer at the end of the list.
+     *
+     * @param name The new drawer's name
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun createDrawer(name: String): String = describeSave(app.drawers.create(name.trim().take(MAX_LABEL), emptyList()))
+
+    /**
+     * Renames a drawer.
+     *
+     * @param drawer The drawer's current name
+     * @param name The new name
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun renameDrawer(drawer: String, name: String): String = drawer(drawer) { describeSave(app.drawers.rename(it.id, name.trim().take(MAX_LABEL))) }
+
+    /**
+     * Sets how a drawer shows its apps.
+     *
+     * @param drawer The drawer's name
+     * @param layout Either ROWS or COLUMNS
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun setDrawerLayout(drawer: String, layout: String): String = drawer(drawer) { d ->
+        DrawerLayout.entries.find { it.name.equals(layout.trim(), ignoreCase = true) }?.let { describeWrite(app.drawers.setLayout(d.id, it)) } ?: "Layout must be ROWS or COLUMNS"
+    }
+
+    /**
+     * Deletes a drawer; the apps stay installed.
+     *
+     * @param drawer The drawer's name
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun deleteDrawer(drawer: String): String = drawer(drawer) { describeWrite(app.drawers.delete(it.id)) }
+
+    /**
+     * Adds an installed app to the end of a drawer.
+     *
+     * @param drawer The drawer's name
+     * @param app The app's name
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun addAppToDrawer(drawer: String, app: String): String = drawerApp(drawer, app) { d, a ->
+        describeWrite(this.app.drawers.setApps(d.id, newApps(d.apps, DrawerAppsEvent.Add(d.id, a.id))))
+    }
+
+    /**
+     * Removes an app from a drawer; the app stays installed.
+     *
+     * @param drawer The drawer's name
+     * @param app The app's name
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun removeAppFromDrawer(drawer: String, app: String): String = drawerApp(drawer, app) { d, a ->
+        describeWrite(this.app.drawers.setApps(d.id, newApps(d.apps, DrawerAppsEvent.Remove(d.id, a.id))))
+    }
+
+    /** Lists the names of all installed apps. */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun listInstalledApps(): String = app.apps.list().joinToString { it.label }
+
+    /**
+     * Puts the drawers in a new order; drawers not named keep their order after the named ones.
+     *
+     * @param drawers Drawer names, first to last
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun reorderDrawers(drawers: List<String>): String {
+        val all = app.drawers.current().orEmpty()
+        val named = drawers.mapNotNull { drawerNamed(all, it) }.distinct()
+        return describeWrite(app.drawers.setOrder((named + (all - named.toSet())).map { it.id }))
+    }
+
+    /**
+     * Puts the apps of a drawer in a new order; apps not named keep their order after the named ones.
+     *
+     * @param drawer The drawer's name
+     * @param apps App names, first to last
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun reorderAppsInDrawer(drawer: String, apps: List<String>): String = drawer(drawer) { d ->
+        val installed = app.apps.list()
+        describeWrite(app.drawers.setApps(d.id, newApps(d.apps, DrawerAppsEvent.Reorder(d.id, apps.mapNotNull { appNamed(installed, it)?.id }.distinct()))))
+    }
+
+    /** Shows how often each app was launched and when last, most launched first. */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun getAppUsage(): String = describeUsage(app.searchSettings.recents(), app.apps.list())
+
+    /** Gives the current local date and time. */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun getDatetime(): String = app.clock.ticks().first().toString()
+
+    /** Shows the launcher's search settings. */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun getSearchSettings(): String = describeSettings(app.searchSettings.settings())
+
+    /**
+     * Searches the launcher like the search bar: apps, actions and the web search link.
+     *
+     * @param query The text to search for
+     * @param tab One of All, Apps or Actions
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.list(), app.searchSettings.recents(), app.searchSettings.settings())
+}
