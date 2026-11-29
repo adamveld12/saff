@@ -7,6 +7,7 @@ import com.google.mlkit.genai.agent.AgentRunner
 import com.google.mlkit.genai.agent.AgentTool
 import com.google.mlkit.genai.agent.AppFunctionAgentTools
 import com.google.mlkit.genai.agent.textTokens
+import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.Generation
@@ -17,8 +18,10 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 
 interface AssistantService {
-    /** The on-device model can run here; false on any failure. */
-    suspend fun availability(): Boolean
+    /** Whether the on-device model can run here; Unavailable on any failure. */
+    suspend fun availability(): ModelStatus
+    /** Downloads the model, emitting its progress; a failure is thrown into the flow. */
+    fun download(): Flow<DownloadProgress>
     /** Streams the reply to [text] token by token; the conversation continues across calls. A failure is thrown into the flow. */
     fun ask(text: String): Flow<String>
     /** Emits when a tool waits for the user; [answer] resumes it. */
@@ -37,10 +40,29 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
     private var runner: AgentRunner? = null
 
     // App functions need Android 16.
-    override suspend fun availability() = Build.VERSION.SDK_INT >= 36 && try {
-        Generation.getClient().checkStatus() == FeatureStatus.AVAILABLE
+    private val model by lazy { Generation.getClient() }
+
+    override suspend fun availability() = if (Build.VERSION.SDK_INT < 36) ModelStatus.Unavailable else try {
+        when (model.checkStatus()) {
+            FeatureStatus.AVAILABLE -> ModelStatus.Available
+            FeatureStatus.DOWNLOADABLE -> ModelStatus.Downloadable
+            FeatureStatus.DOWNLOADING -> ModelStatus.Downloading
+            else -> ModelStatus.Unavailable
+        }
     } catch (_: Exception) {
-        false
+        ModelStatus.Unavailable
+    }
+
+    override fun download() = flow {
+        var total = 0L
+        model.download().collect {
+            when (it) {
+                is DownloadStatus.DownloadStarted -> { total = it.bytesToDownload; emit(DownloadProgress(0, total)) }
+                is DownloadStatus.DownloadProgress -> emit(DownloadProgress(it.totalBytesDownloaded, total))
+                is DownloadStatus.DownloadFailed -> throw it.e
+                else -> Unit
+            }
+        }
     }
 
     // Not enableAppFunctions(true): the docs forbid mixing it with addTools, which the confirmation wrapper needs.

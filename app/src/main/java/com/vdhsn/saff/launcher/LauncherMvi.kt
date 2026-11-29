@@ -17,8 +17,6 @@ data class LauncherState(
     val searchFocus: Boolean = true,
     val searchTab: SearchTab = SearchTab.All,
     val settings: SearchSettings = SearchSettings(),
-    /** The on-device assistant can run, so its tab shows. */
-    val assistantAvailable: Boolean = false,
     val chat: ChatState = ChatState(),
     /** Each app's last launch time. */
     val recents: Map<AppId, Launch> = emptyMap(),
@@ -73,7 +71,10 @@ data class LauncherState(
     val rejectedLabel: String? = null,
     /** Brief notice, e.g. a failed save; cleared by [LauncherEvent.MessageCleared]. */
     val message: String? = null,
-)
+) {
+    /** The assistant tab shows once its model is, or can become, ready. */
+    val assistantAvailable get() = chat.model != ModelStatus.Unavailable
+}
 
 sealed interface Dialog {
     /** Label prompt for a new drawer, optionally seeded with [app]. */
@@ -109,7 +110,6 @@ sealed interface LauncherEvent {
     data object OpenSearch : LauncherEvent
     data class QueryChanged(val text: String) : LauncherEvent
     data class SearchTabSelected(val tab: SearchTab) : LauncherEvent
-    data class AssistantAvailabilityLoaded(val available: Boolean) : LauncherEvent
     data class Chat(val event: ChatEvent) : LauncherEvent
     data class ActionClicked(val id: String) : LauncherEvent
     data class WebSearchRequested(val query: String) : LauncherEvent
@@ -242,7 +242,6 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction, autoBrightness = false))
     is LauncherEvent.AutoBrightnessChanged -> state.copy(device = state.device.copy(autoBrightness = event.on))
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)
-    is LauncherEvent.AssistantAvailabilityLoaded -> state.copy(assistantAvailable = event.available)
     // A submitted question leaves the bar.
     is LauncherEvent.Chat -> state.copy(chat = reduceChat(state.chat, event.event), query = if (event.event is ChatEvent.Submit) "" else state.query)
     LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")

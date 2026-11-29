@@ -5,18 +5,27 @@ data class ChatMessage(val fromUser: Boolean, val text: String)
 /** A tool call waiting for the user's answer; [args] is readable text. */
 data class Confirmation(val tool: String, val args: String)
 
+/** Whether the on-device model can run: Downloadable and Downloading mean it first has to arrive. */
+enum class ModelStatus { Unavailable, Downloadable, Downloading, Available }
+
+data class DownloadProgress(val done: Long, val total: Long)
+
 /** The assistant chat; kept in memory only. The last message is the assistant's reply while [streaming]. */
 data class ChatState(
     val messages: List<ChatMessage> = emptyList(),
     val streaming: Boolean = false,
     val pendingConfirmation: Confirmation? = null,
     val error: String? = null,
+    val model: ModelStatus = ModelStatus.Unavailable,
+    val progress: DownloadProgress? = null,
 )
 
 sealed interface ChatEvent {
     data class Submit(val text: String) : ChatEvent
     data class Token(val text: String) : ChatEvent
     data object Done : ChatEvent
+    data class ModelChecked(val status: ModelStatus) : ChatEvent
+    data class DownloadProgressed(val progress: DownloadProgress) : ChatEvent
     data class Failed(val message: String) : ChatEvent
     data class ConfirmRequested(val confirmation: Confirmation) : ChatEvent
     data object Confirmed : ChatEvent
@@ -26,13 +35,22 @@ sealed interface ChatEvent {
 fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     // One question at a time.
     is ChatEvent.Submit ->
-        if (event.text.isBlank() || state.streaming) state
+        if (event.text.isBlank() || state.streaming || state.model != ModelStatus.Available) state
         else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()) + ChatMessage(false, ""), streaming = true, error = null)
     is ChatEvent.Token -> state.copy(messages = state.messages.dropLast(1) + (state.messages.lastOrNull()?.let { it.copy(text = it.text + event.text) } ?: ChatMessage(false, event.text)))
+    is ChatEvent.ModelChecked -> state.copy(model = event.status, progress = state.progress.takeIf { event.status == ModelStatus.Downloading })
+    is ChatEvent.DownloadProgressed -> state.copy(model = ModelStatus.Downloading, progress = event.progress)
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
     is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message, messages = state.messages.filterNot { !it.fromUser && it.text.isEmpty() })
     is ChatEvent.ConfirmRequested -> state.copy(pendingConfirmation = event.confirmation)
     ChatEvent.Confirmed, ChatEvent.Rejected -> state.copy(pendingConfirmation = null)
+}
+
+/** What the chat says while the model is not ready; null when it is. */
+fun modelStatusText(chat: ChatState) = when (chat.model) {
+    ModelStatus.Downloadable -> "The on-device model has to download first."
+    ModelStatus.Downloading -> "Downloading the on-device model" + (chat.progress?.takeIf { it.total > 0 }?.let { " ${it.done * 100 / it.total}%" }.orEmpty())
+    else -> null
 }
 
 private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer")
