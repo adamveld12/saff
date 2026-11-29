@@ -82,7 +82,7 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
             item {
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                     Text(error, fontSize = 14.sp, style = textShadow)
-                    chat.interrupted?.let { question -> Chip("Retry") { onEvent(LauncherEvent.Chat(ChatEvent.Submit(question))) } }
+                    if (chat.interrupted != null) Chip("Retry") { onEvent(LauncherEvent.Chat(ChatEvent.Retry)) }
                 }
             }
         }

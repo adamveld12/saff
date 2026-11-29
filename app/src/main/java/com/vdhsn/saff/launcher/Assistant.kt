@@ -111,6 +111,8 @@ sealed interface ChatEvent {
     data class Failed(val message: String) : ChatEvent
     /** The reply stopped because the launcher left the screen; on-device AI runs only in the foreground. */
     data object Interrupted : ChatEvent
+    /** Asks the interrupted question again, replacing it and its cut-off answer. */
+    data object Retry : ChatEvent
     data class ConfirmRequested(val confirmation: Confirmation) : ChatEvent
     data object Confirmed : ChatEvent
     data object Rejected : ChatEvent
@@ -151,6 +153,10 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     is ChatEvent.Started -> state.copy(id = event.id)
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
     is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message)
+    ChatEvent.Retry -> state.interrupted?.let { question ->
+        val trimmed = state.copy(messages = state.messages.take(state.messages.indexOfLast { it.fromUser }.coerceAtLeast(0)))
+        reduceChat(trimmed, ChatEvent.Submit(question))
+    } ?: state
     ChatEvent.Interrupted -> state.copy(streaming = false, pendingConfirmation = null, error = INTERRUPTED_TEXT, interrupted = state.messages.lastOrNull { it.fromUser }?.text)
     is ChatEvent.ConfirmRequested -> state.copy(pendingConfirmation = event.confirmation)
     ChatEvent.Confirmed, ChatEvent.Rejected -> state.copy(pendingConfirmation = null)
