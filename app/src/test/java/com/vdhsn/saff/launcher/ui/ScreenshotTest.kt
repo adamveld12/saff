@@ -89,4 +89,9 @@ class ScreenshotTest {
         val drawer = drawer(1, DrawerLayout.COLUMNS)
         SaffronTheme { DrawerSettingsScreen(drawer, state(listOf(drawer)).copy(settingsDrawer = drawer.id, settingsLabel = drawer.label), {}, { icon }) }
     }
+
+    @Test fun picker() = capture("picker") {
+        val drawer = drawer(1, DrawerLayout.COLUMNS).copy(apps = apps.take(3).map { it.id })
+        SaffronTheme { PickerScreen(drawer, state(listOf(drawer)), {}, { icon }) }
+    }
 }
