@@ -71,6 +71,9 @@ fun shouldDownload(state: LauncherState) =
 /** How many rows the transcript shows: the model status, each message, a pending confirmation and an error. */
 fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error).count { it != null } + chat.messages.size
 
+/** The chosen on-device model differs between [before] and [after]. */
+fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelStage != after.modelStage || before.modelSpeed != after.modelSpeed
+
 /** A submitted question started a reply: streaming flipped on. */
 fun accepted(before: ChatState, after: ChatState) = !before.streaming && after.streaming
 

@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vdhsn.saff.launcher.ActionPermission
 import com.vdhsn.saff.launcher.DrawerLayout
+import com.vdhsn.saff.launcher.ModelSpeed
+import com.vdhsn.saff.launcher.ModelStage
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.SearchSettings
@@ -62,10 +64,11 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         SectionHeader("Recents")
         SwitchRow("Track recent apps", s.recents) { change(s.copy(recents = it)) }
         TextButton({ onEvent(LauncherEvent.RecentsCleared) }, enabled = state.recents.isNotEmpty()) { Text("Clear recent apps") }
-        if (state.assistantAvailable) {
-            SectionHeader("Assistant")
-            SwitchRow("Assistant YOLO mode (never ask before deleting)", s.assistantYolo) { change(s.copy(assistantYolo = it)) }
-        }
+        SectionHeader("Assistant")
+        // Always shown, so a model that doesn't work here can be swapped for one that does.
+        ModelStage.entries.forEach { OptionRow("${it.name} model", s.modelStage == it) { change(s.copy(modelStage = it)) } }
+        ModelSpeed.entries.forEach { OptionRow(it.name, s.modelSpeed == it) { change(s.copy(modelSpeed = it)) } }
+        if (state.assistantAvailable) SwitchRow("Assistant YOLO mode (never ask before deleting)", s.assistantYolo) { change(s.copy(assistantYolo = it)) }
         SectionHeader("Developer")
         SwitchRow("Enable dev mode", s.devMode) { change(s.copy(devMode = it)) }
         if (s.devMode) {

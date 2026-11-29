@@ -48,7 +48,14 @@ data class SearchSettings(
     val assistantYolo: Boolean = false,
     /** Shows diagnostics, such as why the assistant is unavailable. */
     val devMode: Boolean = false,
+    /** Which on-device model the assistant runs on. */
+    val modelStage: ModelStage = ModelStage.Stable,
+    val modelSpeed: ModelSpeed = ModelSpeed.Fast,
 )
+
+/** AICore's model tracks: Stable ships with the phone; Preview needs the AICore Developer Preview. */
+enum class ModelStage { Stable, Preview }
+enum class ModelSpeed { Fast, Full }
 
 /** The engine's URL with %s for the query; null when web results are off or a custom URL lacks %s. */
 fun webTemplate(settings: SearchSettings) = (if (settings.engine == WebEngine.Custom) settings.customUrl else settings.engine.url).takeIf { settings.web && "%s" in it }
