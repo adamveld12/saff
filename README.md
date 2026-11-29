@@ -19,7 +19,9 @@ Saffron replaces your home screen with a short list of named drawers. Tap a draw
 
 ## Assistant
 
-Saffron uses Gemini Nano on-device through the [ML Kit agent API](https://developers.google.com/ml-kit/genai/agent/android) and Android App Functions. Open search and select **Assistant** to chat. The assistant can:
+Saffron runs Gemini Nano AI on your device through the [ML Kit agent API](https://developers.google.com/ml-kit/genai/agent/android) and Android App Functions. Assistant prompts and model processing stay on your device; Saffron has no internet permission. If you ask it to search the web, your query is passed to your browser and chosen search engine.
+
+Open search and select **Assistant** to chat. The assistant can:
 
 - List installed apps and drawers, inspect drawer contents, search the launcher, open apps and start web searches in your browser.
 - Create, rename, delete, reorder and configure drawers; add, remove and reorder apps within them.
