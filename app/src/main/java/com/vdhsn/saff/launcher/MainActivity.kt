@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
             val blurred = overlay && state.blurAvailable
             val dim by animateFloatAsState(if (overlay) dimAlpha(blurred) else 0f, tween(250))
             SideEffect { setWindowBlur(blurred) }
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
                     Box(Modifier.fillMaxSize()) {
                         CompositionLocalProvider(LocalContentColor provides homeContentColor(state)) {
