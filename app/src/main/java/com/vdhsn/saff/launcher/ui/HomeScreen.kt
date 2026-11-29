@@ -1,5 +1,10 @@
 package com.vdhsn.saff.launcher.ui
 
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -106,7 +111,8 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, null) { Text("Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f)) }
             }
         }
-        Column {
+        // Stops above the search bar: drawers scroll up to it and fade out there instead of passing under it.
+        Column(Modifier.padding(bottom = SEARCH_BAR_HEIGHT + 8.dp)) {
             state.now?.let {
                 Text(it.format(timeFormat), fontSize = 48.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.ClockClicked) })
                 Text(it.format(dateFormat), fontSize = 18.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.DateClicked) })
@@ -114,7 +120,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             Spacer(Modifier.height(with(LocalDensity.current) { (LABEL_LINE * 2).toDp() }))
             val autoScroll = remember { AutoScroll(scrollState) }
             CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
-            Column(Modifier.fillMaxWidth().onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState)) {
+            Column(Modifier.fillMaxWidth().fadeBottom(FADE).onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState)) {
                 ReorderableColumn(
                     keys = state.drawers.map { it.id },
                     onTap = { id, _ -> onEvent(LauncherEvent.DrawerClicked(id)) },
@@ -158,9 +164,20 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                         .clickable { onEvent(LauncherEvent.ShowDialog(Dialog.NewDrawer(null))) }
                         .padding(vertical = 12.dp),
                 )
-                Spacer(Modifier.height(SEARCH_BAR_HEIGHT + 32.dp))
+                // Lets the last drawer scroll clear of the fade.
+                Spacer(Modifier.height(FADE))
             }
             }
         }
     }
 }
+
+private val FADE = 24.dp
+
+/** Fades the bottom [height] of the content to transparent, so it disappears instead of being cut off. */
+private fun Modifier.fadeBottom(height: androidx.compose.ui.unit.Dp) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = height.toPx()
+        drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height), blendMode = BlendMode.DstIn)
+    }
