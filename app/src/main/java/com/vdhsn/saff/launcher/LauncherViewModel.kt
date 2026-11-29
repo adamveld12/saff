@@ -28,6 +28,7 @@ class LauncherViewModel(
     private val searchSettings: SearchSettingsService,
     private val voice: VoiceService,
     private val assistant: AssistantService,
+    private val history: ChatHistoryService,
     wallpaper: WallpaperService,
     blur: BlurService,
     initialCollator: Collator,
@@ -148,29 +149,39 @@ class LauncherViewModel(
             LauncherEvent.ModelCheckRequested -> checkModel()
             LauncherEvent.SearchSettingsRequested -> if (state.chat.model == ModelStatus.Unavailable) checkModel()
             is LauncherEvent.Chat -> when (val chat = event.event) {
-                is ChatEvent.Submit -> if (accepted(before.chat, state.chat)) chatJob = viewModelScope.launch {
-                    try {
-                        assistant.ask(chat.text.trim()).collect { send(LauncherEvent.Chat(chatEventOf(it))) }
-                        send(LauncherEvent.Chat(ChatEvent.Done))
-                    } catch (e: CancellationException) {
-                        // A tool may be waiting for the user.
-                        assistant.answer(false)
-                        throw e
-                    } catch (e: Throwable) {
-                        // Throwable, not Exception: a preview SDK can throw Errors (e.g. NoSuchMethodError) that would crash the launcher.
-                        android.util.Log.e("SaffAssistant", "Assistant reply failed", e)
-                        send(LauncherEvent.Chat(ChatEvent.Failed("${e::class.java.simpleName}: ${e.message}")))
+                is ChatEvent.Submit -> if (accepted(before.chat, state.chat)) {
+                    if (startedChat(before.chat, state.chat)) send(LauncherEvent.Chat(ChatEvent.Started(clock.nowMillis())))
+                    chatJob = viewModelScope.launch {
+                        try {
+                            assistant.ask(chat.text.trim()).collect { send(LauncherEvent.Chat(chatEventOf(it))) }
+                            send(LauncherEvent.Chat(ChatEvent.Done))
+                        } catch (e: CancellationException) {
+                            // A tool may be waiting for the user.
+                            assistant.answer(false)
+                            throw e
+                        } catch (e: Throwable) {
+                            // Throwable, not Exception: a preview SDK can throw Errors (e.g. NoSuchMethodError) that would crash the launcher.
+                            android.util.Log.e("SaffAssistant", "Assistant reply failed", e)
+                            send(LauncherEvent.Chat(ChatEvent.Failed("${e::class.java.simpleName}: ${e.message}")))
+                        }
                     }
                 }
                 is ChatEvent.ModelChecked -> ensureModel(state)
-                ChatEvent.NewChat -> { chatJob?.cancel(); assistant.newChat() }
+                ChatEvent.Done, is ChatEvent.TurnsExhausted -> saveChat(state.chat)
                 ChatEvent.Confirmed -> assistant.answer(true)
                 ChatEvent.Rejected -> assistant.answer(false)
                 else -> Unit
             }
             else -> Unit
         }
+        if (chatEnded(before.chat, state.chat)) {
+            chatJob?.cancel()
+            assistant.newChat()
+            saveChat(before.chat)
+        }
     }
+
+    private fun saveChat(chat: ChatState) = savedChat(chat)?.let { saved -> launchSave { history.save(saved) } }
 
     private fun checkModel() {
         viewModelScope.launch {

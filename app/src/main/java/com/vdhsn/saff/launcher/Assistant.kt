@@ -62,6 +62,8 @@ data class DownloadProgress(val done: Long, val total: Long)
 
 /** The assistant chat; kept in memory only. */
 data class ChatState(
+    /** Names this chat in the history: its start time in epoch millis, set as its first question goes out, cleared by a new chat. */
+    val id: Long? = null,
     val messages: List<ChatMessage> = emptyList(),
     val streaming: Boolean = false,
     val pendingConfirmation: Confirmation? = null,
@@ -85,6 +87,8 @@ sealed interface ChatEvent {
     data class ToolsDiscovered(val tools: String) : ChatEvent
     data class ToolCalled(val name: String, val args: Map<String, String>) : ChatEvent
     data class ToolReturned(val name: String, val result: String) : ChatEvent
+    /** The chat got its [id] as its first question went out. */
+    data class Started(val id: Long) : ChatEvent
     data object Done : ChatEvent
     data class TurnsExhausted(val turns: Int) : ChatEvent
     data class Raw(val kind: RawKind) : ChatEvent
@@ -101,7 +105,7 @@ sealed interface ChatEvent {
 }
 
 fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
-    ChatEvent.NewChat -> state.copy(messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet(), stoppedAfter = null)
+    ChatEvent.NewChat -> state.copy(id = null, messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet(), stoppedAfter = null)
     is ChatEvent.ToolToggled -> state.copy(expanded = if (event.index in state.expanded) state.expanded - event.index else state.expanded + event.index)
     // One question at a time.
     is ChatEvent.Submit ->
@@ -128,6 +132,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     is ChatEvent.DownloadProgressed -> state.copy(model = ModelStatus.Downloading, progress = event.progress)
     is ChatEvent.Raw -> state.copy(rawCounts = state.rawCounts + (event.kind to (state.rawCounts[event.kind] ?: 0) + 1))
     is ChatEvent.TurnsExhausted -> state.copy(stoppedAfter = event.turns)
+    is ChatEvent.Started -> state.copy(id = event.id)
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
     is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message)
     is ChatEvent.ConfirmRequested -> state.copy(pendingConfirmation = event.confirmation)
@@ -230,6 +235,12 @@ fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelSt
 
 /** A submitted question started a reply: streaming flipped on. */
 fun accepted(before: ChatState, after: ChatState) = !before.streaming && after.streaming
+
+/** A first question started a chat that has no id yet. */
+fun startedChat(before: ChatState, after: ChatState) = accepted(before, after) && after.id == null
+
+/** A new chat cleared the transcript. */
+fun chatEnded(before: ChatState, after: ChatState) = before.messages.isNotEmpty() && after.messages.isEmpty()
 
 private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer", "setSearchSetting", "renameDrawer", "renameDrawers")
 

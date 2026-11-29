@@ -5,7 +5,9 @@ import android.app.Application
 /** Process-wide services, shared by the activity and the assistant's tools so both see the same data. */
 class SaffApp : Application() {
     val apps by lazy { LauncherAppsService(this) }
-    val drawers by lazy { RoomDrawersService(this) }
+    private val database by lazy { saffDatabase(this) }
+    val drawers by lazy { RoomDrawersService(database) }
+    val history: ChatHistoryService by lazy { RoomChatHistoryService(database) }
     val searchSettings by lazy { PrefsSearchSettingsService(this) }
     val actions by lazy { SystemActionsService(this) }
     val clock by lazy { SystemClockService(this) }
