@@ -52,7 +52,12 @@ fun STextField(
         cursorBrush = SolidColor(c.accent),
         interactionSource = interaction,
         decorationBox = { inner ->
-            Box(Modifier.defaultMinSize(minHeight = Saffron.sizes.searchBarHeight).padding(horizontal = Saffron.spacing.lg), contentAlignment = Alignment.CenterStart) {
+            Box(
+                Modifier.defaultMinSize(minHeight = Saffron.sizes.searchBarHeight)
+                    .padding(horizontal = Saffron.spacing.lg)
+                    .then(if (singleLine) Modifier else Modifier.padding(vertical = Saffron.spacing.md)),
+                contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
+            ) {
                 if (value.isEmpty()) SText(placeholder, color = c.textTertiary)
                 inner()
             }

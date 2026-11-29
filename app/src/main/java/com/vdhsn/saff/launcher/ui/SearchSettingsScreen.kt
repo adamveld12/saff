@@ -86,7 +86,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     SText("Approvals", style = Saffron.typography.label)
                     AssistantApproval.entries.forEach { radio(it.label, s.assistantApproval == it) { change(s.copy(assistantApproval = it)) } }
                     SText("System prompt", style = Saffron.typography.label)
-                    STextField(s.assistantPrompt, { change(s.copy(assistantPrompt = it)) }, placeholder = "Extra instructions for the assistant", singleLine = false, minLines = 3)
+                    STextField(s.assistantPrompt, { change(s.copy(assistantPrompt = it)) }, placeholder = "Extra instructions for the assistant", singleLine = false, minLines = 6)
                     SText("Applies to new chats", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                 }
             }
