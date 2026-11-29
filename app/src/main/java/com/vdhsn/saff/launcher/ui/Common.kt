@@ -1,6 +1,7 @@
 package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.geometry.Rect
@@ -98,3 +99,8 @@ fun AppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: 
         Text(app.label, style = textShadow, fontSize = CELL_LABEL_SIZE, lineHeight = CELL_LABEL_LINE, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }
+
+/** Back button pinned above a settings page's scrolling content. */
+@Composable
+fun BackButton(color: Color, onBack: () -> Unit) =
+    Text("‹ Back", color = color, fontSize = 16.sp, modifier = Modifier.clickable(onClick = onBack).padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 16.dp))
