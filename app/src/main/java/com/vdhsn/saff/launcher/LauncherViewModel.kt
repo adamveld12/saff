@@ -163,6 +163,7 @@ class LauncherViewModel(
                     }
                 }
                 is ChatEvent.ModelChecked -> ensureModel(state)
+                ChatEvent.NewChat -> { chatJob?.cancel(); assistant.newChat() }
                 ChatEvent.Confirmed -> assistant.answer(true)
                 ChatEvent.Rejected -> assistant.answer(false)
                 else -> Unit
