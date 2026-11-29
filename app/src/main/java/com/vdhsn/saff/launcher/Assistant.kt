@@ -275,3 +275,7 @@ const val COLLAPSED_RESULT = 60
 
 /** Whether a card's result is long enough to start collapsed. */
 fun collapsible(result: String) = result.length > COLLAPSED_RESULT || '\n' in result
+
+/** The agent's system prompt: the built-in [base], the user's own [prompt] when set, then the current [context]. */
+fun assistantInstructions(base: String, prompt: String, context: String) =
+    listOfNotNull(base, prompt.trim().ifEmpty { null }?.let { "The user's own instructions, which take priority:\n$it" }, context).joinToString("\n\n")

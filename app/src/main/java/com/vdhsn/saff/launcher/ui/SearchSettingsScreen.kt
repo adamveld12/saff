@@ -67,6 +67,11 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         if (state.assistantAvailable) {
             SectionHeader("Assistant")
             SwitchRow("Assistant YOLO mode (never ask before deleting)", s.assistantYolo) { change(s.copy(assistantYolo = it)) }
+            OutlinedTextField(
+                s.assistantPrompt, { change(s.copy(assistantPrompt = it)) }, Modifier.fillMaxWidth().padding(top = 8.dp),
+                label = { Text("System prompt") }, placeholder = { Text("Extra instructions for the assistant") },
+                supportingText = { Text("Applies to new chats") }, minLines = 3,
+            )
         }
         SectionHeader("Developer")
         SwitchRow("Enable dev mode", s.devMode) { change(s.copy(devMode = it)) }

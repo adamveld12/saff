@@ -125,7 +125,7 @@ class MlKitAgentAssistantService(
     // The agent discovers our app functions itself; destructive ones ask the user inside AssistantTools.
     private suspend fun runner() = runner ?: AgentRunner(
         context,
-        Agent.builder().setName("Assistant").setInstructions("$INSTRUCTIONS\n${context()}").setMaxTurns(8)
+        Agent.builder().setName("Assistant").setInstructions(assistantInstructions(INSTRUCTIONS, app.searchSettings.settings().assistantPrompt, context())).setMaxTurns(8)
             .enableAppFunctions(true).addAppFunctionIds(functionIds).build(),
         model,
     ).also { runner = it }

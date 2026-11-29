@@ -46,6 +46,8 @@ data class SearchSettings(
     val appLayout: DrawerLayout = DrawerLayout.COLUMNS,
     /** The assistant runs destructive tools without asking first. */
     val assistantYolo: Boolean = false,
+    /** The user's own instructions for the assistant, added to its system prompt. */
+    val assistantPrompt: String = "",
     /** Shows diagnostics, such as why the assistant is unavailable. */
     val devMode: Boolean = false,
     /** Which on-device model the assistant runs on. */
