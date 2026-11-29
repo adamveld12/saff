@@ -25,7 +25,7 @@ import com.vdhsn.saff.designsystem.theme.Saffron
 @Composable
 fun SSearchBar(
     modifier: Modifier = Modifier,
-    leading: @Composable () -> Unit = { SText("⌕", style = Saffron.typography.title) },
+    leading: @Composable () -> Unit = { SIcon(painterResource(R.drawable.saffron_ic_search), null) },
     trailing: @Composable RowScope.() -> Unit = {},
     middle: @Composable () -> Unit,
 ) {

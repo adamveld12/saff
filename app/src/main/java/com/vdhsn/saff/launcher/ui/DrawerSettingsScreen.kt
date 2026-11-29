@@ -21,7 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.sp
-import com.vdhsn.saff.launcher.R
+import com.vdhsn.saff.designsystem.R
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.ImageBitmap
@@ -64,7 +64,7 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
             supportingText = (error ?: if (state.settingsLabelTruncated) "Max $MAX_LABEL characters" else null)?.let { { Text(it) } },
             trailingIcon = {
                 IconButton(save, enabled = state.settingsLabel.isNotBlank() && error == null && state.settingsLabel.trim() != drawer.label) {
-                    Icon(painterResource(R.drawable.ic_check), null)
+                    Icon(painterResource(R.drawable.saffron_ic_check), null)
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }),

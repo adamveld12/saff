@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vdhsn.saff.launcher.R
+import com.vdhsn.saff.designsystem.R
 
 val SEARCH_BAR_HEIGHT = SaffronSizes().searchBarHeight
 
@@ -54,15 +54,15 @@ fun SearchPill(modifier: Modifier, onLongPress: () -> Unit, content: @Composable
 /** Search icon (a brain when [assistant]), then [middle] filling the width, then the new chat and mic buttons, each left out without its callback. [level] reads the loudness while listening, else null; only the pulse reads it, so loudness changes redraw just that. */
 @Composable
 fun RowScope.SearchBarContents(onMic: (() -> Unit)?, level: (() -> Float)?, assistant: Boolean = false, onNewChat: (() -> Unit)? = null, middle: @Composable () -> Unit) {
-    if (assistant) Icon(painterResource(R.drawable.ic_brain), "Assistant", Modifier.size(24.dp)) else Text("⌕", fontSize = 24.sp, style = textShadow)
+    if (assistant) Icon(painterResource(R.drawable.saffron_ic_brain), "Assistant", Modifier.size(24.dp)) else Text("⌕", fontSize = 24.sp, style = textShadow)
     Box(Modifier.weight(1f).padding(start = 12.dp)) { middle() }
     if (onNewChat != null) Box(Modifier.padding(start = 4.dp).clickable(onClick = onNewChat).padding(8.dp)) {
-        Icon(painterResource(R.drawable.ic_new_chat), "New chat", Modifier.size(22.dp))
+        Icon(painterResource(R.drawable.saffron_ic_new_chat), "New chat", Modifier.size(22.dp))
     }
     if (onMic != null) {
         Box(Modifier.padding(start = 4.dp).clickable(onClick = onMic).padding(8.dp), contentAlignment = Alignment.Center) {
             if (level != null) MicPulse(level)
-            Icon(painterResource(R.drawable.ic_mic), "Voice search", Modifier.size(22.dp))
+            Icon(painterResource(R.drawable.saffron_ic_mic), "Voice search", Modifier.size(22.dp))
         }
     }
 }
