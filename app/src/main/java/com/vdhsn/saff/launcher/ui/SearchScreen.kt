@@ -95,6 +95,8 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
     // Only the results make room for the keyboard: the bar's start position, taken from this box, must not move while the keyboard rises.
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
         val cols = maxOf(1, (maxWidth / CELL_WIDTH).toInt())
+        // Rows without an icon start and end where the app icons do.
+        val inset = if (columns) iconInset(maxWidth, cols) else 24.dp
         Column(Modifier.fillMaxSize().imePadding().alpha(t).padding(top = SEARCH_BAR_HEIGHT + 24.dp)) {
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 SearchTab.entries.forEach { tab ->
@@ -127,7 +129,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                         is SearchResult.Action -> Column(
                             Modifier.fillMaxWidth()
                                 .clickable { onEvent(LauncherEvent.ActionClicked(result.action.id)) }
-                                .padding(horizontal = 24.dp, vertical = 12.dp),
+                                .padding(horizontal = inset, vertical = 12.dp),
                         ) {
                             Text(actionTitle(result.action, state.device), fontSize = 18.sp, style = textShadow)
                             if (result.action.id == "flashlight" && state.device.torchMax > 1) {
@@ -144,7 +146,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                         is SearchResult.Web -> Row(
                             Modifier.fillMaxWidth()
                                 .clickable { onEvent(LauncherEvent.WebSearchRequested(result.query)) }
-                                .padding(horizontal = 24.dp, vertical = 12.dp),
+                                .padding(horizontal = inset, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(painterResource(R.drawable.ic_web), null, Modifier.size(ICON_DP.dp).padding(8.dp))

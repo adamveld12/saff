@@ -90,6 +90,9 @@ private val CELL_LABEL_LINE = 14.sp
 @Composable
 fun appCellHeight(): Dp = with(LocalDensity.current) { (12.dp + ICON_DP.dp + CELL_LABEL_LINE.toDp() * 2) }
 
+/** Distance from the grid's outer edge to the first (and last) column's icon, which is centred in a cell of width / [cols]. */
+fun iconInset(width: Dp, cols: Int): Dp = (width / cols - ICON_DP.dp) / 2
+
 /** Icon with its name below, up to two lines; the caller supplies gestures and size through [modifier]. */
 @Composable
 fun AppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier) {
