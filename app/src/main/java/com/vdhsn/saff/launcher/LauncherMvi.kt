@@ -79,6 +79,7 @@ sealed interface Dialog {
     data class DrawerAppMenu(val drawerId: Long, val app: AppId) : Dialog
     data class AppMenu(val app: AppId) : Dialog
     data class ChooseDrawer(val app: AppId) : Dialog
+    /** Full-screen app picker for the drawer. */
     data class Picker(val drawerId: Long) : Dialog
 }
 
@@ -237,6 +238,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)
     LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
+        state.dialog is Dialog.Picker -> state.copy(dialog = null, input = "")
         state.searchSettingsOpen -> state.copy(searchSettingsOpen = false)
         state.settingsDrawer != null -> state.copy(settingsDrawer = null)
         state.searchOpen -> closeSearch(state)
