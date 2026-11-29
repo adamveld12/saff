@@ -80,7 +80,8 @@ import com.vdhsn.saff.launcher.visibleTabs
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
-    val results = search(state.query, state.searchTab, state.apps, availableActions(state.device), state.recents, state.settings)
+    val results = search(state.query, state.searchTab, state.apps, availableActions(state.device), state.recents, state.settings, state.assistantAvailable)
+    val ask = { query: String -> onEvent(LauncherEvent.SearchTabSelected(SearchTab.Assistant)); onEvent(LauncherEvent.Chat(ChatEvent.Submit(query))) }
     val focus = remember { FocusRequester() }
     val cells = remember { HashMap<AppId, LayoutCoordinates>() }
     // Null when the row is scrolled out of view.
@@ -155,6 +156,15 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                             Icon(painterResource(R.drawable.ic_web), null, Modifier.size(ICON_DP.dp).padding(8.dp))
                             Text("Search the web for \"${result.query}\"", fontSize = 18.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
                         }
+                        is SearchResult.Assistant -> Row(
+                            Modifier.fillMaxWidth()
+                                .clickable { ask(result.query) }
+                                .padding(horizontal = inset, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(painterResource(R.drawable.ic_brain), null, Modifier.size(ICON_DP.dp).padding(8.dp))
+                            Text("Ask the assistant: \"${result.query}\"", fontSize = 18.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
+                        }
                     }
                 }
             }
@@ -175,6 +185,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                         when (val first = results.firstOrNull()) {
                             is SearchResult.App -> onEvent(LauncherEvent.AppClicked(first.app.id, boundsOf(first.app.id)))
                             is SearchResult.Action -> onEvent(LauncherEvent.ActionClicked(first.action.id))
+                            is SearchResult.Assistant -> ask(first.query)
                             is SearchResult.Web, null -> onEvent(LauncherEvent.WebSearchRequested(state.query))
                         }
                     }),
