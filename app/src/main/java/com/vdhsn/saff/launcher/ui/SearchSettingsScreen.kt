@@ -65,6 +65,8 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
             SectionHeader("Assistant")
             SwitchRow("Assistant YOLO mode (never ask before deleting)", s.assistantYolo) { change(s.copy(assistantYolo = it)) }
         }
+        SectionHeader("Developer")
+        SwitchRow("Enable dev mode", s.devMode) { change(s.copy(devMode = it)) }
         SectionHeader("Permissions")
         ActionPermission.entries.forEach {
             val missing = !granted(it, state.device)
