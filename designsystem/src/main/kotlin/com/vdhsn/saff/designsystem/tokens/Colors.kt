@@ -15,6 +15,7 @@ data class SaffronColors(
     val textSecondary: Color = Color(0xB3FFFFFF),
     val textTertiary: Color = Color(0x80FFFFFF),
     val danger: Color = Color(0xFFFF5A5F),
+    val surfaceToast: Color = Color(0xB3000000),
     /** Behind text and icons that sit straight on the wallpaper. */
     val shadow: Color = Color(0x80000000),
 ) {
