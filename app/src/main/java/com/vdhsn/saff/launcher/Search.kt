@@ -2,7 +2,10 @@ package com.vdhsn.saff.launcher
 
 import java.net.URLEncoder
 
-enum class SearchTab { All, Apps, Actions }
+enum class SearchTab { All, Apps, Actions, Assistant }
+
+/** The tabs to show; the assistant's only when it is [assistantAvailable]. */
+fun visibleTabs(assistantAvailable: Boolean) = SearchTab.entries.filter { it != SearchTab.Assistant || assistantAvailable }
 
 enum class ActionKind { Toggle, Slider, Open }
 
