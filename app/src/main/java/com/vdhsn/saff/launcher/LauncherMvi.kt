@@ -17,6 +17,9 @@ data class LauncherState(
     val searchFocus: Boolean = true,
     val searchTab: SearchTab = SearchTab.All,
     val settings: SearchSettings = SearchSettings(),
+    /** The on-device assistant can run, so its tab shows. */
+    val assistantAvailable: Boolean = false,
+    val chat: ChatState = ChatState(),
     /** Each app's last launch time. */
     val recents: Map<AppId, Launch> = emptyMap(),
     /** The microphone is listening; partial text fills [query] and [voiceLevel] is its loudness, 0..1. */
@@ -106,6 +109,8 @@ sealed interface LauncherEvent {
     data object OpenSearch : LauncherEvent
     data class QueryChanged(val text: String) : LauncherEvent
     data class SearchTabSelected(val tab: SearchTab) : LauncherEvent
+    data class AssistantAvailabilityLoaded(val available: Boolean) : LauncherEvent
+    data class Chat(val event: ChatEvent) : LauncherEvent
     data class ActionClicked(val id: String) : LauncherEvent
     data class WebSearchRequested(val query: String) : LauncherEvent
     /** A result opened another screen or app, so search closes. */
@@ -201,7 +206,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.OpenAppsSearch -> state.copy(searchOpen = true, searchFocus = false, searchTab = SearchTab.Apps, query = "", allAppsSeen = true)
     LauncherEvent.CloseSearch -> closeSearch(state)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
-    LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab, query = "")
+    LauncherEvent.OpenSearch -> state.copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab.takeIf { it in visibleTabs(state.assistantAvailable) } ?: SearchTab.All, query = "")
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
     is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted), micBlocked = event.blocked).let { if (event.granted) askDone(it) else ask(it, null, false) }
@@ -237,6 +242,9 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction, autoBrightness = false))
     is LauncherEvent.AutoBrightnessChanged -> state.copy(device = state.device.copy(autoBrightness = event.on))
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)
+    is LauncherEvent.AssistantAvailabilityLoaded -> state.copy(assistantAvailable = event.available)
+    // A submitted question leaves the bar.
+    is LauncherEvent.Chat -> state.copy(chat = reduceChat(state.chat, event.event), query = if (event.event is ChatEvent.Submit) "" else state.query)
     LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
         state.dialog is Dialog.Picker -> state.copy(dialog = null, input = "")

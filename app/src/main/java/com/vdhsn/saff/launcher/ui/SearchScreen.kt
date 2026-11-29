@@ -73,6 +73,7 @@ import com.vdhsn.saff.launcher.actionTitle
 import com.vdhsn.saff.launcher.availableActions
 import com.vdhsn.saff.launcher.columnsOrder
 import com.vdhsn.saff.launcher.search
+import com.vdhsn.saff.launcher.visibleTabs
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -99,7 +100,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
         val inset = if (columns) iconInset(maxWidth, cols) else 24.dp
         Column(Modifier.fillMaxSize().imePadding().alpha(t).padding(top = SEARCH_BAR_HEIGHT + 24.dp)) {
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                SearchTab.entries.forEach { tab ->
+                visibleTabs(state.assistantAvailable).forEach { tab ->
                     val selected = tab == state.searchTab
                     Text(
                         tab.name, fontSize = 14.sp, style = textShadow,
