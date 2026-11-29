@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
                     apps,
                     drawers,
                     clock,
-                    IntentSystemAppsService(applicationContext),
+                    systemApps,
                     PrefsHintService(applicationContext),
                     actions,
                     searchSettings,
