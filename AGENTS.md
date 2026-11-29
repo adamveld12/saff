@@ -28,3 +28,12 @@
 - Icons are hand-drawn vectors named `saffron_ic_*` in `:designsystem`.
 - Check with `mise run check` (builds, lint, Konsist) and `mise run screenshot:verify`. After an intended visual change, run `mise run screenshot:record` and commit the goldens. Browse components in a debug build: Search settings → Developer → Component catalog.
 - Always add the screenshots from verification to the PR for reviewers.
+
+
+## Git & Workflows
+
+- All worktrees must be created in `.worktrees/` and match the branch name
+- Always create worktrees for any editing task unless directed by the user otherwise
+- Eagerly clean up local worktrees when they are merged, or you have finished working with them
+- Push your work up to the remote often.
+- Open PRs in draft first. Move them to ready for review when you are ready for them to be looked at for merge.
