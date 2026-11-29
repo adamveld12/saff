@@ -149,6 +149,7 @@ class LauncherViewModel(
                         send(LauncherEvent.Chat(ChatEvent.Failed(e.message ?: "The assistant failed")))
                     }
                 }
+                is ChatEvent.ModelChecked -> ensureModel(state)
                 ChatEvent.Confirmed -> assistant.answer(true)
                 ChatEvent.Rejected -> assistant.answer(false)
                 else -> Unit
@@ -159,8 +160,7 @@ class LauncherViewModel(
 
     /** While the Assistant tab is open and its model still has to arrive, downloads it and shows the progress in the chat. */
     private fun ensureModel(state: LauncherState) {
-        val waiting = state.chat.model == ModelStatus.Downloadable || state.chat.model == ModelStatus.Downloading
-        if (!waiting || !state.searchOpen || state.searchTab != SearchTab.Assistant || downloadJob?.isActive == true) return
+        if (!shouldDownload(state) || downloadJob?.isActive == true) return
         downloadJob = viewModelScope.launch {
             try {
                 assistant.download().collect { send(LauncherEvent.Chat(ChatEvent.DownloadProgressed(it))) }
@@ -168,7 +168,10 @@ class LauncherViewModel(
                 throw e
             } catch (e: Exception) {
                 send(LauncherEvent.Chat(ChatEvent.Failed(e.message ?: "The model download failed")))
+                // Not a hot loop: the next check retries after a pause.
+                delay(RETRY_MS)
             }
+            downloadJob = null
             send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability())))
         }
     }
@@ -189,3 +192,6 @@ class LauncherViewModel(
 
 /** How long after an ask the Settings page opens. */
 private const val PAGE_DELAY_MS = 300L
+
+/** Pause before a failed model download is tried again. */
+private const val RETRY_MS = 10_000L

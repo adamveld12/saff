@@ -53,6 +53,10 @@ fun modelStatusText(chat: ChatState) = when (chat.model) {
     else -> null
 }
 
+/** The Assistant tab is open and its model still has to arrive. */
+fun shouldDownload(state: LauncherState) =
+    state.searchOpen && state.searchTab == SearchTab.Assistant && (state.chat.model == ModelStatus.Downloadable || state.chat.model == ModelStatus.Downloading)
+
 /** A submitted question started a reply: streaming flipped on. */
 fun accepted(before: ChatState, after: ChatState) = !before.streaming && after.streaming
 
