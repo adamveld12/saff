@@ -127,7 +127,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                         is SearchResult.Action -> Column(
                             Modifier.fillMaxWidth()
                                 .clickable { onEvent(LauncherEvent.ActionClicked(result.action.id)) }
-                                .padding(start = 24.dp + ICON_DP.dp + 16.dp, top = 12.dp, end = 24.dp, bottom = 12.dp),
+                                .padding(horizontal = 24.dp, vertical = 12.dp),
                         ) {
                             Text(actionTitle(result.action, state.device), fontSize = 18.sp, style = textShadow)
                             if (result.action.id == "flashlight" && state.device.torchMax > 1) {
