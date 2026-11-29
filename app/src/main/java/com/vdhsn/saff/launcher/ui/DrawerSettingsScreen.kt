@@ -82,6 +82,10 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
             Text("Pin open", color = Color.White, fontSize = 18.sp, modifier = Modifier.weight(1f))
             Switch(drawer.pinned, { onEvent(LauncherEvent.PinnedChanged(drawer.id, it)) })
         }
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Show app labels", color = Color.White, fontSize = 18.sp, modifier = Modifier.weight(1f))
+            Switch(drawer.showLabels, { onEvent(LauncherEvent.ShowLabelsChanged(drawer.id, it)) })
+        }
         SectionHeader("Apps")
         val installed = installedApps(drawer, state.apps).associateBy { it.id }
         ReorderableGrid(installed.keys.toList(), { _, _ -> }, {}, { onEvent(DrawerAppsEvent.Reorder(drawer.id, it)) }) { id, gestures ->
