@@ -190,6 +190,17 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.list(), availableActions(app.actions.deviceState().first()), app.searchSettings.recents(), app.searchSettings.settings())
 
+    /**
+     * Opens a web search for the query in the browser, using the search engine set in Search settings.
+     *
+     * @param query What to search the web for
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun openWebSearch(query: String): String =
+        webSearchUrl(app.searchSettings.settings(), query)?.let { if (app.systemApps.openUrl(it)) "Opened $it" else "No browser found" }
+            ?: "Web search is off in Search settings"
+
     private companion object {
         val drawerWrites = Mutex()
     }
