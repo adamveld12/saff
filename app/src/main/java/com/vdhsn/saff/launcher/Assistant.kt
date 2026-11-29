@@ -62,8 +62,10 @@ fun drawerNamed(drawers: List<DrawerContent>, label: String) = drawers.find { it
 
 fun appNamed(apps: List<AppEntry>, label: String) = apps.find { fold(it.label) == fold(label.trim()) }
 
+fun pinnedNote(drawer: DrawerContent) = if (drawer.pinned) ", pinned open" else ""
+
 fun describeDrawer(drawer: DrawerContent, apps: List<AppEntry>) =
-    "${drawer.label} (${drawer.layout.name}): ${installedApps(drawer, apps).joinToString { it.label }.ifEmpty { "no apps" }}"
+    "${drawer.label} (${drawer.layout.name}${pinnedNote(drawer)}): ${installedApps(drawer, apps).joinToString { it.label }.ifEmpty { "no apps" }}"
 
 fun describeSettings(settings: SearchSettings) = with(settings) {
     "Web engine: ${engine.label}${if (engine == WebEngine.Custom) " ($customUrl)" else ""}. Show apps: $apps, actions: $actions, web: $web. " +
