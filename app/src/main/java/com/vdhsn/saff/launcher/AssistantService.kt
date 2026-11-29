@@ -86,7 +86,7 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            ModelCheck(ModelStatus.Unavailable, "${e::class.java.name}: ${e.message}").also { Log.w(TAG, it.reason, e) }
+            ModelCheck(ModelStatus.Unavailable, "${e::class.java.name}: ${e.message} at ${e.stackTrace.take(3).joinToString(" < ")}").also { Log.w(TAG, it.reason, e) }
         }
         if (check.status != ModelStatus.Available) Log.w(TAG, "Assistant ${check.status}: ${check.reason}")
         return check
@@ -109,6 +109,7 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
         context,
         Agent.builder().setName("Assistant").setInstructions(INSTRUCTIONS).setMaxTurns(8)
             .addTools(AppFunctionAgentTools.discover(context).map { ConfirmingTool(it, yolo, ::confirm) }).build(),
+        model,
     ).also { runner = it }
 
     override fun ask(text: String) = flow {
