@@ -39,4 +39,10 @@ data class SaffronSizes(
     val icon: Dp = 24.dp,
     val appIcon: Dp = 48.dp,
     val searchBarHeight: Dp = 56.dp,
+    val strokeWidth: Dp = 1.dp,
+    val toggleWidth: Dp = 72.dp,
+    val toggleHeight: Dp = 32.dp,
+    val sliderTrack: Dp = 6.dp,
+    val sliderKnob: Dp = 20.dp,
+    val progressStroke: Dp = 3.dp,
 )
