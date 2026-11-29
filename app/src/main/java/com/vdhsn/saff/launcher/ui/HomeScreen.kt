@@ -1,58 +1,50 @@
 package com.vdhsn.saff.launcher.ui
 
-import com.vdhsn.saff.designsystem.atoms.SText
-import com.vdhsn.saff.designsystem.theme.Saffron
-import com.vdhsn.saff.designsystem.atoms.scrollFade
-import androidx.compose.ui.zIndex
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.unit.IntRect
-import com.vdhsn.saff.launcher.AppId
-import com.vdhsn.saff.launcher.DrawerLayout
-import com.vdhsn.saff.launcher.Dialog
-import com.vdhsn.saff.launcher.DrawerAppsEvent
-import com.vdhsn.saff.launcher.installedApps
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import com.vdhsn.saff.designsystem.R
-import androidx.compose.material3.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.zIndex
+import com.vdhsn.saff.designsystem.atoms.SText
+import com.vdhsn.saff.designsystem.atoms.scrollFade
+import com.vdhsn.saff.designsystem.molecules.SSwipeHint
+import com.vdhsn.saff.designsystem.organisms.SDrawerSection
+import com.vdhsn.saff.designsystem.theme.Saffron
+import com.vdhsn.saff.designsystem.theme.SaffronTheme
+import com.vdhsn.saff.designsystem.tokens.SaffronColors
+import com.vdhsn.saff.launcher.AppId
+import com.vdhsn.saff.launcher.Dialog
+import com.vdhsn.saff.launcher.DrawerAppsEvent
+import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.Swipe
 import com.vdhsn.saff.launcher.classifySwipe
 import java.time.LocalDateTime
+import com.vdhsn.saff.launcher.installedApps
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -63,22 +55,20 @@ private val dateFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 @Composable
 private fun Clock(now: () -> LocalDateTime?, onEvent: (LauncherEvent) -> Unit) {
     now()?.let {
-        Text(it.format(timeFormat), fontSize = 48.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.ClockClicked) })
-        Text(it.format(dateFormat), fontSize = 18.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.DateClicked) })
+        SText(it.format(timeFormat), Modifier.clickable { onEvent(LauncherEvent.ClockClicked) }, style = Saffron.typography.display)
+        SText(it.format(dateFormat), Modifier.clickable { onEvent(LauncherEvent.DateClicked) })
     }
 }
 
-private val LABEL_SIZE = 24.sp
-private val LABEL_LINE = 32.sp
-
+/** Text straight on the wallpaper turns dark when the wallpaper is light. */
 @Composable
-private fun DrawerHeader(label: String, modifier: Modifier) {
-    Text(label, fontSize = LABEL_SIZE, lineHeight = LABEL_LINE, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.fillMaxWidth().padding(vertical = 12.dp))
-}
+private fun OnWallpaper(darkText: Boolean, content: @Composable () -> Unit) =
+    SaffronTheme(colors = SaffronColors().let { if (darkText) it.onLightWallpaper() else it }, content = content)
 
 @Composable
 fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?, now: () -> LocalDateTime? = { state.now }) {
     val scrollState = rememberScrollState()
+    val sizes = Saffron.sizes
     val openOnPull = rememberOverscrollSwipe { if (it == Swipe.Up) onEvent(LauncherEvent.OpenAppsSearch) }
     Box(
         Modifier
@@ -93,7 +83,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 detectDragGestures(
                     onDragStart = { tracker.resetTracking(); dx = 0f; dy = 0f },
                     onDragEnd = {
-                        val swipe = classifySwipe(dx, dy, tracker.calculateVelocity().y, 100.dp.toPx(), 800.dp.toPx())
+                        val swipe = classifySwipe(dx, dy, tracker.calculateVelocity().y, sizes.swipeDistance.toPx(), sizes.swipeSpeed.toPx())
                         if (swipe == Swipe.Up) onEvent(LauncherEvent.OpenAppsSearch)
                     },
                 ) { change, amount ->
@@ -103,17 +93,11 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 }
             }
             .systemBarsPadding()
-            .padding(24.dp),
+            .padding(Saffron.spacing.xl),
     ) {
         // Above the drawers, which scroll underneath it, so the bar always takes its own taps.
         Column(Modifier.align(Alignment.BottomCenter).zIndex(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (!state.allAppsSeen) {
-                Box {
-                    Icon(painterResource(R.drawable.saffron_ic_chevron_up), null, Modifier.offset(y = 1.dp).blur(3.dp), tint = Color.Black.copy(alpha = 0.5f))
-                    Icon(painterResource(R.drawable.saffron_ic_chevron_up), null)
-                }
-                Text("Swipe up for all apps", fontSize = 14.sp, style = textShadow)
-            }
+            if (!state.allAppsSeen) OnWallpaper(state.darkText) { SSwipeHint("Swipe up for all apps") }
             // Swipes on the bar reach the home gesture above; only taps are handled here.
             LauncherSearchBar(
                 { onEvent(LauncherEvent.SearchSettingsRequested) }, { onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, null,
@@ -121,9 +105,10 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             ) { SText("Search", color = Saffron.colors.textTertiary) }
         }
         // Stops above the search bar: drawers scroll up to it and fade out there instead of passing under it.
-        Column(Modifier.padding(bottom = Saffron.sizes.searchBarHeight + 8.dp)) {
+        OnWallpaper(state.darkText) {
+        Column(Modifier.padding(bottom = sizes.searchBarHeight + Saffron.spacing.sm)) {
             Clock(now, onEvent)
-            Spacer(Modifier.height(with(LocalDensity.current) { (LABEL_LINE * 2).toDp() }))
+            Spacer(Modifier.height(with(LocalDensity.current) { (Saffron.typography.title.lineHeight * 2).toDp() }))
             val autoScroll = remember { AutoScroll(scrollState) }
             CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
             Column(Modifier.fillMaxWidth().scrollFade(scrollState).onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState)) {
@@ -136,45 +121,38 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 ) { id, gestures ->
                     val drawer = state.drawers.first { it.id == id }
                     val apps = installedApps(drawer, byId).associateBy { it.id }
+                    val settings = { onEvent(LauncherEvent.OpenSettings(drawer.id)) }
                     // The whole drawer, label and content, reacts to touch; apps inside handle their own presses first.
-                    Column(gestures) {
-                        DrawerHeader(drawer.label, Modifier)
-                        AnimatedVisibility(drawer.pinned || drawer.id == state.expandedDrawer) {
-                            if (apps.isEmpty()) {
-                                val settings = { onEvent(LauncherEvent.OpenSettings(drawer.id)) }
-                                Text(
-                                    "No apps — tap to add", color = LocalContentColor.current.copy(alpha = 0.7f), fontSize = 16.sp, style = textShadow,
-                                    modifier = Modifier.fillMaxWidth()
-                                        .pointerInput(drawer.id) { detectTapGestures(onLongPress = {}, onTap = { settings() }) }
-                                        .pointerInput(drawer.id) { detectDragGesturesAfterLongPress(onDragEnd = { settings() }, onDrag = { _, _ -> }) }
-                                        .padding(start = 16.dp, top = 8.dp, bottom = 16.dp),
-                                )
+                    SDrawerSection(
+                        drawer.label, drawer.pinned || drawer.id == state.expandedDrawer, apps.isEmpty(), gestures,
+                        Modifier
+                            .pointerInput(drawer.id) { detectTapGestures(onLongPress = {}, onTap = { settings() }) }
+                            .pointerInput(drawer.id) { detectDragGesturesAfterLongPress(onDragEnd = { settings() }, onDrag = { _, _ -> }) },
+                    ) {
+                        val tap = { app: AppId, bounds: IntRect? -> onEvent(LauncherEvent.AppClicked(app, bounds)) }
+                        val menu = { app: AppId -> onEvent(LauncherEvent.ShowDialog(Dialog.DrawerAppMenu(drawer.id, app))) }
+                        val reorder = { ids: List<AppId> -> onEvent(DrawerAppsEvent.Reorder(drawer.id, ids)) }
+                        if (drawer.layout == DrawerLayout.ROWS) {
+                            ReorderableColumn(apps.keys.toList(), tap, menu, reorder) { app, appGestures ->
+                                AppRow(apps.getValue(app), loadIcon, appGestures.fillMaxWidth().padding(start = Saffron.spacing.lg, top = Saffron.spacing.sm, bottom = Saffron.spacing.sm), drawer.showLabels)
                             }
-                            val tap = { app: AppId, bounds: IntRect? -> onEvent(LauncherEvent.AppClicked(app, bounds)) }
-                            val menu = { app: AppId -> onEvent(LauncherEvent.ShowDialog(Dialog.DrawerAppMenu(drawer.id, app))) }
-                            val reorder = { ids: List<AppId> -> onEvent(DrawerAppsEvent.Reorder(drawer.id, ids)) }
-                            if (drawer.layout == DrawerLayout.ROWS) {
-                                ReorderableColumn(apps.keys.toList(), tap, menu, reorder) { app, appGestures ->
-                                    AppRow(apps.getValue(app), loadIcon, appGestures.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp), drawer.showLabels)
-                                }
-                            } else {
-                                ReorderableGrid(apps.keys.toList(), tap, menu, reorder, drawer.showLabels) { app, cellGestures ->
-                                    AppCell(apps.getValue(app), loadIcon, cellGestures, drawer.showLabels)
-                                }
+                        } else {
+                            ReorderableGrid(apps.keys.toList(), tap, menu, reorder, drawer.showLabels) { app, cellGestures ->
+                                AppCell(apps.getValue(app), loadIcon, cellGestures, drawer.showLabels)
                             }
                         }
                     }
                 }
-                Text(
-                    "+ New drawer", color = LocalContentColor.current.copy(alpha = 0.7f), fontSize = 16.sp, style = textShadow,
-                    modifier = Modifier
-                        .clickable { onEvent(LauncherEvent.ShowDialog(Dialog.NewDrawer(null))) }
-                        .padding(vertical = 12.dp),
+                SText(
+                    "+ New drawer",
+                    Modifier.clickable { onEvent(LauncherEvent.ShowDialog(Dialog.NewDrawer(null))) }.padding(vertical = Saffron.spacing.md),
+                    style = Saffron.typography.label, color = Saffron.colors.textSecondary,
                 )
                 // Lets the last drawer scroll clear of the fade.
                 Spacer(Modifier.height(Saffron.effects.scrollFade))
             }
             }
+        }
         }
     }
 }

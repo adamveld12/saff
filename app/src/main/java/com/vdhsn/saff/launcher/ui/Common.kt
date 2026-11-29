@@ -17,12 +17,7 @@ import com.vdhsn.saff.launcher.classifySwipe
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.ImageBitmap
 import com.vdhsn.saff.launcher.AppId
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import com.vdhsn.saff.designsystem.tokens.SaffronTypography
-
-/** Soft shadow that keeps text readable over any wallpaper; the same one every design system text style carries. */
-val textShadow = TextStyle(shadow = SaffronTypography().body.shadow)
+import com.vdhsn.saff.designsystem.theme.Saffron
 
 /** Icons already loaded, read synchronously so a cached icon shows in the first frame instead of popping in. */
 val LocalCachedIcon = staticCompositionLocalOf<(AppId) -> ImageBitmap?> { { null } }
@@ -36,6 +31,7 @@ val LocalAutoScroll = compositionLocalOf<AutoScroll?> { null }
 @Composable
 fun rememberOverscrollSwipe(onSwipe: (Swipe) -> Unit): NestedScrollConnection {
     val density = LocalDensity.current
+    val sizes = Saffron.sizes
     val swipe by rememberUpdatedState(onSwipe)
     return remember {
         object : NestedScrollConnection {
@@ -48,7 +44,7 @@ fun rememberOverscrollSwipe(onSwipe: (Swipe) -> Unit): NestedScrollConnection {
                 return Offset.Zero
             }
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                swipe(if (scrolled) Swipe.None else with(density) { classifySwipe(0f, pulled, available.y, 100.dp.toPx(), 800.dp.toPx()) })
+                swipe(if (scrolled) Swipe.None else with(density) { classifySwipe(0f, pulled, available.y, sizes.swipeDistance.toPx(), sizes.swipeSpeed.toPx()) })
                 pulled = 0f
                 scrolled = false
                 return Velocity.Zero

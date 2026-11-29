@@ -108,7 +108,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
     // Only the results make room for the keyboard: the bar's start position, taken from this box, must not move while the keyboard rises.
     val glass = Saffron.colors.surfaceGlassStrong
     BoxWithConstraints(Modifier.fillMaxSize().drawBehind { drawRect(glass.copy(alpha = glass.alpha * t)) }.systemBarsPadding()) {
-        val cols = maxOf(1, (maxWidth / CELL_WIDTH).toInt())
+        val cols = maxOf(1, (maxWidth / Saffron.sizes.gridCellWidth).toInt())
         // Rows without an icon start and end where the app icons do.
         val inset = if (columns) iconInset(maxWidth, cols) else Saffron.spacing.xl
         Column(Modifier.fillMaxSize().imePadding().graphicsLayer { alpha = t; clip = t < 1f }.padding(top = Saffron.sizes.searchBarHeight + Saffron.spacing.xl)) {

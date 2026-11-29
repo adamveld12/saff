@@ -1,7 +1,6 @@
 package com.vdhsn.saff.launcher
 
 import android.content.Intent
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntRect
 import java.text.Normalizer
 import java.time.LocalDateTime
@@ -193,8 +192,6 @@ const val MAX_LABEL = 40
 
 /** All apps and drawer settings cover home, so they keep light content. */
 fun overlayOpen(state: LauncherState) = state.searchOpen || state.searchSettingsOpen || state.settingsDrawer != null
-
-fun homeContentColor(state: LauncherState) = if (state.darkText) Color.Black else Color.White
 
 /** Dark status and navigation bar icons, for dark wallpaper text. */
 fun lightBars(state: LauncherState) = state.darkText && !overlayOpen(state)

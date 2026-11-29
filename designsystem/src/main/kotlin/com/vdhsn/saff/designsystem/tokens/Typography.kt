@@ -1,7 +1,6 @@
 package com.vdhsn.saff.designsystem.tokens
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -9,7 +8,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /** Keeps text readable over any wallpaper. */
-private val textShadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 6f)
+private val textShadow = Shadow(SaffronColors().shadow, Offset(0f, 2f), 6f)
 
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
     TextStyle(fontFamily = FontFamily.Default, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, shadow = textShadow)

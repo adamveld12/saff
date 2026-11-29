@@ -32,18 +32,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.zIndex
+import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.edgeScroll
 import com.vdhsn.saff.launcher.gridDropIndex
 import com.vdhsn.saff.launcher.moved
 import com.vdhsn.saff.launcher.slotAfter
 import kotlin.math.roundToInt
 
-val CELL_WIDTH = 72.dp
-
-/** Grid counterpart of [ReorderableColumn]: adaptive columns of about [CELL_WIDTH] that wrap, same gestures. */
+/** Grid counterpart of [ReorderableColumn]: adaptive columns of about `Saffron.sizes.gridCellWidth` that wrap, same gestures. */
 @Composable
 fun <K : Any> ReorderableGrid(
     keys: List<K>,
@@ -64,10 +62,11 @@ fun <K : Any> ReorderableGrid(
     val haptic = LocalHapticFeedback.current
     val autoScroll = LocalAutoScroll.current
     val density = LocalDensity.current
+    val tokens = Saffron.sizes
     LaunchedEffect(dragged) {
         val key = dragged ?: return@LaunchedEffect
-        val zone = with(density) { 64.dp.toPx() }
-        val maxSpeed = with(density) { 12.dp.toPx() }
+        val zone = with(density) { tokens.dragEdgeZone.toPx() }
+        val maxSpeed = with(density) { tokens.dragEdgeSpeed.toPx() }
         while (true) {
             withFrameNanos { }
             val bounds = coordsByKey[key]?.takeIf { it.isAttached }?.boundsInWindow()
@@ -78,7 +77,7 @@ fun <K : Any> ReorderableGrid(
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val cellHeight = appCellHeight(showLabels)
-        val cols = maxOf(1, (maxWidth / CELL_WIDTH).toInt())
+        val cols = maxOf(1, (maxWidth / tokens.gridCellWidth).toInt())
         val cellW = maxWidth / cols
         val cellWPx = with(density) { cellW.toPx() }
         val cellHPx = with(density) { cellHeight.toPx() }
