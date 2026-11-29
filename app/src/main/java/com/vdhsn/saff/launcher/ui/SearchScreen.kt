@@ -217,7 +217,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
 
 /** A stable, Bundle-safe key per result, so the grid keeps item state and skips unchanged rows as results change. */
 private fun resultKey(result: SearchResult): String = when (result) {
-    is SearchResult.App -> "app:${result.app.id.component.flattenToShortString()}:${result.app.id.userSerial}"
+    is SearchResult.App -> "app:${result.app.id}"
     is SearchResult.Action -> "action:${result.action.id}"
     is SearchResult.Web -> "web"
     is SearchResult.Assistant -> "assistant"

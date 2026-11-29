@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
@@ -52,14 +53,19 @@ import com.vdhsn.saff.launcher.working
 @Composable
 fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: Modifier = Modifier) {
     val list = rememberLazyListState()
-    LaunchedEffect(chat) { chatRows(chat).let { if (it > 0) list.animateScrollToItem(it - 1) } }
+    // A new row animates into view; a reply growing token by token just stays in view, without restarting an animation per token.
+    val rows = chatRows(chat)
+    LaunchedEffect(rows) { if (rows > 0) list.animateScrollToItem(rows - 1) }
+    val replyLength = chat.messages.lastOrNull()?.text?.length ?: 0
+    LaunchedEffect(replyLength) { if (rows > 0 && !list.isScrollInProgress) list.scrollToItem(rows - 1) }
     LazyColumn(modifier.scrollFade(list), list) {
         modelStatusText(chat)?.let { status -> item { Text(status, fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) } }
-        itemsIndexed(visibleItems(chat)) { index, item ->
+        itemsIndexed(visibleItems(chat), contentType = { _, item -> item::class }) { index, item ->
             when (item) {
                 is ChatItem.Tools -> ToolCard(item.name, item.calls, index in chat.expanded) { onEvent(LauncherEvent.Chat(ChatEvent.ToolToggled(index))) }
                 is ChatItem.Message -> Text(
-                    if (item.fromUser) AnnotatedString(item.text) else markdown(item.text), fontSize = 16.sp, style = textShadow,
+                    // Parsed once per text, not again for every message each time a token arrives.
+                    remember(item.text, item.fromUser) { if (item.fromUser) AnnotatedString(item.text) else markdown(item.text) }, fontSize = 16.sp, style = textShadow,
                     color = LocalContentColor.current.copy(alpha = if (item.fromUser) 0.7f else 1f),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                 )

@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,7 +65,7 @@ fun PickerScreen(drawer: DrawerContent, state: LauncherState, onEvent: (Launcher
                 )
             }
         }
-        val matches = filterApps(state.apps, state.input)
+        val matches = remember(state.apps, state.input) { filterApps(state.apps, state.input) }
         if (matches.isEmpty()) Text("No matches", modifier = Modifier.padding(vertical = 12.dp))
         val grid = rememberLazyGridState()
         LazyVerticalGrid(GridCells.Adaptive(72.dp), Modifier.padding(top = 8.dp).scrollFade(grid), grid) {
