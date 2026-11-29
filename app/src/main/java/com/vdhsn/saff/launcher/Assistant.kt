@@ -102,8 +102,11 @@ fun assistantPillLabel(chat: ChatState) =
 fun shouldDownload(state: LauncherState) =
     state.chat.model == ModelStatus.Downloading || (state.searchOpen && state.searchTab == SearchTab.Assistant && state.chat.model == ModelStatus.Downloadable)
 
-/** How many rows the transcript shows: the model status, each message, a pending confirmation and an error. */
-fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error).count { it != null } + chat.messages.size
+/** A reply is coming but no text has arrived yet, or a tool is running. */
+fun working(chat: ChatState) = chat.streaming && chat.messages.lastOrNull().let { it == null || it.fromUser || (it.tool != null && it.tool.result == null) }
+
+/** How many rows the transcript shows: the model status, each message, the spinner, a pending confirmation and an error. */
+fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error).count { it != null } + chat.messages.size + if (working(chat)) 1 else 0
 
 /** The chosen on-device model differs between [before] and [after]. */
 fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelStage != after.modelStage || before.modelSpeed != after.modelSpeed
