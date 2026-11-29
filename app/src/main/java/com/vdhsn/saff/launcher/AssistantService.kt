@@ -48,7 +48,8 @@ private fun featureStatusName(status: Int) = when (status) {
 }
 
 private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to answer and to change drawers (named groups of apps). " +
-    "Refer to drawers and apps by name. Be brief. Never claim a change was made unless the tool said Done."
+    "Refer to drawers and apps by name. Be brief. Never claim a change was made unless the tool said Done. " +
+    "When asked to add apps of a kind (finance, travel, ...), pick the matching installed apps yourself and add them; don't ask the user to choose."
 
 /** Gemini Nano through the ML Kit agent API; its tools are [AssistantTools], run as app functions. */
 class MlKitAgentAssistantService(
