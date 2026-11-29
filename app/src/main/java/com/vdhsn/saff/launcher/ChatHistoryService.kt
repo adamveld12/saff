@@ -45,3 +45,9 @@ fun messagesOf(json: String): List<ChatMessage> = JSONArray(json).let { array ->
         }
     }
 }
+
+private val historyDate = java.time.format.DateTimeFormatter.ofPattern("MMM d, h:mm a")
+
+/** "Nov 29, 2:05 PM · 4 messages" in [zone]. */
+fun historyDetail(chat: ChatSummary, zone: java.time.ZoneId) =
+    "${java.time.Instant.ofEpochMilli(chat.startedAt).atZone(zone).format(historyDate)} \u00b7 ${chat.messageCount} message" + if (chat.messageCount == 1) "" else "s"

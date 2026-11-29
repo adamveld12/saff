@@ -82,6 +82,7 @@ import com.vdhsn.saff.launcher.visibleTabs
 fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
     val results = search(state.query, state.searchTab, state.apps, availableActions(state.device), state.recents, state.settings, state.assistantAvailable)
     val ask = { query: String -> onEvent(LauncherEvent.SearchTabSelected(SearchTab.Assistant)); onEvent(LauncherEvent.Chat(ChatEvent.Submit(query))) }
+    val chatTab = state.searchTab == SearchTab.Assistant || state.searchTab == SearchTab.History
     val focus = remember { FocusRequester() }
     val cells = remember { HashMap<AppId, LayoutCoordinates>() }
     // Null when the row is scrolled out of view.
@@ -115,7 +116,9 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     )
                 }
             }
-            if (state.searchTab == SearchTab.Assistant) AssistantChat(state.chat, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull)) else LazyVerticalGrid(
+            if (state.searchTab == SearchTab.Assistant) AssistantChat(state.chat, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
+            else if (state.searchTab == SearchTab.History) HistoryView(state, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
+            else LazyVerticalGrid(
                 GridCells.Fixed(if (columns) cols else 1), Modifier.fillMaxSize().nestedScroll(closeOnPull),
             ) {
                 items(if (columns) columnsOrder(results, state.searchTab, cols, state.query.isBlank()) else results, span = { GridItemSpan(if (columns && it is SearchResult.App) 1 else maxLineSpan) }) { result ->
@@ -170,8 +173,8 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             }
         }
         SearchPill(Modifier.padding(horizontal = 24.dp).offset(y = lerp(maxHeight - SEARCH_BAR_HEIGHT - 24.dp, 8.dp, t)), { onEvent(LauncherEvent.SearchSettingsRequested) }) {
-            SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, state.voiceLevel.takeIf { state.listening }, state.searchTab == SearchTab.Assistant,
-                { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { state.searchTab == SearchTab.Assistant }) {
+            SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, state.voiceLevel.takeIf { state.listening }, chatTab,
+                { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { chatTab }) {
                 BasicTextField(
                     state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
                     Modifier.fillMaxWidth().focusRequester(focus),
@@ -191,7 +194,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     }),
                     decorationBox = { field ->
                         Box {
-                            if (state.query.isEmpty()) Text(if (state.listening) "Listening…" else if (state.searchTab == SearchTab.Assistant) "Ask the assistant" else "Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
+                            if (state.query.isEmpty()) Text(if (state.listening) "Listening…" else if (chatTab) "Ask the assistant" else "Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
                             field()
                         }
                     },

@@ -44,6 +44,7 @@ class LauncherViewModel(
         }
         viewModelScope.launch { apps.removedPackages().collect { send(LauncherEvent.PackageRemoved(it.packageName, it.userSerial)) } }
         viewModelScope.launch { drawers.drawers().collect { send(LauncherEvent.DrawersLoaded(it)) } }
+        viewModelScope.launch { history.chats().collect { send(LauncherEvent.HistoryLoaded(it)) } }
         viewModelScope.launch { wallpaper.darkText().collect { send(LauncherEvent.WallpaperColorsChanged(it)) } }
         viewModelScope.launch { blur.available().collect { send(LauncherEvent.BlurAvailabilityChanged(it)) } }
         // Restarting on each resume re-reads permissions the user changed in Settings.
@@ -141,6 +142,8 @@ class LauncherViewModel(
             }
             is LauncherEvent.AppInfoRequested -> apps.openAppInfo(event.id)
             is LauncherEvent.SearchTabSelected -> ensureModel(state)
+            is LauncherEvent.ChatOpened -> launchIo { history.load(event.id)?.let { send(LauncherEvent.ChatLoaded(it)) } }
+            is LauncherEvent.ChatDeleted -> launchSave { history.delete(event.id) }
             LauncherEvent.OpenSearch -> {
                 if (state.chat.model == ModelStatus.Unavailable) checkModel()
                 ensureModel(state)
