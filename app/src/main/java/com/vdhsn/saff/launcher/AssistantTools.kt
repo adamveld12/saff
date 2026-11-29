@@ -23,7 +23,7 @@ abstract class AssistantTools : AppFunctionService() {
     /** Lists every drawer with how many apps it holds. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun listDrawers(): String = app.drawers.current().orEmpty().joinToString("\n") { "${it.label}: ${it.apps.size} apps" }.ifEmpty { "No drawers" }
+    suspend fun listDrawers(): String = app.drawers.current().orEmpty().joinToString("\n") { "${it.label}: ${it.apps.size} apps${pinnedNote(it)}" }.ifEmpty { "No drawers" }
 
     /**
      * Shows one drawer: its layout and its apps in order.
@@ -64,6 +64,16 @@ abstract class AssistantTools : AppFunctionService() {
     suspend fun setDrawerLayout(drawer: String, layout: String): String = drawer(drawer) { d ->
         DrawerLayout.entries.find { it.name.equals(layout.trim(), ignoreCase = true) }?.let { describeWrite(app.drawers.setLayout(d.id, it)) } ?: "Layout must be ROWS or COLUMNS"
     }
+
+    /**
+     * Pins a drawer open on the home screen, or unpins it.
+     *
+     * @param drawer The drawer's name
+     * @param pinned True to pin it open, false to unpin it
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun setDrawerPinned(drawer: String, pinned: Boolean): String = drawer(drawer) { describeWrite(app.drawers.setPinned(it.id, pinned)) }
 
     /**
      * Deletes a drawer; the apps stay installed.
