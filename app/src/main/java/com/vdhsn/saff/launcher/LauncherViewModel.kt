@@ -75,8 +75,9 @@ class LauncherViewModel(
     override fun onCleared() = assistant.close()
 
     fun send(event: LauncherEvent) {
-        val state = _state.updateAndGet { reduce(it, event) }
-        persist(event, state)
+        var before = _state.value
+        val state = _state.updateAndGet { before = it; reduce(it, event) }
+        persist(event, before, state)
         if (event is LauncherEvent.AppClicked) {
             if (apps.launch(event.id, event.bounds)) {
                 send(LauncherEvent.LaunchSucceeded)
@@ -87,8 +88,8 @@ class LauncherViewModel(
         }
     }
 
-    /** Stores the effect of [event]; [state] is the state after reducing it. */
-    private fun persist(event: LauncherEvent, state: LauncherState) {
+    /** Stores the effect of [event]; [before] and [state] are the states around reducing it. */
+    private fun persist(event: LauncherEvent, before: LauncherState, state: LauncherState) {
         when (event) {
             is LauncherEvent.NewDrawerConfirmed -> launchIo {
                 reportLabel(drawers.create(event.label, listOfNotNull(event.app)), Dialog.NewDrawer(event.app), event.label)
@@ -136,7 +137,7 @@ class LauncherViewModel(
             is LauncherEvent.AppInfoRequested -> apps.openAppInfo(event.id)
             is LauncherEvent.SearchTabSelected, LauncherEvent.OpenSearch -> ensureModel(state)
             is LauncherEvent.Chat -> when (val chat = event.event) {
-                is ChatEvent.Submit -> if (chat.text.isNotBlank() && chatJob?.isActive != true) chatJob = viewModelScope.launch {
+                is ChatEvent.Submit -> if (accepted(before.chat, state.chat)) chatJob = viewModelScope.launch {
                     try {
                         assistant.ask(chat.text.trim()).collect { send(LauncherEvent.Chat(ChatEvent.Token(it))) }
                         send(LauncherEvent.Chat(ChatEvent.Done))
