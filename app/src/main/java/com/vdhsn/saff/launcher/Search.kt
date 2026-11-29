@@ -46,6 +46,8 @@ data class SearchSettings(
     val appLayout: DrawerLayout = DrawerLayout.COLUMNS,
     /** The assistant runs destructive tools without asking first. */
     val assistantYolo: Boolean = false,
+    /** Shows diagnostics, such as why the assistant is unavailable. */
+    val devMode: Boolean = false,
 )
 
 /** The engine's URL with %s for the query; null when web results are off or a custom URL lacks %s. */
