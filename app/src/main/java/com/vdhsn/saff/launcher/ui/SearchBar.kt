@@ -50,10 +50,10 @@ fun SearchPill(modifier: Modifier, onLongPress: () -> Unit, content: @Composable
         content = content,
     )
 
-/** Search icon, then [middle] filling the width, then the mic button, left out without its callback. [level] is the loudness while listening, else null. */
+/** Search icon (a brain when [assistant]), then [middle] filling the width, then the mic button, left out without its callback. [level] is the loudness while listening, else null. */
 @Composable
-fun RowScope.SearchBarContents(onMic: (() -> Unit)?, level: Float?, middle: @Composable () -> Unit) {
-    Text("⌕", fontSize = 24.sp, style = textShadow)
+fun RowScope.SearchBarContents(onMic: (() -> Unit)?, level: Float?, assistant: Boolean = false, middle: @Composable () -> Unit) {
+    if (assistant) Icon(painterResource(R.drawable.ic_brain), "Assistant", Modifier.size(24.dp)) else Text("⌕", fontSize = 24.sp, style = textShadow)
     Box(Modifier.weight(1f).padding(start = 12.dp)) { middle() }
     if (onMic != null) {
         val pulse by animateFloatAsState(level ?: 0f, tween(120))
