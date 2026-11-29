@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import com.vdhsn.saff.designsystem.R
 import com.vdhsn.saff.designsystem.atoms.SButton
 import com.vdhsn.saff.designsystem.atoms.SButtonVariant
+import com.vdhsn.saff.designsystem.atoms.SIcon
 import com.vdhsn.saff.designsystem.atoms.SIconButton
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.STextField
@@ -93,7 +94,11 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
                     ReorderableGrid(installed.keys.toList(), { _, _ -> }, {}, { onEvent(DrawerAppsEvent.Reorder(drawer.id, it)) }) { id, gestures ->
                         Box {
                             DrawerAppCell(installed.getValue(id), loadIcon, gestures)
-                            SText("×", Modifier.align(Alignment.TopEnd).clickable { onEvent(DrawerAppsEvent.Remove(drawer.id, id)) }.padding(horizontal = Saffron.spacing.sm), style = Saffron.typography.title)
+                            SIcon(
+                                painterResource(R.drawable.saffron_ic_close), "Remove from drawer",
+                                Modifier.align(Alignment.TopEnd).clickable { onEvent(DrawerAppsEvent.Remove(drawer.id, id)) }.padding(Saffron.spacing.xs),
+                                size = Saffron.sizes.iconSm,
+                            )
                         }
                     }
                     SButton("Add apps", { onEvent(LauncherEvent.ShowDialog(Dialog.Picker(drawer.id))) }, variant = SButtonVariant.Ghost)
