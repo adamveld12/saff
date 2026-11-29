@@ -17,7 +17,7 @@ class ArchitectureTest {
         designsystem.functions()
             .filter { it.hasPublicOrDefaultModifier && it.hasAnnotationWithName("Composable") && !it.hasAnnotationWithName("Preview") }
             .filter { f -> listOf("atoms", "molecules", "organisms").any { f.packagee?.name?.startsWith("$DS.$it") == true } }
-            .assertTrue { f -> previews.any { it.text.contains("${f.name}(") } }
+            .assertTrue { f -> f.hasAnnotationWithName("PreviewedBy") || previews.any { it.text.contains("${f.name}(") } }
     }
 
     @Test

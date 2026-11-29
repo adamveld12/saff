@@ -17,6 +17,7 @@ import com.vdhsn.saff.designsystem.atoms.SButtonVariant
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.glass
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
+import com.vdhsn.saff.designsystem.preview.PreviewedBy
 import com.vdhsn.saff.designsystem.theme.Saffron
 
 @Composable
@@ -36,6 +37,7 @@ private fun SDialogPanel(title: String, confirmText: String, onConfirm: () -> Un
 }
 
 /** A modal glass panel with a [title], [content] and confirm (and optional dismiss) buttons. */
+@PreviewedBy("SDialogStates")
 @Composable
 fun SDialog(
     title: String,
@@ -46,7 +48,7 @@ fun SDialog(
     content: @Composable () -> Unit,
 ) = Dialog(onDismiss) { SDialogPanel(title, confirmText, onConfirm, dismissText, onDismiss, content) }
 
-/** Renders the panel that SDialog() shows: a Dialog window does not render in screenshot tests. */
+/** Renders the panel that SDialog shows: a Dialog window does not render in screenshot tests. */
 @ShowkaseComposable(name = "SDialog", group = "Molecules")
 @Preview(widthDp = 360)
 @Composable
