@@ -84,4 +84,9 @@ class ScreenshotTest {
     @Test fun searchSettings() = capture("search-settings") {
         SaffronTheme { SearchSettingsScreen(state(emptyList()).copy(chat = ChatState(model = ModelStatus.Available)), {}) }
     }
+
+    @Test fun drawerSettings() = capture("drawer-settings") {
+        val drawer = drawer(1, DrawerLayout.COLUMNS)
+        SaffronTheme { DrawerSettingsScreen(drawer, state(listOf(drawer)).copy(settingsDrawer = drawer.id, settingsLabel = drawer.label), {}, { icon }) }
+    }
 }
