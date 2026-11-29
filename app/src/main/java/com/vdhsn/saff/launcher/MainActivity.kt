@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vdhsn.saff.launcher.ui.DrawerSettingsScreen
 import com.vdhsn.saff.launcher.ui.Dialogs
 import com.vdhsn.saff.launcher.ui.HomeScreen
+import com.vdhsn.saff.launcher.ui.LocalCachedIcon
 import com.vdhsn.saff.launcher.ui.SearchScreen
 import com.vdhsn.saff.launcher.ui.SearchSettingsScreen
 import java.text.Collator
@@ -87,6 +88,7 @@ class MainActivity : ComponentActivity() {
             val now = viewModel.now.collectAsStateWithLifecycle()
             val voiceLevel = viewModel.voiceLevel.collectAsStateWithLifecycle()
             val view = LocalView.current
+            val cachedIcon = remember { viewModel::cachedIcon }
             // Window calls are binder IPC; make them only when the value changes, not on every recomposition.
             val light = lightBars(state)
             LaunchedEffect(light) {
@@ -103,7 +105,7 @@ class MainActivity : ComponentActivity() {
             val dimShown by remember { derivedStateOf { dim.value > 0f } }
             LaunchedEffect(blurred) { setWindowBlur(blurred) }
             MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
-                CompositionLocalProvider(LocalContentColor provides Color.White) {
+                CompositionLocalProvider(LocalContentColor provides Color.White, LocalCachedIcon provides cachedIcon) {
                     Box(Modifier.fillMaxSize()) {
                         CompositionLocalProvider(LocalContentColor provides homeContentColor(state)) {
                             Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) { now.value } }
