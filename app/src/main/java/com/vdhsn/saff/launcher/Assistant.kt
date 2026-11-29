@@ -1,6 +1,31 @@
 package com.vdhsn.saff.launcher
 
-data class ChatMessage(val fromUser: Boolean, val text: String)
+/** A tool the assistant called; [result] is null while it runs. */
+data class ToolCall(val name: String, val args: Map<String, String>, val result: String? = null)
+
+/** A question, a reply, or (when [tool] is set) a tool call card. */
+data class ChatMessage(val fromUser: Boolean, val text: String, val tool: ToolCall? = null)
+
+/** What the assistant does while answering. */
+sealed interface AssistantEvent {
+    data class Text(val token: String) : AssistantEvent
+    data class ToolCalled(val name: String, val args: Map<String, String>) : AssistantEvent
+    data class ToolReturned(val name: String, val result: String) : AssistantEvent
+}
+
+fun chatEventOf(event: AssistantEvent) = when (event) {
+    is AssistantEvent.Text -> ChatEvent.Token(event.token)
+    is AssistantEvent.ToolCalled -> ChatEvent.ToolCalled(event.name, event.args)
+    is AssistantEvent.ToolReturned -> ChatEvent.ToolReturned(event.name, event.result)
+}
+
+/** "createDrawer" or "tool_launcher:create_drawer" become "Create drawer". */
+fun humanTool(name: String) =
+    name.substringAfterLast(':').replace(Regex("([a-z])([A-Z])"), "$1 $2").replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
+
+/** A tool's response as one short line: its result or message, else whatever it holds. */
+fun toolResultText(response: Map<String, Any?>) =
+    listOf("result", "message", "error", "status").firstNotNullOfOrNull { response[it] }?.toString() ?: response.entries.joinToString { "${it.key}: ${it.value}" }
 
 /** A tool call waiting for the user's answer; [args] is readable text. */
 data class Confirmation(val tool: String, val args: String)
@@ -13,7 +38,7 @@ data class ModelCheck(val status: ModelStatus, val reason: String)
 
 data class DownloadProgress(val done: Long, val total: Long)
 
-/** The assistant chat; kept in memory only. The last message is the assistant's reply while [streaming]. */
+/** The assistant chat; kept in memory only. */
 data class ChatState(
     val messages: List<ChatMessage> = emptyList(),
     val streaming: Boolean = false,
@@ -27,6 +52,8 @@ data class ChatState(
 sealed interface ChatEvent {
     data class Submit(val text: String) : ChatEvent
     data class Token(val text: String) : ChatEvent
+    data class ToolCalled(val name: String, val args: Map<String, String>) : ChatEvent
+    data class ToolReturned(val name: String, val result: String) : ChatEvent
     data object Done : ChatEvent
     data class ModelChecked(val check: ModelCheck) : ChatEvent
     data class DownloadProgressed(val progress: DownloadProgress) : ChatEvent
@@ -40,12 +67,19 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     // One question at a time.
     is ChatEvent.Submit ->
         if (event.text.isBlank() || state.streaming || state.model != ModelStatus.Available) state
-        else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()) + ChatMessage(false, ""), streaming = true, error = null)
-    is ChatEvent.Token -> state.copy(messages = state.messages.dropLast(1) + (state.messages.lastOrNull()?.let { it.copy(text = it.text + event.text) } ?: ChatMessage(false, event.text)))
+        else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()), streaming = true, error = null)
+    // Streamed text is deltas; it continues the last reply, or starts a new one after a question or a tool card.
+    is ChatEvent.Token -> state.copy(messages = state.messages.lastOrNull()?.takeIf { !it.fromUser && it.tool == null }
+        ?.let { state.messages.dropLast(1) + it.copy(text = it.text + event.text) } ?: (state.messages + ChatMessage(false, event.text)))
+    is ChatEvent.ToolCalled -> state.copy(messages = state.messages + ChatMessage(false, "", ToolCall(event.name, event.args)))
+    // The oldest call of this name still running gets the result.
+    is ChatEvent.ToolReturned -> state.copy(messages = state.messages.indexOfFirst { it.tool?.name == event.name && it.tool.result == null }.let { i ->
+        state.messages.mapIndexed { n, m -> if (n == i) m.copy(tool = m.tool?.copy(result = event.result)) else m }
+    })
     is ChatEvent.ModelChecked -> state.copy(model = event.check.status, modelReason = event.check.reason, progress = state.progress.takeIf { event.check.status == ModelStatus.Downloading })
     is ChatEvent.DownloadProgressed -> state.copy(model = ModelStatus.Downloading, progress = event.progress)
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
-    is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message, messages = state.messages.filterNot { !it.fromUser && it.text.isEmpty() })
+    is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message)
     is ChatEvent.ConfirmRequested -> state.copy(pendingConfirmation = event.confirmation)
     ChatEvent.Confirmed, ChatEvent.Rejected -> state.copy(pendingConfirmation = null)
 }

@@ -150,7 +150,7 @@ class LauncherViewModel(
             is LauncherEvent.Chat -> when (val chat = event.event) {
                 is ChatEvent.Submit -> if (accepted(before.chat, state.chat)) chatJob = viewModelScope.launch {
                     try {
-                        assistant.ask(chat.text.trim()).collect { send(LauncherEvent.Chat(ChatEvent.Token(it))) }
+                        assistant.ask(chat.text.trim()).collect { send(LauncherEvent.Chat(chatEventOf(it))) }
                         send(LauncherEvent.Chat(ChatEvent.Done))
                     } catch (e: CancellationException) {
                         // A tool may be waiting for the user.
