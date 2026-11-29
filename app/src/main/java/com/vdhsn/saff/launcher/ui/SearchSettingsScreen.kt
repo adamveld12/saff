@@ -29,7 +29,6 @@ import com.vdhsn.saff.launcher.SearchSettings
 import com.vdhsn.saff.launcher.SearchTab
 import com.vdhsn.saff.launcher.WebEngine
 import com.vdhsn.saff.launcher.granted
-import com.vdhsn.saff.launcher.homeContentColor
 import com.vdhsn.saff.launcher.nextPermission
 import com.vdhsn.saff.launcher.permissionLabel
 
@@ -39,7 +38,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
     val s = state.settings
     val change = { new: SearchSettings -> onEvent(LauncherEvent.SearchSettingsChanged(new)) }
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
-    BackButton(homeContentColor(state)) { onEvent(LauncherEvent.BackPressed) }
+    BackButton(Color.White) { onEvent(LauncherEvent.BackPressed) }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
         Heading("Web search engine")
         WebEngine.entries.forEach { OptionRow(it.label, s.engine == it) { change(s.copy(engine = it)) } }
