@@ -126,8 +126,40 @@ fun shouldDownload(state: LauncherState) =
 /** A reply is coming but no text has arrived yet, or a tool is running. */
 fun working(chat: ChatState) = chat.streaming && chat.messages.lastOrNull().let { it == null || it.fromUser || (it.tool != null && it.tool.result == null) }
 
-/** How many rows the transcript shows: the model status, each message, the spinner, a pending confirmation and an error. */
-fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error).count { it != null } + chat.messages.size + if (working(chat)) 1 else 0
+/** A transcript row: a question or reply, or one card for a run of calls to the same tool. */
+sealed interface ChatItem {
+    data class Message(val fromUser: Boolean, val text: String) : ChatItem
+    data class Tools(val name: String, val calls: List<ToolCall>) : ChatItem
+}
+
+/** [messages] as rows: calls to the same tool in a row share one card, and text left empty once raw call text is stripped is dropped. */
+fun chatItems(messages: List<ChatMessage>): List<ChatItem> = messages.fold(emptyList()) { items, message ->
+    val last = items.lastOrNull()
+    when {
+        message.tool != null && last is ChatItem.Tools && last.name == message.tool.name -> items.dropLast(1) + last.copy(calls = last.calls + message.tool)
+        message.tool != null -> items + ChatItem.Tools(message.tool.name, listOf(message.tool))
+        else -> stripToolCall(message.text).takeIf { it.isNotEmpty() }?.let { items + ChatItem.Message(message.fromUser, it) } ?: items
+    }
+}
+
+/** The args every call shares, then each varying arg with its values in order. */
+fun groupedArgs(calls: List<ToolCall>): List<Pair<String, String>> = calls.flatMap { it.args.keys }.distinct().map { key ->
+    val values = calls.mapNotNull { it.args[key] }.distinct()
+    key to values.joinToString()
+}
+
+/** "Done" when one call finished; for a group, how many are done, or the shared result once all are. */
+fun groupedResult(calls: List<ToolCall>): String {
+    val done = calls.mapNotNull { it.result }
+    return when {
+        done.size < calls.size -> if (calls.size == 1) "Running…" else "${done.size} of ${calls.size} done"
+        done.distinct().size == 1 -> done.first()
+        else -> done.groupingBy { it }.eachCount().entries.joinToString { (result, n) -> if (n == 1) result else "$result ×$n" }
+    }
+}
+
+/** How many rows the transcript shows: the model status, each item, the spinner, a pending confirmation and an error. */
+fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error).count { it != null } + chatItems(chat.messages).size + if (working(chat)) 1 else 0
 
 /** The chosen on-device model differs between [before] and [after]. */
 fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelStage != after.modelStage || before.modelSpeed != after.modelSpeed
