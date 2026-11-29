@@ -7,3 +7,11 @@
     public <init>();
     public java.util.List getComponents();
 }
+
+# R8 strips reflection-only code across the on-device AI stack; keep it whole rather than chase it class by class.
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_genai_** { *; }
+-keep class androidx.appfunctions.** { *; }
+-keep class com.vdhsn.saff.launcher.*AppFunctionInventory* { *; }
+-keep class com.vdhsn.saff.launcher.SaffAppFunctionService { *; }
+-keep class com.vdhsn.saff.launcher.AssistantTools { *; }
