@@ -156,8 +156,10 @@ class LauncherViewModel(
                         // A tool may be waiting for the user.
                         assistant.answer(false)
                         throw e
-                    } catch (e: Exception) {
-                        send(LauncherEvent.Chat(ChatEvent.Failed(e.message ?: "The assistant failed")))
+                    } catch (e: Throwable) {
+                        // Throwable, not Exception: a preview SDK can throw Errors (e.g. NoSuchMethodError) that would crash the launcher.
+                        android.util.Log.e("SaffAssistant", "Assistant reply failed", e)
+                        send(LauncherEvent.Chat(ChatEvent.Failed("${e::class.java.simpleName}: ${e.message}")))
                     }
                 }
                 is ChatEvent.ModelChecked -> ensureModel(state)
