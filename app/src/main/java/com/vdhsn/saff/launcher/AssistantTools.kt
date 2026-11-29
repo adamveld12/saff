@@ -64,7 +64,9 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun renameDrawer(drawer: String, name: String): String = drawer(drawer) { d -> named(name) { describeSave(app.drawers.rename(d.id, it)) } }
+    suspend fun renameDrawer(drawer: String, name: String): String = confirmed("renameDrawer", mapOf("drawer" to drawer, "name" to name)) {
+        drawer(drawer) { d -> named(name) { describeSave(app.drawers.rename(d.id, it)) } }
+    }
 
     /**
      * Sets how a drawer shows its apps.
