@@ -63,13 +63,14 @@ class LauncherViewModel(
                 if (!pages.isNullOrEmpty() && !actions.open(pages)) send(LauncherEvent.ActionFailed("Couldn't open settings"))
             }
         }
-        viewModelScope.launch { send(LauncherEvent.AssistantAvailabilityLoaded(assistant.availability())) }
+        viewModelScope.launch { send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability()))) }
         viewModelScope.launch { assistant.confirmations().collect { send(LauncherEvent.Chat(ChatEvent.ConfirmRequested(it))) } }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
         viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }
     }
 
     private var chatJob: Job? = null
+    private var downloadJob: Job? = null
 
     override fun onCleared() = assistant.close()
 
@@ -133,6 +134,7 @@ class LauncherViewModel(
                 viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             }
             is LauncherEvent.AppInfoRequested -> apps.openAppInfo(event.id)
+            is LauncherEvent.SearchTabSelected, LauncherEvent.OpenSearch -> ensureModel(state)
             is LauncherEvent.Chat -> when (val chat = event.event) {
                 is ChatEvent.Submit -> if (chat.text.isNotBlank() && chatJob?.isActive != true) chatJob = viewModelScope.launch {
                     try {
@@ -149,6 +151,22 @@ class LauncherViewModel(
                 else -> Unit
             }
             else -> Unit
+        }
+    }
+
+    /** While the Assistant tab is open and its model still has to arrive, downloads it and shows the progress in the chat. */
+    private fun ensureModel(state: LauncherState) {
+        val waiting = state.chat.model == ModelStatus.Downloadable || state.chat.model == ModelStatus.Downloading
+        if (!waiting || !state.searchOpen || state.searchTab != SearchTab.Assistant || downloadJob?.isActive == true) return
+        downloadJob = viewModelScope.launch {
+            try {
+                assistant.download().collect { send(LauncherEvent.Chat(ChatEvent.DownloadProgressed(it))) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                send(LauncherEvent.Chat(ChatEvent.Failed(e.message ?: "The model download failed")))
+            }
+            send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability())))
         }
     }
 

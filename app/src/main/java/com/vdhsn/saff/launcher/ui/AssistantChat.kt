@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.vdhsn.saff.launcher.ChatEvent
 import com.vdhsn.saff.launcher.ChatState
 import com.vdhsn.saff.launcher.LauncherEvent
+import com.vdhsn.saff.launcher.modelStatusText
 
 /** The assistant transcript: the question and reply texts, then a confirm or cancel chip while a tool waits, then any error. */
 @Composable
@@ -28,6 +29,7 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
     val list = rememberLazyListState()
     LaunchedEffect(chat) { if (list.layoutInfo.totalItemsCount > 0) list.animateScrollToItem(list.layoutInfo.totalItemsCount - 1) }
     LazyColumn(modifier, list) {
+        modelStatusText(chat)?.let { status -> item { Text(status, fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) } }
         items(chat.messages) { message ->
             Text(
                 message.text.ifEmpty { "…" }, fontSize = 16.sp, style = textShadow,
