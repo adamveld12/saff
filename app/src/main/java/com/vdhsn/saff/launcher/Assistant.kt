@@ -57,6 +57,9 @@ fun modelStatusText(chat: ChatState) = when (chat.model) {
 fun shouldDownload(state: LauncherState) =
     state.searchOpen && state.searchTab == SearchTab.Assistant && (state.chat.model == ModelStatus.Downloadable || state.chat.model == ModelStatus.Downloading)
 
+/** How many rows the transcript shows: the model status, each message, a pending confirmation and an error. */
+fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error).count { it != null } + chat.messages.size
+
 /** A submitted question started a reply: streaming flipped on. */
 fun accepted(before: ChatState, after: ChatState) = !before.streaming && after.streaming
 
