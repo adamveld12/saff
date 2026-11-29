@@ -9,6 +9,12 @@ Saffron Launcher replaces your Android home screen with a short list of named dr
 - Keep your wallpaper and let text colors adapt for readability.
 - Reach quick device actions such as brightness and Do Not Disturb.
 
+## An assistant on your device
+
+Chat with Gemini Nano through [Google's ML Kit agent API](https://developers.google.com/ml-kit/genai/agent/android). Ask the assistant to find or open apps, search the launcher or web, organize apps into drawers, adjust drawer layouts, or change search settings. Web searches open in your browser.
+
+Choose whether to approve every change, only deletions and renames, or none. The assistant can make mistakes, so review its proposed changes. It requires Android 16 or later and a supported Gemini Nano model, which may need to download. The API is in preview; Google requires the device's account to join the [AICore Developer Preview](https://developers.google.com/ml-kit/genai/aicore-dev-preview).
+
 ## Private by design
 
 Saffron has no internet permission, analytics, ads or tracking. Settings stay on your device and are deleted when you uninstall. Web searches open in your browser.
