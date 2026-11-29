@@ -109,3 +109,13 @@ fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<Se
     val ranked = if (settings.grouped) appHits.sortedWith(byRelevance) + actionHits.sortedWith(byRelevance) else (appHits + actionHits).sortedWith(byRelevance)
     return ranked.map { it.result } + web
 }
+
+/**
+ * Column layout order for [results]: a first row of at most [cols] apps (on All only; with a blank query just the leading recent apps), then the actions, the other apps, and the web row.
+ * Apps and Actions tabs keep their order, so apps there all fall in the grid below.
+ */
+fun columnsOrder(results: List<SearchResult>, tab: SearchTab, cols: Int, blank: Boolean): List<SearchResult> {
+    val apps = results.filterIsInstance<SearchResult.App>()
+    val head = if (tab != SearchTab.All) 0 else if (blank) results.takeWhile { it is SearchResult.App }.size.coerceAtMost(cols) else cols
+    return apps.take(head) + results.filterIsInstance<SearchResult.Action>() + apps.drop(head) + results.filterIsInstance<SearchResult.Web>()
+}

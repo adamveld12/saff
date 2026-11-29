@@ -12,13 +12,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -67,6 +70,7 @@ import com.vdhsn.saff.launcher.Swipe
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.vdhsn.saff.launcher.actionTitle
 import com.vdhsn.saff.launcher.availableActions
+import com.vdhsn.saff.launcher.columnsOrder
 import com.vdhsn.saff.launcher.search
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -77,6 +81,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
     val cells = remember { HashMap<AppId, LayoutCoordinates>() }
     // Null when the row is scrolled out of view.
     val boundsOf = { id: AppId -> cells[id]?.takeIf { it.isAttached }?.boundsInWindow()?.roundToIntRect() }
+    val cellHeight = appCellHeight()
     val keyboard = LocalSoftwareKeyboardController.current
     var shown by remember { mutableStateOf(false) }
     // 0 is the bar at the bottom of home, 1 is the bar at the top with results below.
@@ -87,6 +92,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
     DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
     // Only the results make room for the keyboard: the bar's start position, taken from this box, must not move while the keyboard rises.
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+        val cols = maxOf(1, (maxWidth / CELL_WIDTH).toInt())
         Column(Modifier.fillMaxSize().imePadding().alpha(t).padding(top = SEARCH_BAR_HEIGHT + 24.dp)) {
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 SearchTab.entries.forEach { tab ->
@@ -101,18 +107,19 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     )
                 }
             }
-            LazyColumn(Modifier.fillMaxSize().nestedScroll(closeOnPull)) {
-                items(results) { result ->
+            LazyVerticalGrid(
+                GridCells.Fixed(cols), Modifier.fillMaxSize().nestedScroll(closeOnPull),
+            ) {
+                items(columnsOrder(results, state.searchTab, cols, state.query.isBlank()), span = { GridItemSpan(if (it is SearchResult.App) 1 else maxLineSpan) }) { result ->
                     when (result) {
-                        is SearchResult.App -> AppRow(
+                        is SearchResult.App -> AppCell(
                             result.app, loadIcon,
-                            Modifier.fillMaxWidth()
+                            Modifier.height(cellHeight)
                                 .onGloballyPositioned { cells[result.app.id] = it }
                                 .combinedClickable(
                                     onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.AppMenu(result.app.id))) },
                                     onClick = { onEvent(LauncherEvent.AppClicked(result.app.id, boundsOf(result.app.id))) },
-                                )
-                                .padding(horizontal = 24.dp, vertical = 8.dp),
+                                ),
                         )
                         is SearchResult.Action -> Column(
                             Modifier.fillMaxWidth()

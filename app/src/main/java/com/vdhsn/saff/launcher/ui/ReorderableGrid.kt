@@ -40,7 +40,7 @@ import com.vdhsn.saff.launcher.moved
 import com.vdhsn.saff.launcher.slotAfter
 import kotlin.math.roundToInt
 
-private val CELL_WIDTH = 72.dp
+val CELL_WIDTH = 72.dp
 
 /** Grid counterpart of [ReorderableColumn]: adaptive columns of about [CELL_WIDTH] that wrap, same gestures. */
 @Composable
