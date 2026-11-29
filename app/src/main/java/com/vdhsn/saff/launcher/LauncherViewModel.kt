@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -50,7 +52,8 @@ class LauncherViewModel(
     init {
         viewModelScope.launch {
             // While hidden, package changes are not followed; coming back to the front reloads once.
-            whileVisible { merge(apps.changes(), _state.map { it.reloadRequests }.distinctUntilChanged()) }.collectLatest {
+            // An install or update sends a burst of callbacks; one rescan after the burst covers them all.
+            whileVisible { merge(packageChanges(), _state.map { it.reloadRequests }.distinctUntilChanged()) }.collectLatest {
                 send(LauncherEvent.AppsLoaded(apps.list()))
             }
         }
@@ -88,6 +91,9 @@ class LauncherViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun <T> whileVisible(flow: () -> Flow<T>): Flow<T> =
         _state.map { it.visible to it.resumes }.distinctUntilChanged().flatMapLatest { (visible, _) -> if (visible) flow() else emptyFlow() }
+
+    @OptIn(FlowPreview::class)
+    private fun packageChanges() = apps.changes().debounce(PACKAGE_DEBOUNCE_MS)
 
     override fun onCleared() = assistant.close()
 
@@ -249,6 +255,9 @@ class LauncherViewModel(
 
     suspend fun icon(id: AppId): ImageBitmap? = apps.icon(id)
 }
+
+/** Quiet time after the last package change before the apps are rescanned. */
+private const val PACKAGE_DEBOUNCE_MS = 500L
 
 /** How long after an ask the Settings page opens. */
 private const val PAGE_DELAY_MS = 300L

@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.withContext
@@ -29,10 +30,12 @@ class LauncherAppsService(private val context: Context) : AppsService {
     private val infos = ConcurrentHashMap<AppId, LauncherActivityInfo>()
     private val icons = ConcurrentHashMap<AppId, ImageBitmap>()
     private val iconPx = (ICON_DP * context.resources.displayMetrics.density).roundToInt()
+    @Volatile private var last: List<AppEntry>? = null
 
     override suspend fun list(): List<AppEntry> = withContext(Dispatchers.IO) {
         val fresh = HashMap<AppId, LauncherActivityInfo>()
         for (user in users.userProfiles) {
+            ensureActive()
             try {
                 if (users.isQuietModeEnabled(user)) continue
                 val serial = users.getSerialNumberForUser(user)
@@ -43,8 +46,11 @@ class LauncherAppsService(private val context: Context) : AppsService {
         }
         infos.keys.retainAll(fresh.keys)
         infos.putAll(fresh)
-        fresh.map { (id, info) -> AppEntry(id, info.label.toString()) }
+        // Loading labels is the slow part; a newer change cancels the scan between apps rather than after all of them.
+        fresh.map { (id, info) -> ensureActive(); AppEntry(id, info.label.toString()) }.also { last = it }
     }
+
+    override suspend fun cached(): List<AppEntry> = last ?: list()
 
     override fun launch(id: AppId, bounds: IntRect?): Boolean = try {
         val user = users.getUserForSerialNumber(id.userSerial)

@@ -37,7 +37,7 @@ abstract class AssistantTools : AppFunctionService() {
         name.trim().take(MAX_LABEL).ifEmpty { null }?.let { then(it) } ?: "Name can't be empty"
 
     private suspend fun drawerApp(label: String, name: String, then: suspend (DrawerContent, AppEntry) -> String) =
-        drawer(label) { d -> appNamed(app.apps.list(), name)?.let { then(d, it) } ?: "No installed app named $name" }
+        drawer(label) { d -> appNamed(app.apps.cached(), name)?.let { then(d, it) } ?: "No installed app named $name" }
 
     /** Lists every drawer with how many apps it holds. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
@@ -51,7 +51,7 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun getDrawer(drawer: String): String = drawer(drawer) { describeDrawer(it, app.apps.list()) }
+    suspend fun getDrawer(drawer: String): String = drawer(drawer) { describeDrawer(it, app.apps.cached()) }
 
     /**
      * Creates an empty drawer at the end of the list.
@@ -154,7 +154,7 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun addAppsToDrawer(drawer: String, apps: List<String>): String = confirmed("addAppsToDrawer", mapOf("drawer" to drawer, "apps" to apps.joinToString())) {
         drawer(drawer) { d ->
-            val found = apps.associateWith { appNamed(app.apps.list(), it) }
+            val found = apps.associateWith { appNamed(app.apps.cached(), it) }
             val saved = describeWrite(app.drawers.setApps(d.id, found.values.filterNotNull().fold(d.apps) { all, a -> newApps(all, DrawerAppsEvent.Add(d.id, a.id)) }))
             found.entries.joinToString("\n") { (name, a) ->
                 "$name: " + when { a == null -> "No installed app named $name"; a.id in d.apps -> "Already in ${d.label}"; else -> saved }
@@ -177,7 +177,7 @@ abstract class AssistantTools : AppFunctionService() {
     /** Lists the names of all installed apps. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun listInstalledApps(): String = app.apps.list().joinToString { it.label }
+    suspend fun listInstalledApps(): String = app.apps.cached().joinToString { it.label }
 
     /**
      * Puts the drawers in a new order; drawers not named keep their order after the named ones.
@@ -201,14 +201,14 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun reorderAppsInDrawer(drawer: String, apps: List<String>): String = confirmed("reorderAppsInDrawer", mapOf("drawer" to drawer, "order" to apps.joinToString())) { drawer(drawer) { d ->
-        val installed = app.apps.list()
+        val installed = app.apps.cached()
         describeWrite(app.drawers.setApps(d.id, newApps(d.apps, DrawerAppsEvent.Reorder(d.id, apps.mapNotNull { appNamed(installed, it)?.id }.distinct()))))
     } }
 
     /** Shows how often each app was launched and when last, most launched first. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun getAppUsage(): String = describeUsage(app.searchSettings.recents(), app.apps.list())
+    suspend fun getAppUsage(): String = describeUsage(app.searchSettings.recents(), app.apps.cached())
 
     /** Gives the current local date and time. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
@@ -240,7 +240,7 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.list(), availableActions(app.actions.deviceState().first()), app.searchSettings.recents(), app.searchSettings.settings())
+    suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.cached(), availableActions(app.actions.deviceState().first()), app.searchSettings.recents(), app.searchSettings.settings())
 
     /**
      * Opens an installed app.
@@ -250,7 +250,7 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun openApp(app: String): String {
-        val entry = appNamed(this.app.apps.list(), app) ?: return "No installed app named $app"
+        val entry = appNamed(this.app.apps.cached(), app) ?: return "No installed app named $app"
         if (!this.app.apps.launch(entry.id, null)) return "Couldn't open ${entry.label}"
         if (this.app.searchSettings.settings().recents) this.app.searchSettings.recordLaunch(entry.id)
         return "Opened ${entry.label}"
