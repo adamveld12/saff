@@ -25,7 +25,7 @@ fun SChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, sele
             .padding(horizontal = Saffron.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SText(text, style = Saffron.typography.caption.copy(fontFeatureSettings = "tnum"), color = if (selected) c.textPrimary else c.textSecondary, maxLines = 1)
+        SText(text, style = Saffron.typography.caption.copy(fontFeatureSettings = "tnum"), color = if (selected) c.textPrimary else c.textSecondary)
     }
 }
 
