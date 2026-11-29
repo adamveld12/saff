@@ -52,19 +52,20 @@ class MainActivity : ComponentActivity() {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                LauncherViewModel(
-                    LauncherAppsService(applicationContext),
-                    RoomDrawersService(applicationContext),
-                    SystemClockService(applicationContext),
+                with(application as SaffApp) { LauncherViewModel(
+                    apps,
+                    drawers,
+                    clock,
                     IntentSystemAppsService(applicationContext),
                     PrefsHintService(applicationContext),
                     SystemActionsService(applicationContext),
-                    PrefsSearchSettingsService(applicationContext),
+                    searchSettings,
                     SpeechVoiceService(applicationContext),
+                    MlKitAgentAssistantService(applicationContext) { searchSettings.settings().assistantYolo },
                     SystemWallpaperService(applicationContext),
                     SystemBlurService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),
-                ) as T
+                ) } as T
         }
     }
 

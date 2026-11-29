@@ -61,6 +61,7 @@ import com.vdhsn.saff.launcher.ActionKind
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.ICON_DP
 import com.vdhsn.saff.launcher.R
+import com.vdhsn.saff.launcher.ChatEvent
 import com.vdhsn.saff.launcher.Dialog
 import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.LauncherEvent
@@ -112,7 +113,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     )
                 }
             }
-            LazyVerticalGrid(
+            if (state.searchTab == SearchTab.Assistant) AssistantChat(state.chat, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull)) else LazyVerticalGrid(
                 GridCells.Fixed(if (columns) cols else 1), Modifier.fillMaxSize().nestedScroll(closeOnPull),
             ) {
                 items(if (columns) columnsOrder(results, state.searchTab, cols, state.query.isBlank()) else results, span = { GridItemSpan(if (columns && it is SearchResult.App) 1 else maxLineSpan) }) { result ->
@@ -168,6 +169,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = {
                         if (state.query.isBlank()) return@KeyboardActions
+                        if (state.searchTab == SearchTab.Assistant) return@KeyboardActions onEvent(LauncherEvent.Chat(ChatEvent.Submit(state.query)))
                         when (val first = results.firstOrNull()) {
                             is SearchResult.App -> onEvent(LauncherEvent.AppClicked(first.app.id, boundsOf(first.app.id)))
                             is SearchResult.Action -> onEvent(LauncherEvent.ActionClicked(first.action.id))
@@ -176,7 +178,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     }),
                     decorationBox = { field ->
                         Box {
-                            if (state.query.isEmpty()) Text(if (state.listening) "Listening…" else "Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
+                            if (state.query.isEmpty()) Text(if (state.listening) "Listening…" else if (state.searchTab == SearchTab.Assistant) "Ask the assistant" else "Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
                             field()
                         }
                     },

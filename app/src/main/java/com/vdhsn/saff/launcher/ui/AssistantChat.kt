@@ -1,0 +1,58 @@
+package com.vdhsn.saff.launcher.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.vdhsn.saff.launcher.ChatEvent
+import com.vdhsn.saff.launcher.ChatState
+import com.vdhsn.saff.launcher.LauncherEvent
+
+/** The assistant transcript: the question and reply texts, then a confirm or cancel chip while a tool waits, then any error. */
+@Composable
+fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: Modifier = Modifier) {
+    val list = rememberLazyListState()
+    LaunchedEffect(chat) { if (list.layoutInfo.totalItemsCount > 0) list.animateScrollToItem(list.layoutInfo.totalItemsCount - 1) }
+    LazyColumn(modifier, list) {
+        items(chat.messages) { message ->
+            Text(
+                message.text.ifEmpty { "…" }, fontSize = 16.sp, style = textShadow,
+                color = LocalContentColor.current.copy(alpha = if (message.fromUser) 0.7f else 1f),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+        }
+        chat.pendingConfirmation?.let { ask ->
+            item {
+                Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+                    Text("Allow ${ask.tool}? ${ask.args}", fontSize = 16.sp, style = textShadow)
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Chip("Confirm") { onEvent(LauncherEvent.Chat(ChatEvent.Confirmed)) }
+                        Chip("Cancel") { onEvent(LauncherEvent.Chat(ChatEvent.Rejected)) }
+                    }
+                }
+            }
+        }
+        chat.error?.let { item { Text(it, fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) } }
+    }
+}
+
+@Composable
+private fun Chip(text: String, onClick: () -> Unit) =
+    Text(
+        text, fontSize = 14.sp, style = textShadow,
+        modifier = Modifier.background(LocalContentColor.current.copy(alpha = 0.18f), CircleShape).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+    )
