@@ -125,6 +125,8 @@ sealed interface LauncherEvent {
     /** The search bar was long-pressed. */
     data object SearchSettingsRequested : LauncherEvent
     data class SearchSettingsChanged(val settings: SearchSettings) : LauncherEvent
+    /** The stored settings changed elsewhere, e.g. by the assistant; nothing to store. */
+    data class SearchSettingsLoaded(val settings: SearchSettings) : LauncherEvent
     data class RecentsChanged(val recents: Map<AppId, Launch>) : LauncherEvent
     data object RecentsCleared : LauncherEvent
     /** The bar's mic was tapped. */
@@ -213,6 +215,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested -> state
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     is LauncherEvent.SearchSettingsChanged -> state.copy(settings = event.settings)
+    is LauncherEvent.SearchSettingsLoaded -> state.copy(settings = event.settings)
     is LauncherEvent.RecentsChanged -> state.copy(recents = event.recents)
     LauncherEvent.RecentsCleared -> state.copy(recents = emptyMap())
     LauncherEvent.ResultOpened -> closeSearch(state)

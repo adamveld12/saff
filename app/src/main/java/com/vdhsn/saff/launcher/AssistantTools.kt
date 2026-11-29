@@ -65,7 +65,7 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun setDrawerLayout(drawer: String, layout: String): String = drawer(drawer) { d ->
-        DrawerLayout.entries.find { it.name.equals(layout.trim(), ignoreCase = true) }?.let { describeWrite(app.drawers.setLayout(d.id, it)) } ?: "Layout must be ROWS or COLUMNS"
+        enumNamed<DrawerLayout>(layout)?.let { describeWrite(app.drawers.setLayout(d.id, it)) } ?: "Layout must be ROWS or COLUMNS"
     }
 
     /**
@@ -156,6 +156,17 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun getSearchSettings(): String = describeSettings(app.searchSettings.settings())
+
+    /**
+     * Changes one search setting.
+     *
+     * @param name One of engine, apps, actions, web, defaultTab, recents or appLayout
+     * @param value For engine: Google, DuckDuckGo, Bing, Brave or Perplexity. For apps, actions, web and recents: true or false. For defaultTab: All, Apps, Actions or Assistant. For appLayout: ROWS or COLUMNS
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun setSearchSetting(name: String, value: String): String =
+        applySetting(app.searchSettings.settings(), name, value).fold({ app.searchSettings.save(it); "Done" }, { it.message.orEmpty() })
 
     /**
      * Searches the launcher like the search bar: apps, actions and the web search link.
