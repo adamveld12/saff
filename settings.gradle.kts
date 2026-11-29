@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "saff"
 include(":app")
+include(":designsystem")
