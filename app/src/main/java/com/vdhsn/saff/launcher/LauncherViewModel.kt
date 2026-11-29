@@ -3,6 +3,8 @@ package com.vdhsn.saff.launcher
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +27,7 @@ class LauncherViewModel(
     private val actions: ActionsService,
     private val searchSettings: SearchSettingsService,
     private val voice: VoiceService,
+    private val assistant: AssistantService,
     wallpaper: WallpaperService,
     blur: BlurService,
     initialCollator: Collator,
@@ -60,9 +63,15 @@ class LauncherViewModel(
                 if (!pages.isNullOrEmpty() && !actions.open(pages)) send(LauncherEvent.ActionFailed("Couldn't open settings"))
             }
         }
+        viewModelScope.launch { send(LauncherEvent.AssistantAvailabilityLoaded(assistant.availability())) }
+        viewModelScope.launch { assistant.confirmations().collect { send(LauncherEvent.Chat(ChatEvent.ConfirmRequested(it))) } }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
         viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }
     }
+
+    private var chatJob: Job? = null
+
+    override fun onCleared() = assistant.close()
 
     fun send(event: LauncherEvent) {
         val state = _state.updateAndGet { reduce(it, event) }
@@ -124,6 +133,21 @@ class LauncherViewModel(
                 viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             }
             is LauncherEvent.AppInfoRequested -> apps.openAppInfo(event.id)
+            is LauncherEvent.Chat -> when (val chat = event.event) {
+                is ChatEvent.Submit -> if (chat.text.isNotBlank() && chatJob?.isActive != true) chatJob = viewModelScope.launch {
+                    try {
+                        assistant.ask(chat.text.trim()).collect { send(LauncherEvent.Chat(ChatEvent.Token(it))) }
+                        send(LauncherEvent.Chat(ChatEvent.Done))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        send(LauncherEvent.Chat(ChatEvent.Failed(e.message ?: "The assistant failed")))
+                    }
+                }
+                ChatEvent.Confirmed -> assistant.answer(true)
+                ChatEvent.Rejected -> assistant.answer(false)
+                else -> Unit
+            }
             else -> Unit
         }
     }
