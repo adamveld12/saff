@@ -11,6 +11,7 @@ mlkitAgent = "1.0.0-alpha1"
 roborazzi = "1.79.0"
 robolectric = "4.18.1"
 junit = "4.13.2"
+profileinstaller = "1.4.1"
 appfunctions = "1.0.0-alpha13"  # The pairing genai-agent 1.0.0-alpha1 is documented with; it calls into AppFunctions directly.
 
 [libraries]
@@ -32,6 +33,7 @@ roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = 
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 junit = { module = "junit:junit", version.ref = "junit" }
+profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

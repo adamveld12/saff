@@ -76,6 +76,10 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.coroutines.android)
     implementation(libs.room.runtime)
+    // src/main/baseline-prof.txt lists all of the launcher's own code to be compiled ahead of time at install,
+    // so cold start and the first search don't run interpreted; Compose ships its own profile, merged with it.
+    // This installs the profile on sideloaded installs, where Play doesn't.
+    implementation(libs.profileinstaller)
     ksp(libs.room.compiler)
     implementation(libs.mlkit.genai.agent)
     implementation(libs.appfunctions)
