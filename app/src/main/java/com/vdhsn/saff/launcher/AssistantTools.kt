@@ -111,6 +111,16 @@ abstract class AssistantTools : AppFunctionService() {
     suspend fun setDrawerPinned(drawer: String, pinned: Boolean): String = drawer(drawer) { describeWrite(app.drawers.setPinned(it.id, pinned)) }
 
     /**
+     * Shows or hides the app names under the icons in a drawer on the home screen.
+     *
+     * @param drawer The drawer's name
+     * @param show True to show the app names, false to hide them
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun setDrawerLabels(drawer: String, show: Boolean): String = drawer(drawer) { describeWrite(app.drawers.setShowLabels(it.id, show)) }
+
+    /**
      * Deletes a drawer; the apps stay installed.
      *
      * @param drawer The drawer's name

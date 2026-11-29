@@ -266,7 +266,7 @@ fun appNamed(apps: List<AppEntry>, label: String) = apps.find { fold(it.label) =
 /** Whether renaming [drawer] to [name] would change nothing: the same name, case-sensitive, after trimming. */
 fun alreadyNamed(drawer: DrawerContent?, name: String) = drawer != null && drawer.label == name.trim()
 
-fun pinnedNote(drawer: DrawerContent) = if (drawer.pinned) ", pinned open" else ""
+fun pinnedNote(drawer: DrawerContent) = (if (drawer.pinned) ", pinned open" else "") + (if (drawer.showLabels) "" else ", labels hidden")
 
 fun describeDrawer(drawer: DrawerContent, apps: List<AppEntry>) =
     "${drawer.label} (${drawer.layout.name}${pinnedNote(drawer)}): ${installedApps(drawer, apps).joinToString { it.label }.ifEmpty { "no apps" }}"
