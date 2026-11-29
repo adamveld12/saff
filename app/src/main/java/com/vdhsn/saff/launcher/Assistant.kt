@@ -256,8 +256,14 @@ fun chatEnded(before: ChatState, after: ChatState) = before.messages.isNotEmpty(
 
 private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer", "setSearchSetting", "renameDrawer", "renameDrawers")
 
-/** Destructive tools ask first, unless [yolo]. Matches by suffix, as discovered tool names may carry a prefix. */
-fun needsConfirmation(tool: String, yolo: Boolean) = !yolo && destructiveTools.any { tool.endsWith(it) }
+private val editTools = listOf("createDrawer", "setDrawerLayout", "setDrawerPinned", "setDrawerLabels", "addAppsToDrawer", "reorderDrawers", "reorderAppsInDrawer")
+
+/** Whether [tool] asks first under [approval]. Matches by suffix, as discovered tool names may carry a prefix. */
+fun needsConfirmation(tool: String, approval: AssistantApproval) = when (approval) {
+    AssistantApproval.Never -> false
+    AssistantApproval.Destructive -> destructiveTools.any { tool.endsWith(it) }
+    AssistantApproval.All -> (destructiveTools + editTools).any { tool.endsWith(it) }
+}
 
 fun drawerNamed(drawers: List<DrawerContent>, label: String) = drawers.find { it.label.equals(label.trim(), ignoreCase = true) }
 
@@ -304,7 +310,7 @@ fun describeWrite(ok: Boolean) = if (ok) "Done" else "Couldn't save"
 /** The enum value called [text], ignoring case and spaces around it. */
 inline fun <reified E : Enum<E>> enumNamed(text: String) = enumValues<E>().find { it.name.equals(text.trim(), ignoreCase = true) }
 
-/** [settings] with the setting [name] set to [value]; a failure's message says why not. The custom URL and YOLO mode are the user's to change. */
+/** [settings] with the setting [name] set to [value]; a failure's message says why not. The custom URL and assistant approvals are the user's to change. */
 fun applySetting(settings: SearchSettings, name: String, value: String): Result<SearchSettings> {
     val flag = value.trim().lowercase().toBooleanStrictOrNull()
     fun <T> pick(new: T?, expected: String, apply: (T) -> SearchSettings) =
@@ -318,7 +324,7 @@ fun applySetting(settings: SearchSettings, name: String, value: String): Result<
         // The assistant only runs when its tab is shown.
         "defaulttab" -> pick(enumNamed<SearchTab>(value)?.takeIf { it in defaultTabs(true) }, "one of ${defaultTabs(true).joinToString { it.name }}") { settings.copy(defaultTab = it) }
         "applayout" -> pick(enumNamed<DrawerLayout>(value), "ROWS or COLUMNS") { settings.copy(appLayout = it) }
-        "customurl", "assistantyolo" -> Result.failure(IllegalArgumentException("$name can only be changed by the user in Search settings"))
+        "customurl", "assistantapproval" -> Result.failure(IllegalArgumentException("$name can only be changed by the user in Search settings"))
         else -> Result.failure(IllegalArgumentException("Unknown setting $name"))
     }
 }

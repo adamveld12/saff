@@ -35,6 +35,9 @@ enum class WebEngine(val label: String, val url: String) {
     Custom("Custom", ""),
 }
 
+/** Which assistant tools ask first: every change, only destructive ones, or none. */
+enum class AssistantApproval(val label: String) { All("Ask before every change"), Destructive("Ask before deleting or renaming"), Never("Never ask (YOLO)") }
+
 /** What the user chose on the Search settings page. */
 data class SearchSettings(
     val engine: WebEngine = WebEngine.Google,
@@ -47,8 +50,8 @@ data class SearchSettings(
     val recents: Boolean = true,
     /** Columns: app results in a grid; Rows: one app per row. */
     val appLayout: DrawerLayout = DrawerLayout.COLUMNS,
-    /** The assistant runs destructive tools without asking first. */
-    val assistantYolo: Boolean = false,
+    /** Which assistant tools ask the user first. */
+    val assistantApproval: AssistantApproval = AssistantApproval.Destructive,
     /** The user's own instructions for the assistant, added to its system prompt. */
     val assistantPrompt: String = "",
     /** Shows diagnostics, such as why the assistant is unavailable. */
