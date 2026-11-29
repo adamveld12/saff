@@ -35,8 +35,6 @@ data class SearchSettings(
     val apps: Boolean = true,
     val actions: Boolean = true,
     val web: Boolean = true,
-    /** Apps, then actions, then the web row; otherwise one list by relevance. */
-    val grouped: Boolean = false,
     val defaultTab: SearchTab = SearchTab.All,
     /** Remember launched apps for suggestions and ranking. */
     val recents: Boolean = true,
@@ -85,7 +83,7 @@ private val byRelevance = compareBy<Hit>({ it.rank }, { -it.launchedAt })
 private fun byLaunches(launched: Map<AppId, Launch>) = compareByDescending<AppEntry> { launched[it.id]?.count ?: 0 }.thenByDescending { launched[it.id]?.at ?: 0L }
 
 /**
- * Results for [query] on [tab]: one list by match quality then recency, or apps then actions when [SearchSettings.grouped]; All ends with the web row.
+ * Results for [query] on [tab]: one list by match quality then recency; All ends with the web row.
  * Result types switched off are left out. A blank query gives on All up to 4 recent apps and 4 actions, then every other app A–Z; on Apps all apps by launch count; on Actions all actions.
  */
 fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, Launch>, settings: SearchSettings): List<SearchResult> {
@@ -108,8 +106,7 @@ fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<Se
         (listOf(action.label) + action.keywords).mapNotNull { matchRank(it, needle) }.minOrNull()?.let { Hit(it, 0L, SearchResult.Action(action)) }
     }
     val web = if (tab == SearchTab.All && webTemplate(settings) != null) listOf(SearchResult.Web(query.trim())) else emptyList()
-    val ranked = if (settings.grouped) appHits.sortedWith(byRelevance) + actionHits.sortedWith(byRelevance) else (appHits + actionHits).sortedWith(byRelevance)
-    return ranked.map { it.result } + web
+    return (appHits + actionHits).sortedWith(byRelevance).map { it.result } + web
 }
 
 /**
