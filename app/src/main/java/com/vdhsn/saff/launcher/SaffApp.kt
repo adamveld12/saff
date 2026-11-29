@@ -8,6 +8,7 @@ class SaffApp : Application() {
     private val database by lazy { saffDatabase(this) }
     val drawers by lazy { RoomDrawersService(database) }
     val history: ChatHistoryService by lazy { RoomChatHistoryService(database) }
+    val widgets: WidgetHostService by lazy { AppWidgetHostService(this) }
     val searchSettings by lazy { PrefsSearchSettingsService(this) }
     val actions by lazy { SystemActionsService(this) }
     val clock by lazy { SystemClockService(this) }
