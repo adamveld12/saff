@@ -26,6 +26,7 @@ import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.SearchSettings
+import com.vdhsn.saff.launcher.SearchTab
 import com.vdhsn.saff.launcher.WebEngine
 import com.vdhsn.saff.launcher.granted
 import com.vdhsn.saff.launcher.nextPermission
@@ -55,7 +56,8 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         Heading("App layout")
         DrawerLayout.entries.forEach { OptionRow(it.name.lowercase().replaceFirstChar(Char::uppercase), s.appLayout == it) { change(s.copy(appLayout = it)) } }
         Heading("Default tab")
-        visibleTabs(state.assistantAvailable).forEach { OptionRow(it.name, s.defaultTab == it) { change(s.copy(defaultTab = it)) } }
+        val tabs = visibleTabs(state.assistantAvailable)
+        tabs.forEach { OptionRow(it.name, (s.defaultTab.takeIf { tab -> tab in tabs } ?: SearchTab.All) == it) { change(s.copy(defaultTab = it)) } }
         Heading("Recents")
         SwitchRow("Track recent apps", s.recents) { change(s.copy(recents = it)) }
         TextButton({ onEvent(LauncherEvent.RecentsCleared) }, enabled = state.recents.isNotEmpty()) { Text("Clear recent apps") }
