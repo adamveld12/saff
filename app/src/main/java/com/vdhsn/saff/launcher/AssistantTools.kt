@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher
 
+import androidx.annotation.RequiresApi
 import androidx.appfunctions.AppFunctionAccessLevel
 import androidx.appfunctions.AppFunctionDeclaration
 import androidx.appfunctions.AppFunctionService
@@ -12,6 +13,7 @@ import kotlinx.coroutines.sync.withLock
 
 /** The assistant's tools: thin calls into the launcher's services. Drawers and apps are named by their label. */
 @OptIn(ExperimentalAppFunctionsApi::class)
+@RequiresApi(36)
 @AppFunctionServiceEntryPoint(serviceName = "SaffAppFunctionService", appFunctionXmlFileName = "saff_app_functions")
 abstract class AssistantTools : AppFunctionService() {
     private val app get() = application as SaffApp

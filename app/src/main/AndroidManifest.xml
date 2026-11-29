@@ -44,6 +44,7 @@
         <!-- Generated from AssistantTools; the assistant's tools, callable by this app only. -->
         <service
             android:name=".SaffAppFunctionService"
+            tools:targetApi="36"
             android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
             android:exported="true">
             <property android:name="android.app.appfunctions.schema" android:value="app_functions_schema.xsd" />
