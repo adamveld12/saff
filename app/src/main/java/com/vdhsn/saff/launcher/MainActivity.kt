@@ -27,7 +27,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.Alignment
@@ -80,33 +82,40 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val state by viewModel.state.collectAsStateWithLifecycle()
+            // The clock and mic loudness are collected apart, so their updates recompose only what shows them.
+            val state by viewModel.screen.collectAsStateWithLifecycle()
+            val now = viewModel.now.collectAsStateWithLifecycle()
+            val voiceLevel = viewModel.voiceLevel.collectAsStateWithLifecycle()
             val view = LocalView.current
-            SideEffect {
+            // Window calls are binder IPC; make them only when the value changes, not on every recomposition.
+            val light = lightBars(state)
+            LaunchedEffect(light) {
                 WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = lightBars(state)
-                    isAppearanceLightNavigationBars = lightBars(state)
+                    isAppearanceLightStatusBars = light
+                    isAppearanceLightNavigationBars = light
                 }
             }
             LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
             val overlay = overlayOpen(state)
             val blurred = overlay && state.blurAvailable
-            val dim by animateFloatAsState(if (overlay) dimAlpha(blurred) else 0f, tween(250))
-            SideEffect { setWindowBlur(blurred) }
+            // Read only in draw, so the fade doesn't recompose the whole screen each frame.
+            val dim = animateFloatAsState(if (overlay) dimAlpha(blurred) else 0f, tween(250))
+            val dimShown by remember { derivedStateOf { dim.value > 0f } }
+            LaunchedEffect(blurred) { setWindowBlur(blurred) }
             MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
                     Box(Modifier.fillMaxSize()) {
                         CompositionLocalProvider(LocalContentColor provides homeContentColor(state)) {
-                            Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) }
+                            Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) { now.value } }
                         }
-                        if (dim > 0f) Box(
-                            Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim))
+                        if (dimShown) Box(
+                            Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = dim.value)) }
                                 // Keeps touches from reaching the hidden home screen.
                                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
                         )
                         state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) }
                         // Search settings, opened from the mic, hides it so the keyboard goes away.
-                        if (state.searchOpen && !state.searchSettingsOpen) SearchScreen(state, viewModel::send, viewModel::icon)
+                        if (state.searchOpen && !state.searchSettingsOpen) SearchScreen(state, viewModel::send, viewModel::icon) { voiceLevel.value }
                         if (state.searchSettingsOpen) SearchSettingsScreen(state, viewModel::send)
                         // Last so the app picker draws above drawer settings.
                         Dialogs(state, viewModel::send, viewModel::icon)

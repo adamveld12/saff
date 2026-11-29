@@ -85,8 +85,10 @@ sealed interface SearchResult {
 private val nonWord = Regex("[^\\p{L}\\p{N}]+")
 
 /** 0 exact, 1 prefix, 2 word start, 3 substring; null when [needle] is not in [text]. */
-private fun matchRank(text: String, needle: String): Int? {
-    val folded = fold(text)
+private fun matchRank(text: String, needle: String): Int? = foldedRank(fold(text), needle)
+
+/** [matchRank] for text that is already folded. */
+private fun foldedRank(folded: String, needle: String): Int? {
     return when {
         folded == needle -> 0
         folded.startsWith(needle) -> 1
@@ -118,14 +120,16 @@ fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<Se
     if (needle.isEmpty()) {
         if (tab == SearchTab.Apps) return if (showApps) apps.sortedWith(byLaunches(launched)).map { SearchResult.App(it) } else emptyList()
         if (tab == SearchTab.Actions) return if (showActions) actions.map { SearchResult.Action(it) } else emptyList()
-        val recentApps = launched.entries.sortedByDescending { it.value.at }.mapNotNull { (id, _) -> apps.find { it.id == id } }.take(SUGGESTIONS)
-        val rest = apps.filter { app -> recentApps.none { it.id == app.id } }
+        val byId = apps.associateBy { it.id }
+        val recentApps = launched.entries.sortedByDescending { it.value.at }.asSequence().mapNotNull { (id, _) -> byId[id] }.take(SUGGESTIONS).toList()
+        val recentIds = recentApps.mapTo(HashSet()) { it.id }
+        val rest = apps.filter { it.id !in recentIds }
         return (if (showApps) recentApps.map { SearchResult.App(it) } else emptyList()) +
             (if (showActions) actions.take(SUGGESTIONS).map { SearchResult.Action(it) } else emptyList()) +
             (if (showApps) rest.map { SearchResult.App(it) } else emptyList())
     }
     // Apps that matched only by package name rank after every label match.
-    val appHits = if (!showApps) emptyList() else filterApps(apps, query).map { Hit(matchRank(it.label, needle) ?: 4, launched[it.id]?.at ?: 0L, SearchResult.App(it)) }
+    val appHits = if (!showApps) emptyList() else filterApps(apps, query).map { Hit(foldedRank(it.folded, needle) ?: 4, launched[it.id]?.at ?: 0L, SearchResult.App(it)) }
     val actionHits = if (!showActions) emptyList() else actions.mapNotNull { action ->
         (listOf(action.label) + action.keywords).mapNotNull { matchRank(it, needle) }.minOrNull()?.let { Hit(it, 0L, SearchResult.Action(action)) }
     }

@@ -50,22 +50,28 @@ fun SearchPill(modifier: Modifier, onLongPress: () -> Unit, content: @Composable
         content = content,
     )
 
-/** Search icon (a brain when [assistant]), then [middle] filling the width, then the new chat and mic buttons, each left out without its callback. [level] is the loudness while listening, else null. */
+/** Search icon (a brain when [assistant]), then [middle] filling the width, then the new chat and mic buttons, each left out without its callback. [level] reads the loudness while listening, else null; only the pulse reads it, so loudness changes redraw just that. */
 @Composable
-fun RowScope.SearchBarContents(onMic: (() -> Unit)?, level: Float?, assistant: Boolean = false, onNewChat: (() -> Unit)? = null, middle: @Composable () -> Unit) {
+fun RowScope.SearchBarContents(onMic: (() -> Unit)?, level: (() -> Float)?, assistant: Boolean = false, onNewChat: (() -> Unit)? = null, middle: @Composable () -> Unit) {
     if (assistant) Icon(painterResource(R.drawable.ic_brain), "Assistant", Modifier.size(24.dp)) else Text("⌕", fontSize = 24.sp, style = textShadow)
     Box(Modifier.weight(1f).padding(start = 12.dp)) { middle() }
     if (onNewChat != null) Box(Modifier.padding(start = 4.dp).clickable(onClick = onNewChat).padding(8.dp)) {
         Icon(painterResource(R.drawable.ic_new_chat), "New chat", Modifier.size(22.dp))
     }
     if (onMic != null) {
-        val pulse by animateFloatAsState(level ?: 0f, tween(120))
         Box(Modifier.padding(start = 4.dp).clickable(onClick = onMic).padding(8.dp), contentAlignment = Alignment.Center) {
-            if (level != null) Box(
-                Modifier.size(22.dp).graphicsLayer { scaleX = 1f + pulse; scaleY = 1f + pulse }
-                    .background(LocalContentColor.current.copy(alpha = 0.25f), CircleShape),
-            )
+            if (level != null) MicPulse(level)
             Icon(painterResource(R.drawable.ic_mic), "Voice search", Modifier.size(22.dp))
         }
     }
+}
+
+/** The circle behind the mic that grows with [level]; read only here and in its draw, so loudness updates skip the rest of the bar. */
+@Composable
+private fun MicPulse(level: () -> Float) {
+    val pulse = animateFloatAsState(level(), tween(120))
+    Box(
+        Modifier.size(22.dp).graphicsLayer { scaleX = 1f + pulse.value; scaleY = 1f + pulse.value }
+            .background(LocalContentColor.current.copy(alpha = 0.25f), CircleShape),
+    )
 }

@@ -373,11 +373,15 @@ fun newApps(apps: List<AppId>, event: DrawerAppsEvent): List<AppId> = when (even
     is DrawerAppsEvent.Reorder -> reordered(event.apps, apps)
 }
 
+/** [state] without the fields that change many times a minute (the clock and mic loudness), so screens that don't show them skip those updates. */
+fun withoutTicking(state: LauncherState): LauncherState =
+    if (state.now == null && state.voiceLevel == 0f) state else state.copy(now = null, voiceLevel = 0f)
+
 /** The drawer's installed apps, in drawer order; uninstalled ones are skipped. */
-fun installedApps(drawer: DrawerContent, apps: List<AppEntry>): List<AppEntry> {
-    val byId = apps.associateBy { it.id }
-    return drawer.apps.mapNotNull { byId[it] }
-}
+fun installedApps(drawer: DrawerContent, apps: List<AppEntry>): List<AppEntry> = installedApps(drawer, apps.associateBy { it.id })
+
+/** [installedApps] with the apps already indexed, for callers that look up many drawers. */
+fun installedApps(drawer: DrawerContent, byId: Map<AppId, AppEntry>): List<AppEntry> = drawer.apps.mapNotNull { byId[it] }
 
 private val combiningMarks = Regex("\\p{M}+")
 
@@ -389,7 +393,7 @@ private val commonSegments = setOf("com", "org", "net", "android", "google")
 /** Apps matching [query] ignoring case and accents: label matches first, then package-only matches on a segment prefix; each group keeps the input order. */
 fun filterApps(apps: List<AppEntry>, query: String): List<AppEntry> {
     val needle = fold(query.trim())
-    val (byLabel, rest) = apps.partition { needle in fold(it.label) }
+    val (byLabel, rest) = apps.partition { needle in it.folded }
     val byPackage = rest.filter { app ->
         app.id.component.packageName.lowercase().split('.').any { it !in commonSegments && it.startsWith(needle) }
     }

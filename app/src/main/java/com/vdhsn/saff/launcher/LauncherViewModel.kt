@@ -9,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -17,9 +18,11 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import java.text.Collator
+import java.time.LocalDateTime
 
 /** Wires events and services to the pure reducer; holds no logic of its own. */
 class LauncherViewModel(
@@ -39,6 +42,10 @@ class LauncherViewModel(
 ) : ViewModel() {
     private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings(), recents = searchSettings.recents(), voiceAvailable = voice.available()))
     val state: StateFlow<LauncherState> = _state.asStateFlow()
+    /** [state] without the clock and mic loudness, which change often and are read by the few composables that show them. */
+    val screen: StateFlow<LauncherState> = _state.map(::withoutTicking).distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, withoutTicking(_state.value))
+    val now: StateFlow<LocalDateTime?> = _state.map { it.now }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, _state.value.now)
+    val voiceLevel: StateFlow<Float> = _state.map { it.voiceLevel }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, _state.value.voiceLevel)
 
     init {
         viewModelScope.launch {

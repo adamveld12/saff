@@ -283,7 +283,7 @@ fun needsConfirmation(tool: String, approval: AssistantApproval) = when (approva
 
 fun drawerNamed(drawers: List<DrawerContent>, label: String) = drawers.find { it.label.equals(label.trim(), ignoreCase = true) }
 
-fun appNamed(apps: List<AppEntry>, label: String) = apps.find { fold(it.label) == fold(label.trim()) }
+fun appNamed(apps: List<AppEntry>, label: String) = fold(label.trim()).let { needle -> apps.find { it.folded == needle } }
 
 /** Whether renaming [drawer] to [name] would change nothing: the same name, case-sensitive, after trimming. */
 fun alreadyNamed(drawer: DrawerContent?, name: String) = drawer != null && drawer.label == name.trim()
