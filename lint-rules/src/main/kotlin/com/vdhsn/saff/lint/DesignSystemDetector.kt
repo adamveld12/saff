@@ -13,6 +13,7 @@ import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiMethod
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UElement
+import org.jetbrains.uast.UExpression
 import org.jetbrains.uast.ULiteralExpression
 import org.jetbrains.uast.UQualifiedReferenceExpression
 import org.jetbrains.uast.USimpleNameReferenceExpression
@@ -51,7 +52,7 @@ class DesignSystemDetector : Detector(), SourceCodeScanner {
                 context.report(HARDCODED_COLOR, parent, context.getLocation(parent), "Use a `Saffron.colors` token instead of `Color.$color`")
             }
             val method = node.resolve() as? PsiMethod ?: return
-            if (method.name in DIMENSION_UNITS && context.evaluator.getPackage(method)?.qualifiedName == UNIT && parent?.receiver?.skipParenthesizedExprDown() is ULiteralExpression) {
+            if (method.name in DIMENSION_UNITS && context.evaluator.getPackage(method)?.qualifiedName == UNIT && isNonZeroLiteral(parent?.receiver)) {
                 context.report(HARDCODED_DIMENSION, parent, context.getLocation(parent), "Use a `Saffron.spacing`, `sizes` or `typography` token instead of a literal")
             }
         }
@@ -70,6 +71,10 @@ class DesignSystemDetector : Detector(), SourceCodeScanner {
         private val PALETTE = setOf("White", "Black", "Gray", "DarkGray", "LightGray", "Red", "Green", "Blue", "Yellow", "Cyan", "Magenta")
 
         /** Compose value-class parameters (Color, TextUnit) mangle function names, e.g. `Text--4IGK_g`. */
+        /** `0.dp` and `0.sp` carry no design decision, so only other literals are reported. */
+        private fun isNonZeroLiteral(receiver: UExpression?) =
+            (receiver?.skipParenthesizedExprDown() as? ULiteralExpression)?.let { (it.value as? Number)?.toDouble() != 0.0 } == true
+
         private fun unmangled(method: PsiMethod) = method.name.substringBefore('-')
 
         private fun issue(id: String, summary: String) = Issue.create(
