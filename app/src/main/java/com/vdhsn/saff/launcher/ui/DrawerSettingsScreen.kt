@@ -19,7 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.sp
+import com.vdhsn.saff.launcher.R
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.ImageBitmap
@@ -31,8 +33,8 @@ import com.vdhsn.saff.launcher.DrawerLayout
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
@@ -62,7 +64,7 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
             supportingText = (error ?: if (state.settingsLabelTruncated) "Max $MAX_LABEL characters" else null)?.let { { Text(it) } },
             trailingIcon = {
                 IconButton(save, enabled = state.settingsLabel.isNotBlank() && error == null && state.settingsLabel.trim() != drawer.label) {
-                    Text("✓", color = LocalContentColor.current, fontSize = 22.sp)
+                    Icon(painterResource(R.drawable.ic_check), null)
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }),

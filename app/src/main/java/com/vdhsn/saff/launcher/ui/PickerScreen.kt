@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +30,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.sp
+import com.vdhsn.saff.launcher.R
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.DrawerAppsEvent
 import com.vdhsn.saff.launcher.DrawerContent
@@ -69,7 +72,7 @@ fun PickerScreen(drawer: DrawerContent, state: LauncherState, onEvent: (Launcher
                     if (app.id in selected) Box(
                         Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 6.dp).size(20.dp).background(Color.White, CircleShape),
                         contentAlignment = Alignment.Center,
-                    ) { Text("✓", color = Color.Black, fontSize = 14.sp) }
+                    ) { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(14.dp), tint = Color.Black) }
                 }
             }
         }
