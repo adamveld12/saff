@@ -2,12 +2,14 @@ package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,8 +17,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vdhsn.saff.launcher.ChatEvent
 import com.vdhsn.saff.launcher.ChatState
+import com.vdhsn.saff.launcher.Confirmation
+import com.vdhsn.saff.launcher.confirmationLines
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.ToolCall
 import com.vdhsn.saff.launcher.chatRows
@@ -58,13 +65,7 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
         if (working(chat)) item { CircularProgressIndicator(Modifier.padding(horizontal = 24.dp, vertical = 8.dp).size(20.dp), LocalContentColor.current, strokeWidth = 2.dp) }
         chat.pendingConfirmation?.let { ask ->
             item {
-                Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                    Text("Allow ${ask.tool}? ${ask.args}", fontSize = 16.sp, style = textShadow)
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip("Confirm") { onEvent(LauncherEvent.Chat(ChatEvent.Confirmed)) }
-                        Chip("Cancel") { onEvent(LauncherEvent.Chat(ChatEvent.Rejected)) }
-                    }
-                }
+                ApprovalCard(ask, { onEvent(LauncherEvent.Chat(ChatEvent.Confirmed)) }) { onEvent(LauncherEvent.Chat(ChatEvent.Rejected)) }
             }
         }
         stoppedText(chat)?.let { stopped ->
@@ -95,6 +96,19 @@ private fun ToolCard(name: String, calls: List<ToolCall>, expanded: Boolean, onT
             maxLines = if (long && !expanded) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
         )
         if (long) Text(if (expanded) "Show less" else "Show more", fontSize = 13.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.5f))
+    }
+}
+
+@Composable
+private fun ApprovalCard(ask: Confirmation, onAllow: () -> Unit, onCancel: () -> Unit) {
+    val ink = LocalContentColor.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).background(ink.copy(alpha = 0.28f), RoundedCornerShape(12.dp)).padding(12.dp)) {
+        Text(humanTool(ask.tool) + "?", fontSize = 16.sp, style = textShadow)
+        confirmationLines(ask).forEach { Text(it, fontSize = 14.sp, style = textShadow, color = ink.copy(alpha = 0.85f), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onAllow, Modifier.weight(1f).height(48.dp)) { Text("Allow") }
+            OutlinedButton(onCancel, Modifier.weight(1f).height(48.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = ink), border = BorderStroke(1.dp, ink.copy(alpha = 0.6f))) { Text("Cancel") }
+        }
     }
 }
 
