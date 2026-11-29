@@ -1,0 +1,42 @@
+package com.vdhsn.saff.designsystem.organisms
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
+import com.airbnb.android.showkase.annotation.ShowkaseComposable
+import com.vdhsn.saff.designsystem.atoms.SText
+import com.vdhsn.saff.designsystem.atoms.glass
+import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
+import com.vdhsn.saff.designsystem.theme.Saffron
+
+/** One chat message: the user's in a glass bubble at the end, the assistant's as plain text across the width. */
+@Composable
+fun SChatMessage(text: AnnotatedString, fromUser: Boolean, modifier: Modifier = Modifier) {
+    if (fromUser) Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        SText(
+            text,
+            Modifier.padding(start = Saffron.spacing.xxl).glass(Saffron.shapes.lg, fill = Saffron.colors.surfaceGlassStrong).padding(Saffron.spacing.md),
+        )
+    } else SText(text, modifier.fillMaxWidth())
+}
+
+@ShowkaseComposable(name = "SChatMessage", group = "Organisms")
+@Preview(widthDp = 360)
+@Composable
+fun SChatMessageStates() = PreviewBackdrop {
+    Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
+        SChatMessage(AnnotatedString("Put Mail and Calendar in my Work drawer"), fromUser = true)
+        SChatMessage(buildAnnotatedString { append("Done, both apps are in your "); withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Work") }; append(" drawer.") }, fromUser = false)
+    }
+}
