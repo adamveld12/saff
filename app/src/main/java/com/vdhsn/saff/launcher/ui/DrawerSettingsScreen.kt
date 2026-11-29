@@ -48,7 +48,7 @@ import com.vdhsn.saff.launcher.installedApps
 import com.vdhsn.saff.launcher.settingsLabelError
 
 @Composable
-private fun DrawerAppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier) {
+internal fun DrawerAppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier) {
     val icon = produceState<ImageBitmap?>(null, app.id) { value = loadIcon(app.id) }.value
     SAppCell(icon, app.label, modifier.fillMaxSize())
 }
