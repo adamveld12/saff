@@ -6,11 +6,16 @@ data class ToolCall(val name: String, val args: Map<String, String>, val result:
 /** A question, a reply, or (when [tool] is set) a tool call card. */
 data class ChatMessage(val fromUser: Boolean, val text: String, val tool: ToolCall? = null)
 
+/** The kinds of raw agent event the dev counts tell apart. */
+enum class RawKind { Text, Call, Response }
+
 /** What the assistant does while answering. */
 sealed interface AssistantEvent {
     data class Text(val token: String) : AssistantEvent
     data class ToolCalled(val name: String, val args: Map<String, String>) : AssistantEvent
     data class ToolReturned(val name: String, val result: String) : AssistantEvent
+    /** One raw agent event of [kind], before any filtering; only counted. */
+    data class Raw(val kind: RawKind) : AssistantEvent
     /** The agent used up its [turns] without a final reply. */
     data class TurnsExhausted(val turns: Int) : AssistantEvent
 }
@@ -20,6 +25,7 @@ fun chatEventOf(event: AssistantEvent) = when (event) {
     is AssistantEvent.ToolCalled -> ChatEvent.ToolCalled(event.name, event.args)
     is AssistantEvent.ToolReturned -> ChatEvent.ToolReturned(event.name, event.result)
     is AssistantEvent.TurnsExhausted -> ChatEvent.TurnsExhausted(event.turns)
+    is AssistantEvent.Raw -> ChatEvent.Raw(event.kind)
 }
 
 // The model sometimes writes a tool call as text, like <ctrl42>call:tool_launcher:create_drawer{name:"x"}<ctrl43>; it may still be streaming, so the end is optional.
@@ -69,6 +75,8 @@ data class ChatState(
     val expanded: Set<Int> = emptySet(),
     /** How many steps the agent took before it ran out of turns on the last reply. */
     val stoppedAfter: Int? = null,
+    /** How many raw agent events of each kind the last reply had, for dev mode. */
+    val rawCounts: Map<RawKind, Int> = emptyMap(),
 )
 
 sealed interface ChatEvent {
@@ -79,6 +87,7 @@ sealed interface ChatEvent {
     data class ToolReturned(val name: String, val result: String) : ChatEvent
     data object Done : ChatEvent
     data class TurnsExhausted(val turns: Int) : ChatEvent
+    data class Raw(val kind: RawKind) : ChatEvent
     /** Clears the transcript and starts a fresh conversation. */
     data object NewChat : ChatEvent
     /** Expands or collapses the tool card at row [index]. */
@@ -97,7 +106,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     // One question at a time.
     is ChatEvent.Submit ->
         if (event.text.isBlank() || state.streaming || state.model != ModelStatus.Available) state
-        else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()), streaming = true, error = null, stoppedAfter = null)
+        else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()), streaming = true, error = null, stoppedAfter = null, rawCounts = emptyMap())
     // Streamed text is deltas; it continues the last reply, or starts a new one after a question or a tool card.
     // Raw tool-call text stays in the message, since later tokens continue it; the chat shows it stripped.
     is ChatEvent.Token -> state.messages.lastOrNull()?.takeIf { !it.fromUser && it.tool == null }.let { last ->
@@ -117,6 +126,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     is ChatEvent.ToolsDiscovered -> state.copy(tools = event.tools)
     is ChatEvent.ModelChecked -> state.copy(model = event.check.status, modelReason = event.check.reason, progress = state.progress.takeIf { event.check.status == ModelStatus.Downloading })
     is ChatEvent.DownloadProgressed -> state.copy(model = ModelStatus.Downloading, progress = event.progress)
+    is ChatEvent.Raw -> state.copy(rawCounts = state.rawCounts + (event.kind to (state.rawCounts[event.kind] ?: 0) + 1))
     is ChatEvent.TurnsExhausted -> state.copy(stoppedAfter = event.turns)
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
     is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message)
@@ -150,6 +160,11 @@ fun stoppedText(chat: ChatState) = chat.stoppedAfter?.let { turns ->
     val done = chat.messages.takeLastWhile { !it.fromUser }.mapNotNull { it.tool }.filter { it.result != null }.groupingBy { humanTool(it.name) }.eachCount()
     "Stopped after $turns steps." + if (done.isEmpty()) "" else " Done so far: " + done.entries.joinToString { (name, n) -> if (n == 1) name else "$name \u00d7$n" }
 }
+
+/** "Last reply: 14 text, 2 calls, 1 response" for dev mode. */
+fun rawCountsText(chat: ChatState) = "Last reply: " + listOf(
+    "text" to RawKind.Text, "call" to RawKind.Call, "response" to RawKind.Response,
+).joinToString { (word, kind) -> chat.rawCounts[kind].let { n -> "${n ?: 0} $word" + if (kind != RawKind.Text && n != 1) "s" else "" } }
 
 /** The spinner shows for the whole reply while the model streams. */
 fun working(chat: ChatState) = chat.streaming

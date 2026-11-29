@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.vdhsn.saff.launcher.ActionPermission
 import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.ModelSpeed
+import com.vdhsn.saff.launcher.rawCountsText
 import com.vdhsn.saff.launcher.ModelStage
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
@@ -78,6 +79,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         if (s.devMode) {
             Text("Assistant status: ${state.chat.model} \u2014 ${state.chat.modelReason}", color = Color.White, fontSize = 16.sp)
             Text(state.chat.tools, color = Color.White, fontSize = 16.sp)
+            Text(rawCountsText(state.chat), color = Color.White, fontSize = 16.sp)
             state.chat.error?.let { Text("Last error: $it", color = Color.White, fontSize = 16.sp) }
             TextButton({ onEvent(LauncherEvent.ModelCheckRequested) }) { Text("Check again") }
             // Shown even when the assistant is unavailable, so a model that doesn't work here can be swapped out.
