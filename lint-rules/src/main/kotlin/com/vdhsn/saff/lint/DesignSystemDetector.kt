@@ -6,6 +6,7 @@ import com.android.tools.lint.detector.api.Detector
 import com.android.tools.lint.detector.api.Implementation
 import com.android.tools.lint.detector.api.Issue
 import com.android.tools.lint.detector.api.JavaContext
+import com.android.tools.lint.detector.api.Location
 import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
@@ -25,20 +26,24 @@ class DesignSystemDetector : Detector(), SourceCodeScanner {
         listOf(UCallExpression::class.java, USimpleNameReferenceExpression::class.java)
 
     override fun createUastHandler(context: JavaContext) = object : UElementHandler() {
+        /** Screens already migrated to the design system report as errors, the rest as warnings. */
+        private fun report(rule: Rule, node: UElement?, location: Location, message: String) =
+            context.report(if (context.file.name in MIGRATED_FILES) rule.error else rule.warning, node, location, message)
+
         override fun visitCallExpression(node: UCallExpression) {
             val method = node.resolve() ?: return
             val pkg = context.evaluator.getPackage(method)?.qualifiedName
             val name = unmangled(method)
             if (pkg == MATERIAL3 && name[0].isUpperCase() && name !in THEME_BRIDGE) {
-                context.report(RAW_MATERIAL_COMPONENT, node, context.getLocation(node), "Use the Saffron component instead of material3 `$name`")
+                report(RAW_MATERIAL_COMPONENT, node, context.getLocation(node), "Use the Saffron component instead of material3 `$name`")
             }
             if (pkg == GRAPHICS && name == "Color") {
-                context.report(HARDCODED_COLOR, node, context.getLocation(node), "Use a `Saffron.colors` token instead of a color literal")
+                report(HARDCODED_COLOR, node, context.getLocation(node), "Use a `Saffron.colors` token instead of a color literal")
             }
             if (name == "Text" && pkg == MATERIAL3 || name == "BasicText" && pkg == FOUNDATION_TEXT) {
                 context.evaluator.computeArgumentMapping(node, method).forEach { (argument, parameter) ->
                     if (parameter.name in TEXT_STYLE_PARAMETERS) {
-                        context.report(RAW_TEXT_STYLE, argument, context.getLocation(argument), "Use a `Saffron.typography` style instead of `${parameter.name}`")
+                        report(RAW_TEXT_STYLE, argument, context.getLocation(argument), "Use a `Saffron.typography` style instead of `${parameter.name}`")
                     }
                 }
             }
@@ -49,11 +54,11 @@ class DesignSystemDetector : Detector(), SourceCodeScanner {
             // Color.White does not resolve (its getter is name-mangled), so match the `Color` companion qualifier and the selector's name.
             val color = (parent?.selector as? USimpleNameReferenceExpression)?.identifier
             if ((node.resolve() as? PsiClass)?.qualifiedName == COLOR_COMPANION && color in PALETTE) {
-                context.report(HARDCODED_COLOR, parent, context.getLocation(parent), "Use a `Saffron.colors` token instead of `Color.$color`")
+                report(HARDCODED_COLOR, parent, context.getLocation(parent), "Use a `Saffron.colors` token instead of `Color.$color`")
             }
             val method = node.resolve() as? PsiMethod ?: return
             if (method.name in DIMENSION_UNITS && context.evaluator.getPackage(method)?.qualifiedName == UNIT && isNonZeroLiteral(parent?.receiver)) {
-                context.report(HARDCODED_DIMENSION, parent, context.getLocation(parent), "Use a `Saffron.spacing`, `sizes` or `typography` token instead of a literal")
+                report(HARDCODED_DIMENSION, parent, context.getLocation(parent), "Use a `Saffron.spacing`, `sizes` or `typography` token instead of a literal")
             }
         }
     }
@@ -77,14 +82,23 @@ class DesignSystemDetector : Detector(), SourceCodeScanner {
 
         private fun unmangled(method: PsiMethod) = method.name.substringBefore('-')
 
-        private fun issue(id: String, summary: String) = Issue.create(
-            id, summary, "$summary. Screens take their look from `:designsystem` so it stays in one place.",
-            Category.CORRECTNESS, 5, Severity.WARNING, Implementation(DesignSystemDetector::class.java, Scope.JAVA_FILE_SCOPE),
-        )
+        /** Add a screen's file name here once it has no warnings left, so it cannot regress. */
+        val MIGRATED_FILES = setOf("SearchSettingsScreen.kt")
 
-        val RAW_MATERIAL_COMPONENT = issue("RawMaterialComponent", "material3 component used outside the design system")
-        val HARDCODED_COLOR = issue("HardcodedColor", "Hard-coded color outside the design system tokens")
-        val HARDCODED_DIMENSION = issue("HardcodedDimension", "Hard-coded dp or sp literal outside the design system tokens")
-        val RAW_TEXT_STYLE = issue("RawTextStyle", "Text styled with fontSize or style outside the design system")
+        class Rule(id: String, private val summary: String) {
+            private fun issue(id: String, severity: Severity) = Issue.create(
+                id, summary, "$summary. Screens take their look from `:designsystem` so it stays in one place.",
+                Category.CORRECTNESS, 5, severity, Implementation(DesignSystemDetector::class.java, Scope.JAVA_FILE_SCOPE),
+            )
+
+            val warning = issue(id, Severity.WARNING)
+            val error = issue("${id}Migrated", Severity.ERROR)
+        }
+
+        val RAW_MATERIAL_COMPONENT = Rule("RawMaterialComponent", "material3 component used outside the design system")
+        val HARDCODED_COLOR = Rule("HardcodedColor", "Hard-coded color outside the design system tokens")
+        val HARDCODED_DIMENSION = Rule("HardcodedDimension", "Hard-coded dp or sp literal outside the design system tokens")
+        val RAW_TEXT_STYLE = Rule("RawTextStyle", "Text styled with fontSize or style outside the design system")
+        val ALL = listOf(RAW_MATERIAL_COMPONENT, HARDCODED_COLOR, HARDCODED_DIMENSION, RAW_TEXT_STYLE).flatMap { listOf(it.warning, it.error) }
     }
 }
