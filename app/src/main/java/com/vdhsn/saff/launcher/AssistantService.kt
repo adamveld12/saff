@@ -57,7 +57,7 @@ private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to 
     "create a new drawer only when the user explicitly asks for a new one. " +
     "Refer to drawers and apps by name. Be brief. Never claim a change was made unless the tool said Done. " +
     "When asked to add apps of a kind (finance, travel, ...), pick the matching installed apps yourself and add them; don't ask the user to choose. " +
-    "To search the web, use openWebSearch; search only looks things up inside the launcher."
+    "To open an app, use openApp. To search the web, use openWebSearch; search only looks things up inside the launcher."
 
 /** Gemini Nano through the ML Kit agent API; its tools are [AssistantTools], run as app functions. */
 class MlKitAgentAssistantService(
