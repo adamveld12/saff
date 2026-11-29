@@ -191,6 +191,20 @@ abstract class AssistantTools : AppFunctionService() {
     suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.list(), availableActions(app.actions.deviceState().first()), app.searchSettings.recents(), app.searchSettings.settings())
 
     /**
+     * Opens an installed app.
+     *
+     * @param app The app's name, as listInstalledApps shows it
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun openApp(app: String): String {
+        val entry = appNamed(this.app.apps.list(), app) ?: return "No installed app named $app"
+        if (!this.app.apps.launch(entry.id, null)) return "Couldn't open ${entry.label}"
+        if (this.app.searchSettings.settings().recents) this.app.searchSettings.recordLaunch(entry.id)
+        return "Opened ${entry.label}"
+    }
+
+    /**
      * Opens a web search for the query in the browser, using the search engine set in Search settings.
      *
      * @param query What to search the web for
