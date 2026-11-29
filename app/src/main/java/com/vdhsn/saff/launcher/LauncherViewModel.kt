@@ -166,11 +166,11 @@ class LauncherViewModel(
             LauncherEvent.ModelCheckRequested -> checkModel()
             LauncherEvent.SearchSettingsRequested -> if (state.chat.model == ModelStatus.Unavailable) checkModel()
             is LauncherEvent.Chat -> when (val chat = event.event) {
-                is ChatEvent.Submit -> if (accepted(before.chat, state.chat)) {
+                is ChatEvent.Submit, ChatEvent.Retry -> if (accepted(before.chat, state.chat)) {
                     if (startedChat(before.chat, state.chat)) send(LauncherEvent.Chat(ChatEvent.Started(clock.nowMillis())))
                     chatJob = viewModelScope.launch {
                         try {
-                            assistant.ask(chat.text.trim()).collect { send(LauncherEvent.Chat(chatEventOf(it))) }
+                            assistant.ask(state.chat.messages.last { it.fromUser }.text).collect { send(LauncherEvent.Chat(chatEventOf(it))) }
                             send(LauncherEvent.Chat(ChatEvent.Done))
                         } catch (e: CancellationException) {
                             // A tool may be waiting for the user.
