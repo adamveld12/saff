@@ -58,8 +58,8 @@ fun describeUsage(recents: Map<AppId, Launch>, apps: List<AppEntry>) =
     }.joinToString("\n").ifEmpty { "No app usage recorded" }
 
 /** What [search] finds for [query], one result per line; the web row shows its URL. */
-fun describeSearch(query: String, tab: String, apps: List<AppEntry>, recents: Map<AppId, Launch>, settings: SearchSettings) =
-    search(query, SearchTab.entries.find { it.name.equals(tab, ignoreCase = true) } ?: SearchTab.All, apps, SEARCH_ACTIONS, recents, settings).take(20).joinToString("\n") {
+fun describeSearch(query: String, tab: String, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, Launch>, settings: SearchSettings) =
+    search(query, SearchTab.entries.find { it.name.equals(tab, ignoreCase = true) } ?: SearchTab.All, apps, actions, recents, settings).take(20).joinToString("\n") {
         when (it) {
             is SearchResult.App -> "App: ${it.app.label}"
             is SearchResult.Action -> "Action: ${it.action.label}"
