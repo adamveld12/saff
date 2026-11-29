@@ -35,8 +35,33 @@ class LauncherAppsService(private val context: Context) : AppsService {
     }
     private val iconPx = (ICON_DP * context.resources.displayMetrics.density).roundToInt()
     @Volatile private var last: List<AppEntry>? = null
+    /** Bumped on every package or profile change, so a scan that started before one is not kept as [last]. */
+    @Volatile private var generation = 0
+
+    // Always on, even while the launcher is hidden: the assistant's tools are called from outside and must not see a stale list.
+    init {
+        launcherApps.registerCallback(object : LauncherApps.Callback() {
+            override fun onPackageRemoved(packageName: String, user: UserHandle) = invalidate()
+            override fun onPackageAdded(packageName: String, user: UserHandle) = invalidate()
+            override fun onPackageChanged(packageName: String, user: UserHandle) = invalidate()
+            override fun onPackagesAvailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = invalidate()
+            override fun onPackagesUnavailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = invalidate()
+        })
+        ContextCompat.registerReceiver(
+            context,
+            object : BroadcastReceiver() { override fun onReceive(context: Context, intent: Intent) = invalidate() },
+            IntentFilter().apply {
+                addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+                addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
+    private fun invalidate() { generation++; last = null }
 
     override suspend fun list(): List<AppEntry> = withContext(Dispatchers.IO) {
+        val started = generation
         val fresh = HashMap<AppId, LauncherActivityInfo>()
         for (user in users.userProfiles) {
             ensureActive()
@@ -51,7 +76,7 @@ class LauncherAppsService(private val context: Context) : AppsService {
         infos.keys.retainAll(fresh.keys)
         infos.putAll(fresh)
         // Loading labels is the slow part; a newer change cancels the scan between apps rather than after all of them.
-        fresh.map { (id, info) -> ensureActive(); AppEntry(id, info.label.toString()) }.also { last = it }
+        fresh.map { (id, info) -> ensureActive(); AppEntry(id, info.label.toString()) }.also { if (generation == started) last = it }
     }
 
     override suspend fun cached(): List<AppEntry> = last ?: list()
