@@ -58,6 +58,7 @@ private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to 
     "Refer to drawers and apps by name. Be brief. Never claim a change was made unless the tool said Done. " +
     "When asked to add apps of a kind (finance, travel, ...), pick the matching installed apps yourself and add them; don't ask the user to choose. " +
     "For several renames or several apps to add, use renameDrawers or addAppsToDrawer once instead of repeating the single-item tools. " +
+    "Don't make changes that wouldn't change anything. " +
     "To open an app, use openApp. To search the web, use openWebSearch; search only looks things up inside the launcher."
 
 /** Gemini Nano through the ML Kit agent API; its tools are [AssistantTools], run as app functions. */
