@@ -19,6 +19,9 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.callbackFlow
 import kotlin.math.roundToInt
 
@@ -60,6 +63,8 @@ class SystemActionsService(private val context: Context) : ActionsService {
     }
 
     override fun deviceState(): Flow<DeviceState> = callbackFlow {
+        // Looked up here, not first from a camera callback on the main thread.
+        val torch = torchId
         var torchOn = false
         fun emit() {
             trySend(
@@ -78,19 +83,19 @@ class SystemActionsService(private val context: Context) : ActionsService {
                 ),
             )
         }
-        val torch = object : CameraManager.TorchCallback() {
+        val torchCallback = object : CameraManager.TorchCallback() {
             override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-                if (cameraId == torchId) { torchOn = enabled; emit() }
+                if (cameraId == torch) { torchOn = enabled; launch { emit() } }
             }
 
             override fun onTorchStrengthLevelChanged(cameraId: String, newStrengthLevel: Int) {
-                if (cameraId == torchId) emit()
+                if (cameraId == torch) launch { emit() }
             }
         }
         val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) = emit()
+            override fun onReceive(context: Context, intent: Intent) { launch { emit() } }
         }
-        camera.registerTorchCallback(torch, Handler(Looper.getMainLooper()))
+        camera.registerTorchCallback(torchCallback, Handler(Looper.getMainLooper()))
         ContextCompat.registerReceiver(
             context, receiver,
             IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED).apply { addAction(NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED) },
@@ -98,10 +103,12 @@ class SystemActionsService(private val context: Context) : ActionsService {
         )
         emit()
         awaitClose {
-            camera.unregisterTorchCallback(torch)
+            camera.unregisterTorchCallback(torchCallback)
             context.unregisterReceiver(receiver)
         }
     }
+        // Each read is a binder call and the first one looks up the camera: off the main thread, one at a time so states arrive in order.
+        .flowOn(Dispatchers.IO.limitedParallelism(1))
 
     override fun setTorch(on: Boolean) = try {
         torchId?.let { camera.setTorchMode(it, on) } != null
