@@ -142,6 +142,7 @@ class LauncherViewModel(
                 ensureModel(state)
             }
             // AICore may not have been ready when the launcher started, so look again.
+            LauncherEvent.ModelCheckRequested -> checkModel()
             LauncherEvent.SearchSettingsRequested -> if (state.chat.model == ModelStatus.Unavailable) checkModel()
             is LauncherEvent.Chat -> when (val chat = event.event) {
                 is ChatEvent.Submit -> if (accepted(before.chat, state.chat)) chatJob = viewModelScope.launch {

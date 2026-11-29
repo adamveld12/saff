@@ -2,6 +2,7 @@ package com.vdhsn.saff.launcher
 
 import android.content.Context
 import android.os.Build
+import android.util.Log
 import com.google.mlkit.genai.agent.Agent
 import com.google.mlkit.genai.agent.AgentRunner
 import com.google.mlkit.genai.agent.AgentTool
@@ -11,6 +12,7 @@ import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.Generation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -18,8 +20,8 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 
 interface AssistantService {
-    /** Whether the on-device model can run here; Unavailable on any failure. */
-    suspend fun availability(): ModelStatus
+    /** Whether the on-device model can run here, and why; Unavailable on any failure. */
+    suspend fun availability(): ModelCheck
     /** Downloads the model, emitting its progress; a failure is thrown into the flow. */
     fun download(): Flow<DownloadProgress>
     /** Streams the reply to [text] token by token; the conversation continues across calls. A failure is thrown into the flow. */
@@ -28,6 +30,16 @@ interface AssistantService {
     fun confirmations(): Flow<Confirmation>
     fun answer(confirmed: Boolean)
     fun close()
+}
+
+private const val TAG = "SaffAssistant"
+
+private fun featureStatusName(status: Int) = when (status) {
+    FeatureStatus.UNAVAILABLE -> "UNAVAILABLE"
+    FeatureStatus.DOWNLOADABLE -> "DOWNLOADABLE"
+    FeatureStatus.DOWNLOADING -> "DOWNLOADING"
+    FeatureStatus.AVAILABLE -> "AVAILABLE"
+    else -> "unknown"
 }
 
 private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to answer and to change drawers (named groups of apps). " +
@@ -43,15 +55,25 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
     private val modelLazy = lazy { Generation.getClient() }
     private val model get() = modelLazy.value
 
-    override suspend fun availability() = if (Build.VERSION.SDK_INT < 36) ModelStatus.Unavailable else try {
-        when (model.checkStatus()) {
-            FeatureStatus.AVAILABLE -> ModelStatus.Available
-            FeatureStatus.DOWNLOADABLE -> ModelStatus.Downloadable
-            FeatureStatus.DOWNLOADING -> ModelStatus.Downloading
-            else -> ModelStatus.Unavailable
+    override suspend fun availability(): ModelCheck {
+        val check = try {
+            if (Build.VERSION.SDK_INT < 36) ModelCheck(ModelStatus.Unavailable, "Android SDK ${Build.VERSION.SDK_INT}, needs 36") else {
+                val status = model.checkStatus()
+                val mapped = when (status) {
+                    FeatureStatus.AVAILABLE -> ModelStatus.Available
+                    FeatureStatus.DOWNLOADABLE -> ModelStatus.Downloadable
+                    FeatureStatus.DOWNLOADING -> ModelStatus.Downloading
+                    else -> ModelStatus.Unavailable
+                }
+                ModelCheck(mapped, "FeatureStatus $status ${featureStatusName(status)}")
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ModelCheck(ModelStatus.Unavailable, "${e::class.java.name}: ${e.message}").also { Log.w(TAG, it.reason, e) }
         }
-    } catch (_: Exception) {
-        ModelStatus.Unavailable
+        if (check.status != ModelStatus.Available) Log.w(TAG, "Assistant ${check.status}: ${check.reason}")
+        return check
     }
 
     override fun download() = flow {

@@ -67,6 +67,11 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         }
         SectionHeader("Developer")
         SwitchRow("Enable dev mode", s.devMode) { change(s.copy(devMode = it)) }
+        if (s.devMode) {
+            Text("Assistant status: ${state.chat.model} \u2014 ${state.chat.modelReason}", color = Color.White, fontSize = 16.sp)
+            state.chat.error?.let { Text("Last error: $it", color = Color.White, fontSize = 16.sp) }
+            TextButton({ onEvent(LauncherEvent.ModelCheckRequested) }) { Text("Check again") }
+        }
         SectionHeader("Permissions")
         ActionPermission.entries.forEach {
             val missing = !granted(it, state.device)
