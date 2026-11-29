@@ -49,11 +49,21 @@ import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.Swipe
 import com.vdhsn.saff.launcher.classifySwipe
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 private val dateFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM")
+
+/** Time and date; the only part of home that reads the clock, so a minute tick recomposes just this. */
+@Composable
+private fun Clock(now: () -> LocalDateTime?, onEvent: (LauncherEvent) -> Unit) {
+    now()?.let {
+        Text(it.format(timeFormat), fontSize = 48.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.ClockClicked) })
+        Text(it.format(dateFormat), fontSize = 18.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.DateClicked) })
+    }
+}
 
 private val LABEL_SIZE = 24.sp
 private val LABEL_LINE = 32.sp
@@ -64,7 +74,7 @@ private fun DrawerHeader(label: String, modifier: Modifier) {
 }
 
 @Composable
-fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
+fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?, now: () -> LocalDateTime? = { state.now }) {
     val scrollState = rememberScrollState()
     val openOnPull = rememberOverscrollSwipe { if (it == Swipe.Up) onEvent(LauncherEvent.OpenAppsSearch) }
     Box(
@@ -108,14 +118,12 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
         }
         // Stops above the search bar: drawers scroll up to it and fade out there instead of passing under it.
         Column(Modifier.padding(bottom = SEARCH_BAR_HEIGHT + 8.dp)) {
-            state.now?.let {
-                Text(it.format(timeFormat), fontSize = 48.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.ClockClicked) })
-                Text(it.format(dateFormat), fontSize = 18.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.DateClicked) })
-            }
+            Clock(now, onEvent)
             Spacer(Modifier.height(with(LocalDensity.current) { (LABEL_LINE * 2).toDp() }))
             val autoScroll = remember { AutoScroll(scrollState) }
             CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
             Column(Modifier.fillMaxWidth().scrollFade(scrollState).onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState)) {
+                val byId = remember(state.apps) { state.apps.associateBy { it.id } }
                 ReorderableColumn(
                     keys = state.drawers.map { it.id },
                     onTap = { id, _ -> onEvent(LauncherEvent.DrawerClicked(id)) },
@@ -123,7 +131,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     onReorder = { onEvent(LauncherEvent.DrawersReordered(it)) },
                 ) { id, gestures ->
                     val drawer = state.drawers.first { it.id == id }
-                    val apps = installedApps(drawer, state.apps).associateBy { it.id }
+                    val apps = installedApps(drawer, byId).associateBy { it.id }
                     // The whole drawer, label and content, reacts to touch; apps inside handle their own presses first.
                     Column(gestures) {
                         DrawerHeader(drawer.label, Modifier)

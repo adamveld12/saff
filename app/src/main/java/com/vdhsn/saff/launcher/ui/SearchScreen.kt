@@ -41,7 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
@@ -54,6 +54,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.roundToIntRect
@@ -80,8 +81,12 @@ import com.vdhsn.saff.launcher.visibleTabs
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
-    val results = search(state.query, state.searchTab, state.apps, availableActions(state.device), state.recents, state.settings, state.assistantAvailable)
+fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?, voiceLevel: () -> Float = { state.voiceLevel }) {
+    // Only recomputed when an input changes, not on every animation frame or streamed chat token.
+    val actions = remember(state.device) { availableActions(state.device) }
+    val results = remember(state.query, state.searchTab, state.apps, actions, state.recents, state.settings, state.assistantAvailable) {
+        search(state.query, state.searchTab, state.apps, actions, state.recents, state.settings, state.assistantAvailable)
+    }
     val ask = { query: String -> onEvent(LauncherEvent.SearchTabSelected(SearchTab.Assistant)); onEvent(LauncherEvent.Chat(ChatEvent.Submit(query))) }
     val chatTab = state.searchTab == SearchTab.Assistant || state.searchTab == SearchTab.History
     val focus = remember { FocusRequester() }
@@ -103,7 +108,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
         val cols = maxOf(1, (maxWidth / CELL_WIDTH).toInt())
         // Rows without an icon start and end where the app icons do.
         val inset = if (columns) iconInset(maxWidth, cols) else 24.dp
-        Column(Modifier.fillMaxSize().imePadding().alpha(t).padding(top = SEARCH_BAR_HEIGHT + 24.dp)) {
+        Column(Modifier.fillMaxSize().imePadding().graphicsLayer { alpha = t; clip = t < 1f }.padding(top = SEARCH_BAR_HEIGHT + 24.dp)) {
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 visibleTabs(state.assistantAvailable).forEach { tab ->
                     val selected = tab == state.searchTab
@@ -118,12 +123,16 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                 }
             }
             val grid = rememberLazyGridState()
+            val blank = state.query.isBlank()
+            val ordered = remember(results, columns, state.searchTab, cols, blank) {
+                (if (columns) columnsOrder(results, state.searchTab, cols, blank) else results).distinctBy(::resultKey)
+            }
             if (state.searchTab == SearchTab.Assistant) AssistantChat(state.chat, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
             else if (state.searchTab == SearchTab.History) HistoryView(state, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
             else LazyVerticalGrid(
                 GridCells.Fixed(if (columns) cols else 1), Modifier.fillMaxSize().nestedScroll(closeOnPull).scrollFade(grid), grid,
             ) {
-                items(if (columns) columnsOrder(results, state.searchTab, cols, state.query.isBlank()) else results, span = { GridItemSpan(if (columns && it is SearchResult.App) 1 else maxLineSpan) }) { result ->
+                items(ordered, key = ::resultKey, contentType = ::resultType, span = { GridItemSpan(if (columns && it is SearchResult.App) 1 else maxLineSpan) }) { result ->
                     when (result) {
                         is SearchResult.App -> {
                             val gestures = Modifier
@@ -174,8 +183,8 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                 }
             }
         }
-        SearchPill(Modifier.padding(horizontal = 24.dp).offset(y = lerp(maxHeight - SEARCH_BAR_HEIGHT - 24.dp, 8.dp, t)), { onEvent(LauncherEvent.SearchSettingsRequested) }) {
-            SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, state.voiceLevel.takeIf { state.listening }, chatTab,
+        SearchPill(Modifier.padding(horizontal = 24.dp).offset { IntOffset(0, lerp(maxHeight - SEARCH_BAR_HEIGHT - 24.dp, 8.dp, t).roundToPx()) }, { onEvent(LauncherEvent.SearchSettingsRequested) }) {
+            SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, voiceLevel.takeIf { state.listening }, chatTab,
                 { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { chatTab }) {
                 BasicTextField(
                     state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
@@ -204,4 +213,19 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             }
         }
     }
+}
+
+/** A stable, Bundle-safe key per result, so the grid keeps item state and skips unchanged rows as results change. */
+private fun resultKey(result: SearchResult): String = when (result) {
+    is SearchResult.App -> "app:${result.app.id.component.flattenToShortString()}:${result.app.id.userSerial}"
+    is SearchResult.Action -> "action:${result.action.id}"
+    is SearchResult.Web -> "web"
+    is SearchResult.Assistant -> "assistant"
+}
+
+private fun resultType(result: SearchResult): Int = when (result) {
+    is SearchResult.App -> 0
+    is SearchResult.Action -> 1
+    is SearchResult.Web -> 2
+    is SearchResult.Assistant -> 3
 }

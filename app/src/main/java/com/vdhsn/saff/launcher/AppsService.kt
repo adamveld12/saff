@@ -8,7 +8,10 @@ import kotlinx.coroutines.flow.Flow
 /** App identity: activity + user profile. */
 data class AppId(val component: ComponentName, val userSerial: Long)
 
-data class AppEntry(val id: AppId, val label: String)
+data class AppEntry(val id: AppId, val label: String) {
+    /** [label] folded once, so search doesn't normalize every label on every keystroke; not part of equality. */
+    val folded: String = fold(label)
+}
 
 /** A package uninstalled for one profile. */
 data class RemovedPackage(val packageName: String, val userSerial: Long)
