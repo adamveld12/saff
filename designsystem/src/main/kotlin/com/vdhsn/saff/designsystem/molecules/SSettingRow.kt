@@ -41,10 +41,10 @@ fun SSettingRow(label: String, control: SSettingControl, modifier: Modifier = Mo
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.md),
     ) {
-        if (control is SSettingControl.Radio) SRadio(control.selected, onClick = {})
+        if (control is SSettingControl.Radio) SRadio(control.selected, onClick = control.onClick)
         SText(label, Modifier.weight(1f))
         when (control) {
-            is SSettingControl.Toggle -> SToggle(control.checked, onCheckedChange = {})
+            is SSettingControl.Toggle -> SToggle(control.checked, onCheckedChange = control.onChange)
             is SSettingControl.Value -> SText(control.text, color = Saffron.colors.textSecondary)
             is SSettingControl.Radio -> Unit
         }
