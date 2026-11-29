@@ -35,6 +35,7 @@ import com.vdhsn.saff.launcher.visibleItems
 import com.vdhsn.saff.launcher.collapsible
 import com.vdhsn.saff.launcher.groupedArgs
 import com.vdhsn.saff.launcher.groupedResult
+import com.vdhsn.saff.launcher.stoppedText
 import com.vdhsn.saff.launcher.working
 
 /** The assistant transcript: the question and reply texts, then a confirm or cancel chip while a tool waits, then any error. */
@@ -63,6 +64,14 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
                         Chip("Confirm") { onEvent(LauncherEvent.Chat(ChatEvent.Confirmed)) }
                         Chip("Cancel") { onEvent(LauncherEvent.Chat(ChatEvent.Rejected)) }
                     }
+                }
+            }
+        }
+        stoppedText(chat)?.let { stopped ->
+            item {
+                Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+                    Text(stopped, fontSize = 14.sp, style = textShadow)
+                    Chip("Continue") { onEvent(LauncherEvent.Chat(ChatEvent.Submit("continue"))) }
                 }
             }
         }

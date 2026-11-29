@@ -10,6 +10,7 @@ import com.google.mlkit.genai.agent.AppFunctionAgentTools
 import com.google.mlkit.genai.agent.AgentEvent
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
+import com.google.mlkit.genai.common.GenAiException
 import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerationConfig
@@ -19,6 +20,7 @@ import com.google.mlkit.genai.prompt.ModelPreference
 import com.google.mlkit.genai.prompt.ModelReleaseStage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
@@ -41,6 +43,11 @@ interface AssistantService {
 }
 
 private const val TAG = "SaffAssistant"
+
+private const val MAX_TURNS = 8
+
+/** ML Kit reports an agent that ran out of turns as a [GenAiException] with this error code, possibly wrapped. */
+private fun isMaxTurns(e: Throwable) = generateSequence(e) { it.cause }.any { it is GenAiException && it.errorCode == GenAiException.ErrorCode.MAX_TURNS_EXCEEDED }
 
 private fun featureStatusName(status: Int) = when (status) {
     FeatureStatus.UNAVAILABLE -> "UNAVAILABLE"
@@ -127,14 +134,14 @@ class MlKitAgentAssistantService(
     // The agent discovers our app functions itself; destructive ones ask the user inside AssistantTools.
     private suspend fun runner() = runner ?: AgentRunner(
         context,
-        Agent.builder().setName("Assistant").setInstructions(assistantInstructions(INSTRUCTIONS, app.searchSettings.settings().assistantPrompt, context())).setMaxTurns(8)
+        Agent.builder().setName("Assistant").setInstructions(assistantInstructions(INSTRUCTIONS, app.searchSettings.settings().assistantPrompt, context())).setMaxTurns(MAX_TURNS)
             .enableAppFunctions(true).addAppFunctionIds(functionIds).build(),
         model,
     ).also { runner = it }
 
     override fun ask(text: String) = flow {
         emitAll(runner().getOrCreateSession("chat").runAsync(Content.builder().text(withContext(context(), text)).build()).mapNotNull(::assistantEvent))
-    }
+    }.catch { if (isMaxTurns(it)) emit(AssistantEvent.TurnsExhausted(MAX_TURNS)) else throw it }
 
     override fun confirmations(): Flow<Confirmation> = gate.requests()
 
