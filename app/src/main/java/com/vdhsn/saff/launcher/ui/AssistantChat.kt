@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -64,7 +65,12 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
                 )
             }
         }
-        if (working(chat)) item { CircularProgressIndicator(Modifier.padding(horizontal = 24.dp, vertical = 8.dp).size(20.dp), LocalContentColor.current, strokeWidth = 2.dp) }
+        if (working(chat)) item {
+            Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(20.dp), LocalContentColor.current, strokeWidth = 2.dp)
+                Chip("Stop") { onEvent(LauncherEvent.Chat(ChatEvent.Stop)) }
+            }
+        }
         chat.pendingConfirmation?.let { ask ->
             item {
                 ApprovalCard(ask, { onEvent(LauncherEvent.Chat(ChatEvent.Confirmed)) }) { onEvent(LauncherEvent.Chat(ChatEvent.Rejected)) }

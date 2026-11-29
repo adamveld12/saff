@@ -187,6 +187,8 @@ class LauncherViewModel(
                 ChatEvent.Done, is ChatEvent.TurnsExhausted -> saveChat(state.chat)
                 ChatEvent.Confirmed -> assistant.answer(true)
                 ChatEvent.Rejected -> assistant.answer(false)
+                // Cancelling also answers no to a tool waiting for the user.
+                ChatEvent.Stop -> if (before.chat.streaming) { chatJob?.cancel(); saveChat(state.chat) }
                 else -> Unit
             }
             else -> Unit
