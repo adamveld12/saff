@@ -7,6 +7,8 @@ import androidx.appfunctions.AppFunctionServiceEntryPoint
 import androidx.appfunctions.ExperimentalAppFunctionsApi
 import androidx.appfunctions.metadata.AppFunctionMetadata
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** The assistant's tools: thin calls into the launcher's services. Drawers and apps are named by their label. */
 @OptIn(ExperimentalAppFunctionsApi::class)
@@ -20,8 +22,10 @@ abstract class AssistantTools : AppFunctionService() {
             !app.confirmations.confirm(Confirmation(tool, args.entries.joinToString { "${it.key}: ${it.value}" }))
         ) "Cancelled by the user" else action()
 
-    private suspend fun drawer(label: String, then: suspend (DrawerContent) -> String) =
+    // The agent can run several calls at once, and each read-modify-write of a drawer would overwrite the others.
+    private suspend fun drawer(label: String, then: suspend (DrawerContent) -> String) = drawerWrites.withLock {
         drawerNamed(app.drawers.current().orEmpty(), label)?.let { then(it) } ?: "No drawer named $label"
+    }
 
     private suspend fun named(name: String, then: suspend (String) -> String) =
         name.trim().take(MAX_LABEL).ifEmpty { null }?.let { then(it) } ?: "Name can't be empty"
@@ -50,7 +54,7 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun createDrawer(name: String): String = named(name) { describeSave(app.drawers.create(it, emptyList())) }
+    suspend fun createDrawer(name: String): String = named(name) { drawerWrites.withLock { describeSave(app.drawers.create(it, emptyList())) } }
 
     /**
      * Renames a drawer.
@@ -130,10 +134,10 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun reorderDrawers(drawers: List<String>): String {
+    suspend fun reorderDrawers(drawers: List<String>): String = drawerWrites.withLock {
         val all = app.drawers.current().orEmpty()
         val named = drawers.mapNotNull { drawerNamed(all, it) }.distinct()
-        return describeWrite(app.drawers.setOrder(reordered(named, all).map { it.id }))
+        describeWrite(app.drawers.setOrder(reordered(named, all).map { it.id }))
     }
 
     /**
@@ -177,7 +181,7 @@ abstract class AssistantTools : AppFunctionService() {
     }
 
     /**
-     * Searches the launcher like the search bar: apps, actions and the web search link.
+     * Looks up apps, actions and the web search link inside the launcher, like the search bar. Opens nothing; use openWebSearch for that.
      *
      * @param query The text to search for
      * @param tab One of All, Apps or Actions
@@ -185,4 +189,8 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.list(), availableActions(app.actions.deviceState().first()), app.searchSettings.recents(), app.searchSettings.settings())
+
+    private companion object {
+        val drawerWrites = Mutex()
+    }
 }
