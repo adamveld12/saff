@@ -85,6 +85,8 @@ data class ChatState(
     val stoppedAfter: Int? = null,
     /** How many raw agent events of each kind the last reply had, for dev mode. */
     val rawCounts: Map<RawKind, Int> = emptyMap(),
+    /** The question whose reply stopped because the launcher left the screen, offered for retry. */
+    val interrupted: String? = null,
 )
 
 sealed interface ChatEvent {
@@ -107,18 +109,20 @@ sealed interface ChatEvent {
     data class ModelChecked(val check: ModelCheck) : ChatEvent
     data class DownloadProgressed(val progress: DownloadProgress) : ChatEvent
     data class Failed(val message: String) : ChatEvent
+    /** The reply stopped because the launcher left the screen; on-device AI runs only in the foreground. */
+    data object Interrupted : ChatEvent
     data class ConfirmRequested(val confirmation: Confirmation) : ChatEvent
     data object Confirmed : ChatEvent
     data object Rejected : ChatEvent
 }
 
 fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
-    ChatEvent.NewChat -> state.copy(id = null, messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet(), stoppedAfter = null)
+    ChatEvent.NewChat -> state.copy(id = null, messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet(), stoppedAfter = null, interrupted = null)
     is ChatEvent.ToolToggled -> state.copy(expanded = if (event.index in state.expanded) state.expanded - event.index else state.expanded + event.index)
     // One question at a time.
     is ChatEvent.Submit ->
         if (event.text.isBlank() || state.streaming || state.model != ModelStatus.Available) state
-        else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()), streaming = true, error = null, stoppedAfter = null, rawCounts = emptyMap())
+        else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()), streaming = true, error = null, stoppedAfter = null, rawCounts = emptyMap(), interrupted = null)
     // Streamed text is deltas; it continues the last reply, or starts a new one after a question or a tool card.
     // Raw tool-call text stays in the message, since later tokens continue it; the chat shows it stripped.
     is ChatEvent.Token -> state.messages.lastOrNull()?.takeIf { !it.fromUser && it.tool == null }.let { last ->
@@ -147,9 +151,12 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     is ChatEvent.Started -> state.copy(id = event.id)
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
     is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message)
+    ChatEvent.Interrupted -> state.copy(streaming = false, pendingConfirmation = null, error = INTERRUPTED_TEXT, interrupted = state.messages.lastOrNull { it.fromUser }?.text)
     is ChatEvent.ConfirmRequested -> state.copy(pendingConfirmation = event.confirmation)
     ChatEvent.Confirmed, ChatEvent.Rejected -> state.copy(pendingConfirmation = null)
 }
+
+const val INTERRUPTED_TEXT = "Stopped because you left the launcher. On-device AI only runs while it's on screen."
 
 /** "Tools: N" and the names, comma-separated. */
 fun describeTools(names: List<String>) = "Tools: ${names.size}" + if (names.isEmpty()) "" else " \u2014 ${names.joinToString()}"
