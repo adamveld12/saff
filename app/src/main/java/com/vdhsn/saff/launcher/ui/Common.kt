@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import com.vdhsn.saff.designsystem.tokens.SaffronEffects
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawWithContent
@@ -135,7 +136,7 @@ fun SectionHeader(text: String) =
     Text(text, color = LocalContentColor.current, fontSize = 16.sp, textDecoration = TextDecoration.Underline, modifier = Modifier.padding(top = 16.dp))
 
 /** How far a scrolling list fades out at an edge it can still scroll past. */
-val SCROLL_FADE = 24.dp
+val SCROLL_FADE = SaffronEffects().scrollFade
 
 /**
  * Fades the content to transparent over [SCROLL_FADE] at each edge it can scroll past, so it disappears there instead of being cut off.
