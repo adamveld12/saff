@@ -12,6 +12,7 @@ roborazzi = "1.79.0"
 robolectric = "4.18.1"
 junit = "4.13.2"
 profileinstaller = "1.4.1"
+lint = "32.5.3"  # AGP 9.5.3 + 23: the lint API the build runs with.
 showkase = "1.0.5"
 previewScanner = "0.10.1"
 appfunctions = "1.0.0-alpha13"  # The pairing genai-agent 1.0.0-alpha1 is documented with; it calls into AppFunctions directly.
@@ -40,11 +41,14 @@ composable-preview-scanner = { module = "io.github.sergio-sastre.ComposablePrevi
 showkase = { module = "com.airbnb.android:showkase", version.ref = "showkase" }
 showkase-annotation = { module = "com.airbnb.android:showkase-annotation", version.ref = "showkase" }
 showkase-processor = { module = "com.airbnb.android:showkase-processor", version.ref = "showkase" }
+lint-api = { module = "com.android.tools.lint:lint-api", version.ref = "lint" }
+lint-checks = { module = "com.android.tools.lint:lint-checks", version.ref = "lint" }
 junit = { module = "junit:junit", version.ref = "junit" }
 profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
