@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +22,9 @@ import androidx.compose.ui.unit.sp
 import com.vdhsn.saff.launcher.ChatEvent
 import com.vdhsn.saff.launcher.ChatState
 import com.vdhsn.saff.launcher.LauncherEvent
+import com.vdhsn.saff.launcher.ToolCall
 import com.vdhsn.saff.launcher.chatRows
+import com.vdhsn.saff.launcher.humanTool
 import com.vdhsn.saff.launcher.modelStatusText
 
 /** The assistant transcript: the question and reply texts, then a confirm or cancel chip while a tool waits, then any error. */
@@ -32,8 +35,9 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
     LazyColumn(modifier, list) {
         modelStatusText(chat)?.let { status -> item { Text(status, fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) } }
         items(chat.messages) { message ->
+            if (message.tool != null) return@items ToolCard(message.tool)
             Text(
-                message.text.ifEmpty { "…" }, fontSize = 16.sp, style = textShadow,
+                message.text, fontSize = 16.sp, style = textShadow,
                 color = LocalContentColor.current.copy(alpha = if (message.fromUser) 0.7f else 1f),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             )
@@ -52,6 +56,14 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
         chat.error?.let { item { Text(it, fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) } }
     }
 }
+
+@Composable
+private fun ToolCard(tool: ToolCall) =
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).background(LocalContentColor.current.copy(alpha = 0.12f), RoundedCornerShape(12.dp)).padding(12.dp)) {
+        Text(humanTool(tool.name), fontSize = 16.sp, style = textShadow)
+        tool.args.forEach { (key, value) -> Text("$key: $value", fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f)) }
+        Text(tool.result ?: "Running…", fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f))
+    }
 
 @Composable
 private fun Chip(text: String, onClick: () -> Unit) =

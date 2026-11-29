@@ -7,7 +7,7 @@ import com.google.mlkit.genai.agent.Agent
 import com.google.mlkit.genai.agent.AgentRunner
 import com.google.mlkit.genai.agent.AgentTool
 import com.google.mlkit.genai.agent.AppFunctionAgentTools
-import com.google.mlkit.genai.agent.textTokens
+import com.google.mlkit.genai.agent.AgentEvent
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Content
@@ -23,14 +23,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapNotNull
 
 interface AssistantService {
     /** Whether the on-device model can run here, and why; Unavailable on any failure. */
     suspend fun availability(): ModelCheck
     /** Downloads the model, emitting its progress; a failure is thrown into the flow. */
     fun download(): Flow<DownloadProgress>
-    /** Streams the reply to [text] token by token; the conversation continues across calls. A failure is thrown into the flow. */
-    fun ask(text: String): Flow<String>
+    /** Streams the reply to [text]: text tokens and tool calls; the conversation continues across calls. A failure is thrown into the flow. */
+    fun ask(text: String): Flow<AssistantEvent>
     /** Emits when a tool waits for the user; [answer] resumes it. */
     fun confirmations(): Flow<Confirmation>
     fun answer(confirmed: Boolean)
@@ -115,7 +116,7 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
     ).also { runner = it }
 
     override fun ask(text: String) = flow {
-        emitAll(runner().getOrCreateSession("chat").runAsync(Content.builder().text(text).build()).textTokens())
+        emitAll(runner().getOrCreateSession("chat").runAsync(Content.builder().text(text).build()).mapNotNull(::assistantEvent))
     }
 
     override fun confirmations(): Flow<Confirmation> = asks
@@ -135,6 +136,14 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
         asks.emit(Confirmation(tool, args.entries.joinToString { "${it.key}: ${it.value}" }))
         return try { answer.await() } finally { if (reply === answer) reply = null }
     }
+}
+
+/** Partial texts are deltas (what `textTokens()` emits); the final non-partial text repeats them, so it is dropped. */
+private fun assistantEvent(event: AgentEvent) = when (event) {
+    is AgentEvent.TextMessage -> if (event.isPartial) AssistantEvent.Text(event.text) else null
+    is AgentEvent.FunctionCall -> AssistantEvent.ToolCalled(event.name, event.args.mapValues { it.value.toString() })
+    is AgentEvent.FunctionResponse -> AssistantEvent.ToolReturned(event.name, toolResultText(event.response))
+    else -> null
 }
 
 /** Runs [delegate] after the user agrees, when [needsConfirmation] says it must. */
