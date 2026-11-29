@@ -6,8 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import android.content.res.Configuration
 import android.os.Bundle
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.ComponentActivity
@@ -19,22 +17,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vdhsn.saff.designsystem.molecules.SToast
+import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.designsystem.theme.SaffronTheme
 import com.vdhsn.saff.launcher.ui.DrawerSettingsScreen
 import com.vdhsn.saff.launcher.ui.Dialogs
@@ -93,32 +87,26 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
             val overlay = overlayOpen(state)
             SaffronTheme {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
-                CompositionLocalProvider(LocalContentColor provides Color.White, LocalCachedIcon provides cachedIcon) {
-                    Box(Modifier.fillMaxSize()) {
-                        Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) { now.value } }
-                        if (overlay) Box(
-                            Modifier.fillMaxSize()
-                                // Keeps touches from reaching the hidden home screen.
-                                .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
-                        )
-                        // Hidden, not removed, behind the app picker so its scroll position survives.
-                        state.drawers.find { it.id == state.settingsDrawer }?.let { Box(Modifier.alpha(if (state.dialog is Dialog.Picker) 0f else 1f)) { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) } }
-                        // Search settings, opened from the mic, hides it so the keyboard goes away.
-                        if (state.searchOpen && !state.searchSettingsOpen) SearchScreen(state, viewModel::send, viewModel::icon) { voiceLevel.value }
-                        if (state.searchSettingsOpen) SearchSettingsScreen(state, viewModel::send)
-                        // Last so the app picker draws above drawer settings.
-                        Dialogs(state, viewModel::send, viewModel::icon)
-                        state.message?.let {
-                            Text(
-                                it, color = Color.White,
-                                modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(24.dp)
-                                    .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
-                        }
+                CompositionLocalProvider(LocalCachedIcon provides cachedIcon) {
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) { now.value } }
+                    if (overlay) Box(
+                        Modifier.fillMaxSize()
+                            // Keeps touches from reaching the hidden home screen.
+                            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
+                    )
+                    // Hidden, not removed, behind the app picker so its scroll position survives.
+                    state.drawers.find { it.id == state.settingsDrawer }?.let { Box(Modifier.alpha(if (state.dialog is Dialog.Picker) 0f else 1f)) { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) } }
+                    // Search settings, opened from the mic, hides it so the keyboard goes away.
+                    if (state.searchOpen && !state.searchSettingsOpen) SearchScreen(state, viewModel::send, viewModel::icon) { voiceLevel.value }
+                    if (state.searchSettingsOpen) SearchSettingsScreen(state, viewModel::send)
+                    // Last so the app picker draws above drawer settings.
+                    Dialogs(state, viewModel::send, viewModel::icon)
+                    state.message?.let {
+                        SToast(it, Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(Saffron.spacing.xl))
                     }
                 }
-            }
+                }
             }
             BackHandler { viewModel.send(LauncherEvent.BackPressed) }
         }

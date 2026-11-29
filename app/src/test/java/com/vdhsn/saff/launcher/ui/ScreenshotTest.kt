@@ -4,9 +4,7 @@ import android.content.ComponentName
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -51,7 +49,7 @@ class ScreenshotTest {
 
     @Composable
     private fun Backdrop(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B3A6B), Color(0xFF8A3D6E))))) {
-        CompositionLocalProvider(LocalContentColor provides Color.White, content = content)
+        SaffronTheme(content = content)
     }
 
     private fun capture(name: String, content: @Composable () -> Unit) {
