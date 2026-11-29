@@ -47,8 +47,8 @@ android {
         create("share") {
             initWith(getByName("debug"))
             applicationIdSuffix = null
-            // Ships to testers under the release package, so it gets no component catalog.
-            matchingFallbacks += "release"
+            // Testers get the component catalog, so library modules resolve to their debug variant.
+            matchingFallbacks += "debug"
             manifestPlaceholders["appLabel"] = "Saffron share"
         }
         release {
@@ -59,7 +59,7 @@ android {
         }
     }
 
-    sourceSets.getByName("share").kotlin.directories.add("src/release/java")
+    sourceSets.getByName("share").kotlin.directories.add("src/debug/java")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
