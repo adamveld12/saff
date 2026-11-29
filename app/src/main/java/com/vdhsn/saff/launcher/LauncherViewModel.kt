@@ -99,6 +99,7 @@ class LauncherViewModel(
             }
             is LauncherEvent.LayoutChanged -> launchSave { drawers.setLayout(event.id, event.layout) }
             is LauncherEvent.PinnedChanged -> launchSave { drawers.setPinned(event.id, event.pinned) }
+            is LauncherEvent.ShowLabelsChanged -> launchSave { drawers.setShowLabels(event.id, event.show) }
             is LauncherEvent.SettingsLabelSaved -> launchIo {
                 when (drawers.rename(event.id, event.label)) {
                     SaveResult.Saved -> Unit

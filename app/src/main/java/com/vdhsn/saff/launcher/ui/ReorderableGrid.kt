@@ -49,6 +49,7 @@ fun <K : Any> ReorderableGrid(
     onTap: (K, IntRect?) -> Unit,
     onMenu: (K) -> Unit,
     onReorder: (List<K>) -> Unit,
+    showLabels: Boolean = true,
     item: @Composable (K, Modifier) -> Unit,
 ) {
     val coordsByKey = remember { HashMap<K, LayoutCoordinates>() }
@@ -75,7 +76,7 @@ fun <K : Any> ReorderableGrid(
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val cellHeight = appCellHeight()
+        val cellHeight = appCellHeight(showLabels)
         val cols = maxOf(1, (maxWidth / CELL_WIDTH).toInt())
         val cellW = maxWidth / cols
         val cellWPx = with(density) { cellW.toPx() }

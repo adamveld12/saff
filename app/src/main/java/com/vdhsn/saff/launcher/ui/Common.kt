@@ -53,11 +53,11 @@ val textShadow = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offse
 
 /** Icon + name row; the caller supplies gestures and padding through [modifier]. */
 @Composable
-fun AppRow(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier) {
+fun AppRow(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier, showLabel: Boolean = true) {
     val icon = produceState<ImageBitmap?>(null, app.id) { value = loadIcon(app.id) }.value
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) Image(icon, null, Modifier.size(ICON_DP.dp)) else Spacer(Modifier.size(ICON_DP.dp))
-        Text(app.label, fontSize = 18.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
+        if (showLabel) Text(app.label, fontSize = 18.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
     }
 }
 
@@ -94,20 +94,20 @@ fun rememberOverscrollSwipe(onSwipe: (Swipe) -> Unit): NestedScrollConnection {
 private val CELL_LABEL_SIZE = 12.sp
 private val CELL_LABEL_LINE = 14.sp
 
-/** Height of an [AppCell]: icon plus two label lines, so it grows with the system font scale and all cells match. */
+/** Height of an [AppCell]: icon plus two label lines (none without labels), so it grows with the system font scale and all cells match. */
 @Composable
-fun appCellHeight(): Dp = with(LocalDensity.current) { (12.dp + ICON_DP.dp + CELL_LABEL_LINE.toDp() * 2) }
+fun appCellHeight(showLabel: Boolean = true): Dp = with(LocalDensity.current) { (12.dp + ICON_DP.dp + if (showLabel) CELL_LABEL_LINE.toDp() * 2 else 0.dp) }
 
 /** Distance from the grid's outer edge to the first (and last) column's icon, which is centred in a cell of width / [cols]. */
 fun iconInset(width: Dp, cols: Int): Dp = (width / cols - ICON_DP.dp) / 2
 
 /** Icon with its name below, up to two lines; the caller supplies gestures and size through [modifier]. */
 @Composable
-fun AppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier) {
+fun AppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier, showLabel: Boolean = true) {
     val icon = produceState<ImageBitmap?>(null, app.id) { value = loadIcon(app.id) }.value
     Column(modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         if (icon != null) Image(icon, null, Modifier.size(ICON_DP.dp)) else Spacer(Modifier.size(ICON_DP.dp))
-        Text(app.label, style = textShadow, fontSize = CELL_LABEL_SIZE, lineHeight = CELL_LABEL_LINE, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        if (showLabel) Text(app.label, style = textShadow, fontSize = CELL_LABEL_SIZE, lineHeight = CELL_LABEL_LINE, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

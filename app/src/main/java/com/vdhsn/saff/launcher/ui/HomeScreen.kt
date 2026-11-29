@@ -143,11 +143,11 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                             val reorder = { ids: List<AppId> -> onEvent(DrawerAppsEvent.Reorder(drawer.id, ids)) }
                             if (drawer.layout == DrawerLayout.ROWS) {
                                 ReorderableColumn(apps.keys.toList(), tap, menu, reorder) { app, appGestures ->
-                                    AppRow(apps.getValue(app), loadIcon, appGestures.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp))
+                                    AppRow(apps.getValue(app), loadIcon, appGestures.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp), drawer.showLabels)
                                 }
                             } else {
-                                ReorderableGrid(apps.keys.toList(), tap, menu, reorder) { app, cellGestures ->
-                                    AppCell(apps.getValue(app), loadIcon, cellGestures)
+                                ReorderableGrid(apps.keys.toList(), tap, menu, reorder, drawer.showLabels) { app, cellGestures ->
+                                    AppCell(apps.getValue(app), loadIcon, cellGestures, drawer.showLabels)
                                 }
                             }
                         }
