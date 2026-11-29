@@ -10,15 +10,16 @@ Saffron replaces your home screen with a short list of named drawers. Tap a draw
 
 ## Features
 
-- **Drawers** with your own labels, emoji included
-- **Configurable rows and columns** per drawer
+- **Drawers** with your own labels, emoji included, and configurable rows and columns
 - **All apps** grid, one swipe up
+- **Universal search** across apps, device actions and the web, with voice input, configurable results and search engine, and recent app suggestions
+- **Device actions** such as brightness and Do Not Disturb
+- **On-device assistant** on supported devices, powered by Gemini Nano, to answer questions and help manage drawers and apps; change approvals are configurable
 - **Wallpaper** with adaptive text colour for readability
-- **Universal search** across apps, device actions and the web, with a configurable web engine and voice input
 
 ## Privacy
 
-Saffron declares no internet permission, has no tracking and no analytics. Nothing leaves your device. See the [privacy policy](https://adamveld12.github.io/saff/privacy).
+Saffron declares no internet permission and has no ads, tracking or analytics. Settings and launcher data stay on your device. Web searches open in your browser, and voice input uses the device's speech recognizer; those services handle data under their own policies. See the [privacy policy](https://adamveld12.github.io/saff/privacy).
 
 ## Install
 
@@ -29,37 +30,44 @@ Download the latest APK from [GitHub Releases](https://github.com/adamveld12/saf
 ```sh
 ./bootstrap.sh        # once: installs mise, JDK 21 and the Android SDK
 mise run build        # debug APK
-mise run check        # debug + release builds and workflow lint
+mise run check        # debug and release builds, Android lint, architecture tests and workflow lint
 mise run install      # install the debug APK on a connected device
 ```
 
 | Task | What it does |
 | --- | --- |
-| `setup` | Prepare a fresh checkout (Android SDK) |
+| `setup` | Install the pinned Android SDK and prepare a fresh checkout |
 | `build` | Build the debug APK |
-| `build:release` | Build the release APK |
-| `check` | Per-commit check: debug and release builds plus lint |
+| `build:share` | Build a debug-signed APK with the release package name for Play internal app sharing |
+| `build:release`, `bundle:release` | Build the release APK or AAB |
+| `check` | Build debug and release; run Android lint, Konsist architecture tests and workflow lint |
+| `check:fast` | Build debug and run Android lint |
 | `lint:ci` | Lint the GitHub workflows with actionlint |
-| `install` | `adb install -r` the debug APK |
+| `screenshot:record`, `screenshot:verify` | Record or verify app and design-system screenshot goldens |
+| `install` | Build and install the debug APK on a connected device |
 | `clean` | Remove build outputs |
 | `keys:release`, `keys:debug` | Generate signing keystores and print their base64 |
 
 ## Tech stack
 
-Kotlin, Jetpack Compose (Material 3), Room, and MVI with pure reducers (`(State, Event) -> State`). Stateful things sit behind small service interfaces.
+Kotlin and Jetpack Compose, with Room for drawer storage. State changes use MVI-style pure reducers (`(State, Event) -> State`); Android APIs and other stateful work sit behind service interfaces. The on-device assistant uses ML Kit's Gemini Nano agent API and app functions.
+
+The `:designsystem` module owns UI tokens and components, which app screens compose. Custom Android lint rules and Konsist architecture tests enforce the design-system boundaries. Debug builds include a component catalog under Search settings → Developer.
 
 ## Project structure
 
 ```
-app/src/main/java/com/vdhsn/saff/launcher/     reducers, view model, services
-app/src/main/java/com/vdhsn/saff/launcher/ui/  Compose screens
-.github/                                 CI workflows and changelog script
-mise.toml                                tools and tasks
+app/             launcher, Compose screens, services and Room schemas
+designsystem/    UI tokens and reusable components
+lint-rules/      custom Android lint rules
+konsist/         architecture tests
+.github/         CI workflows and changelog script
+mise.toml        tools and tasks
 ```
 
 ## Releasing
 
-Every push to `trunk` publishes a signed pre-release APK. See [RELEASING.md](RELEASING.md) for signing setup and promotion to stable.
+Every push to `trunk` publishes a signed pre-release APK and AAB. Pre-releases can be promoted to stable; see [RELEASING.md](RELEASING.md) for signing, Google Play and promotion details.
 
 ## Contributing
 
