@@ -196,7 +196,7 @@ fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelSt
 /** A submitted question started a reply: streaming flipped on. */
 fun accepted(before: ChatState, after: ChatState) = !before.streaming && after.streaming
 
-private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer", "setSearchSetting", "renameDrawer")
+private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer", "setSearchSetting", "renameDrawer", "renameDrawers")
 
 /** Destructive tools ask first, unless [yolo]. Matches by suffix, as discovered tool names may carry a prefix. */
 fun needsConfirmation(tool: String, yolo: Boolean) = !yolo && destructiveTools.any { tool.endsWith(it) }
