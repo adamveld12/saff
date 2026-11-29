@@ -22,6 +22,10 @@ import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.ToolCall
 import java.time.LocalDateTime
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +63,12 @@ class ScreenshotTest {
 
     @Test fun homeFew() = capture("home-few") {
         HomeScreen(state(listOf(drawer(1, DrawerLayout.COLUMNS), drawer(2, DrawerLayout.ROWS, pinned = false)), expanded = null), {}, { null })
+    }
+
+    private val icon = ImageBitmap(96, 96).also { Canvas(it).drawCircle(Offset(48f, 48f), 44f, Paint().apply { color = Color(0xFFFFC857) }) }
+
+    @Test fun homeLabels() = capture("home-labels") {
+        HomeScreen(state(listOf(drawer(1, DrawerLayout.COLUMNS).copy(showLabels = false), drawer(2, DrawerLayout.COLUMNS))), {}, { icon })
     }
 
     @Test fun assistantChat() = capture("assistant-chat") {
