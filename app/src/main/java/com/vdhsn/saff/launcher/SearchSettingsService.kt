@@ -31,6 +31,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         prefs.getBoolean("apps", true), prefs.getBoolean("actions", true), prefs.getBoolean("web", true),
         prefs.enum("default_tab", SearchTab.All), prefs.getBoolean("recents_on", true),
         prefs.enum("app_layout", DrawerLayout.COLUMNS), prefs.getBoolean("assistant_yolo", false), prefs.getBoolean("dev_mode", false),
+        prefs.enum("model_stage", ModelStage.Stable), prefs.enum("model_speed", ModelSpeed.Fast),
     )
 
     // Read when collected, not when notified, so a stale value can't overwrite a newer save; recents writes are ignored.
@@ -45,6 +46,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         .putBoolean("apps", settings.apps).putBoolean("actions", settings.actions).putBoolean("web", settings.web)
         .putString("default_tab", settings.defaultTab.name).putBoolean("recents_on", settings.recents).putString("app_layout", settings.appLayout.name)
         .putBoolean("assistant_yolo", settings.assistantYolo).putBoolean("dev_mode", settings.devMode)
+        .putString("model_stage", settings.modelStage.name).putString("model_speed", settings.modelSpeed.name)
         .apply()
 
     // One "component|userSerial|time|count" entry per app; entries without a count are dropped.

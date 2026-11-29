@@ -12,6 +12,11 @@ import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.prompt.GenerationConfig
+import com.google.mlkit.genai.prompt.GenerativeModel
+import com.google.mlkit.genai.prompt.ModelConfig
+import com.google.mlkit.genai.prompt.ModelPreference
+import com.google.mlkit.genai.prompt.ModelReleaseStage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -50,16 +55,28 @@ private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to 
     "Refer to drawers and apps by name. Be brief. Never claim a change was made unless the tool said Done."
 
 /** Gemini Nano through the ML Kit agent API; its tools are [AssistantTools], run as app functions. */
-class MlKitAgentAssistantService(private val context: Context, private val yolo: () -> Boolean) : AssistantService {
+class MlKitAgentAssistantService(private val context: Context, private val yolo: () -> Boolean, private val choice: () -> Pair<ModelStage, ModelSpeed>) : AssistantService {
     private val asks = MutableSharedFlow<Confirmation>(extraBufferCapacity = 1)
     private var reply: CompletableDeferred<Boolean>? = null
     private var runner: AgentRunner? = null
 
-    // App functions need Android 16.
-    private val modelLazy = lazy { Generation.getClient() }
-    private val model get() = modelLazy.value
+    private var client: Pair<Pair<ModelStage, ModelSpeed>, GenerativeModel>? = null
 
-    // Created up front so its AICore binding can finish before the first status check.
+    /** The client for the chosen model; a new choice closes the old client and the agent built on it. */
+    private val model: GenerativeModel get() {
+        val chosen = choice()
+        client?.takeIf { it.first == chosen }?.let { return it.second }
+        runner?.close(); runner = null
+        client?.second?.close()
+        return Generation.getClient(GenerationConfig.Builder().apply {
+            modelConfig = ModelConfig.Builder().apply {
+                releaseStage = if (chosen.first == ModelStage.Preview) ModelReleaseStage.PREVIEW else ModelReleaseStage.STABLE
+                preference = if (chosen.second == ModelSpeed.Full) ModelPreference.FULL else ModelPreference.FAST
+            }.build()
+        }.build()).also { client = chosen to it }
+    }
+
+    // App functions need Android 16. Created up front so its AICore binding can finish before the first status check.
     init { if (Build.VERSION.SDK_INT >= 36) runCatching { model } }
 
     /** Right after the client is made, AICore may not be bound yet and checkStatus throws a NullPointerException; wait and try again. */
@@ -124,7 +141,7 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
         reply?.complete(false)
         runner?.close()
         runner = null
-        if (modelLazy.isInitialized()) model.close()
+        client?.second?.close(); client = null
     }
 
     private suspend fun confirm(tool: String, args: Map<String, Any>): Boolean {

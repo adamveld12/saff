@@ -124,7 +124,10 @@ class LauncherViewModel(
                 if (!done) send(LauncherEvent.ActionFailed("Couldn't run ${it.label}"))
             }
             is LauncherEvent.VoiceHeard -> if (event.voice == VoiceEvent.Failed) send(LauncherEvent.ActionFailed("Didn't catch that"))
-            is LauncherEvent.SearchSettingsChanged -> searchSettings.save(event.settings)
+            is LauncherEvent.SearchSettingsChanged -> {
+                searchSettings.save(event.settings)
+                if (modelChanged(before.settings, event.settings)) checkModel()
+            }
             LauncherEvent.RecentsCleared -> searchSettings.clearRecents()
             is LauncherEvent.TorchStrengthChanged -> actions.setTorchLevel(state.device.torchLevel)
             is LauncherEvent.BrightnessChanged -> actions.setBrightness(event.fraction)
