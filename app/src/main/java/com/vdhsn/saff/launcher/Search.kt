@@ -2,6 +2,7 @@ package com.vdhsn.saff.launcher
 
 import java.net.URLEncoder
 
+/** Keep the setSearchSetting KDoc in AssistantTools in step with these. */
 enum class SearchTab { All, Apps, Actions, Assistant }
 
 /** The tabs to show; the assistant's only when it is [assistantAvailable]. */
@@ -21,7 +22,7 @@ data class SearchAction(
     val panel: String? = null,
 )
 
-/** Web search engines; [url] holds %s where the query goes. */
+/** Web search engines; [url] holds %s where the query goes. Keep the setSearchSetting KDoc in AssistantTools in step with these (Custom excluded). */
 enum class WebEngine(val label: String, val url: String) {
     Google("Google", "https://www.google.com/search?q=%s"),
     DuckDuckGo("DuckDuckGo", "https://duckduckgo.com/?q=%s"),

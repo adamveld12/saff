@@ -105,7 +105,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                 visibleTabs(state.assistantAvailable).forEach { tab ->
                     val selected = tab == state.searchTab
                     Text(
-                        if (tab == SearchTab.Assistant) assistantPillLabel(state.chat) else tab.name, fontSize = 14.sp, style = textShadow,
+                        if (tab == SearchTab.Assistant) assistantPillLabel(state.chat) else tab.name, fontSize = 14.sp, style = textShadow.copy(fontFeatureSettings = "tnum"),
                         color = LocalContentColor.current.copy(alpha = if (selected) 1f else 0.6f),
                         modifier = Modifier
                             .background(LocalContentColor.current.copy(alpha = if (selected) 0.18f else 0f), CircleShape)
