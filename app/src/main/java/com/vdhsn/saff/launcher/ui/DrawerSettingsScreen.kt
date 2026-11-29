@@ -25,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.ImageBitmap
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.Dialog
-import com.vdhsn.saff.launcher.homeContentColor
 import com.vdhsn.saff.launcher.installedApps
 import com.vdhsn.saff.launcher.DrawerContent
 import com.vdhsn.saff.launcher.DrawerLayout
@@ -46,7 +45,7 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
     val autoScroll = remember { AutoScroll(scrollState) }
     CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
-    BackButton(homeContentColor(state)) { onEvent(LauncherEvent.BackPressed) }
+    BackButton(Color.White) { onEvent(LauncherEvent.BackPressed) }
     Column(
         Modifier.weight(1f)
             .onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
