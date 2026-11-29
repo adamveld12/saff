@@ -2,6 +2,7 @@ package com.vdhsn.saff.launcher
 
 import android.content.ComponentName
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Index
@@ -33,6 +34,7 @@ data class DrawerEntity(
     @ColumnInfo(defaultValue = "COLUMNS") val layout: DrawerLayout = DrawerLayout.COLUMNS,
     @ColumnInfo(defaultValue = "0") val pinned: Boolean = false,
     @ColumnInfo(defaultValue = "1") val showLabels: Boolean = true,
+    @ColumnInfo(defaultValue = "0") val widgetsAbove: Boolean = false,
 )
 
 @Entity(
@@ -47,9 +49,24 @@ data class DrawerAppEntity(
     val position: Int,
 )
 
+@Entity(
+    tableName = "drawer_widget",
+    foreignKeys = [ForeignKey(DrawerEntity::class, ["id"], ["drawerId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("drawerId")],
+)
+data class DrawerWidgetEntity(
+    @PrimaryKey val appWidgetId: Int,
+    val drawerId: Long,
+    /** The provider's flattened component name; its package says when the widget goes away. */
+    val provider: String,
+    val position: Int,
+    val rows: Int,
+)
+
 data class DrawerWithApps(
     @Embedded val drawer: DrawerEntity,
     @Relation(parentColumn = "id", entityColumn = "drawerId") val apps: List<DrawerAppEntity>,
+    @Relation(parentColumn = "id", entityColumn = "drawerId") val widgets: List<DrawerWidgetEntity>,
 )
 
 @Dao
@@ -72,6 +89,21 @@ abstract class DrawerDao {
     @Query("DELETE FROM drawer_app WHERE userSerial = :userSerial AND substr(componentName, 1, length(:packageName) + 1) = :packageName || '/'")
     abstract suspend fun removePackage(packageName: String, userSerial: Long)
     @Query("DELETE FROM drawer_app WHERE drawerId = :id") abstract suspend fun clearApps(id: Long)
+    @Insert abstract suspend fun insertWidgets(widgets: List<DrawerWidgetEntity>)
+    @Query("DELETE FROM drawer_widget WHERE drawerId = :id") abstract suspend fun clearWidgets(id: Long)
+    @Query("UPDATE drawer SET widgetsAbove = :above WHERE id = :id") abstract suspend fun setWidgetsAbove(id: Long, above: Boolean)
+    @Query("SELECT appWidgetId FROM drawer_widget WHERE substr(provider, 1, length(:packageName) + 1) = :packageName || '/'")
+    abstract suspend fun widgetIdsOf(packageName: String): List<Int>
+    @Query("DELETE FROM drawer_widget WHERE appWidgetId IN (:ids)") abstract suspend fun deleteWidgets(ids: List<Int>)
+
+    @Transaction
+    open suspend fun setWidgets(id: Long, widgets: List<DrawerWidget>) {
+        clearWidgets(id)
+        insertWidgets(widgets.mapIndexed { index, w -> DrawerWidgetEntity(w.id, id, w.provider.flattenToString(), index, w.rows) })
+    }
+
+    @Transaction
+    open suspend fun removeWidgetsOf(packageName: String) = widgetIdsOf(packageName).also { deleteWidgets(it) }
 
     @Transaction
     open suspend fun create(label: String, apps: List<AppId>) {
@@ -117,7 +149,10 @@ abstract class ChatDao {
     }
 }
 
-@Database(entities = [DrawerEntity::class, DrawerAppEntity::class, ChatEntity::class], version = 6, exportSchema = true)
+@Database(
+    entities = [DrawerEntity::class, DrawerAppEntity::class, DrawerWidgetEntity::class, ChatEntity::class], version = 7, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 6, to = 7)],
+)
 abstract class SaffDatabase : RoomDatabase() {
     abstract fun drawerDao(): DrawerDao
     abstract fun chatDao(): ChatDao
@@ -196,6 +231,10 @@ private fun DrawerWithApps.toContent() = DrawerContent(
     drawer.layout,
     drawer.pinned,
     drawer.showLabels,
+    widgets.sortedBy { it.position }.mapNotNull { row ->
+        ComponentName.unflattenFromString(row.provider)?.let { DrawerWidget(row.appWidgetId, it, row.rows) }
+    },
+    drawer.widgetsAbove,
 )
 
 class RoomDrawersService(database: SaffDatabase) : DrawersService {
@@ -227,6 +266,9 @@ class RoomDrawersService(database: SaffDatabase) : DrawersService {
     override suspend fun setPinned(id: Long, pinned: Boolean) = save { dao.setPinned(id, pinned) }
     override suspend fun setShowLabels(id: Long, show: Boolean) = save { dao.setShowLabels(id, show) }
     override suspend fun setApps(id: Long, apps: List<AppId>) = save { dao.setApps(id, apps) }
+    override suspend fun setWidgets(id: Long, widgets: List<DrawerWidget>) = save { dao.setWidgets(id, widgets) }
+    override suspend fun setWidgetsAbove(id: Long, above: Boolean) = save { dao.setWidgetsAbove(id, above) }
+    override suspend fun removeWidgetsOf(packageName: String) = try { dao.removeWidgetsOf(packageName) } catch (_: SQLiteException) { null }
     override suspend fun removePackage(packageName: String, userSerial: Long) = save { dao.removePackage(packageName, userSerial) }
     override suspend fun setOrder(ids: List<Long>) = save { dao.setOrder(ids) }
 }
