@@ -22,10 +22,11 @@ fun chatEventOf(event: AssistantEvent) = when (event) {
 // The model sometimes writes a tool call as text, like <ctrl42>call:tool_launcher:create_drawer{name:"x"}<ctrl43>; it may still be streaming, so the end is optional.
 private val rawToolCall = Regex("<ctrl\\d+>call:.*?(<ctrl\\d+>|\\z)", RegexOption.DOT_MATCHES_ALL)
 
-private const val RAW_TOOL_CALL_ERROR = "This model can't call tools here. Try the Preview model in Search settings \u2192 Developer."
+// The tail of a call the agent did catch can still leak into the text, like `Finance Apps<ctrl46>}<ctrl43>`: drop everything up to its last control token.
+private val callTail = Regex(".*<ctrl\\d+>", RegexOption.DOT_MATCHES_ALL)
 
-/** [text] without raw tool-call text. */
-fun stripToolCall(text: String) = rawToolCall.replace(text, "").trim()
+/** [text] without raw tool-call text or leaked call fragments. */
+fun stripToolCall(text: String) = callTail.replace(rawToolCall.replace(text, ""), "").trim()
 
 /** "createDrawer" or "tool_launcher:create_drawer" become "Create drawer". */
 fun humanTool(name: String) =
@@ -80,12 +81,11 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
         if (event.text.isBlank() || state.streaming || state.model != ModelStatus.Available) state
         else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()), streaming = true, error = null)
     // Streamed text is deltas; it continues the last reply, or starts a new one after a question or a tool card.
-    // Raw tool-call text stays in the message, since later tokens continue it; the chat shows it stripped, and the error says why.
+    // Raw tool-call text stays in the message, since later tokens continue it; the chat shows it stripped.
     is ChatEvent.Token -> state.messages.lastOrNull()?.takeIf { !it.fromUser && it.tool == null }.let { last ->
         val text = (last?.text.orEmpty()) + event.text
         state.copy(
             messages = state.messages.dropLast(if (last == null) 0 else 1) + ChatMessage(false, text),
-            error = if (rawToolCall.containsMatchIn(text)) RAW_TOOL_CALL_ERROR else state.error,
         )
     }
     is ChatEvent.ToolCalled -> state.copy(messages = state.messages + ChatMessage(false, "", ToolCall(event.name, event.args)))

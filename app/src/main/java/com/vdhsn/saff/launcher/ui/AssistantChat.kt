@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +70,7 @@ private fun ToolCard(tool: ToolCall) =
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).background(LocalContentColor.current.copy(alpha = 0.12f), RoundedCornerShape(12.dp)).padding(12.dp)) {
         Text(humanTool(tool.name), fontSize = 16.sp, style = textShadow)
         tool.args.forEach { (key, value) -> Text("$key: $value", fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f)) }
-        Text(tool.result ?: "Running…", fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f))
+        Text(tool.result ?: "Running…", fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f), maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 
 @Composable
