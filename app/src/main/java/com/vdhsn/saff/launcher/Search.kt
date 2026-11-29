@@ -73,6 +73,7 @@ sealed interface SearchResult {
     data class App(val app: AppEntry) : SearchResult
     data class Action(val action: SearchAction) : SearchResult
     data class Web(val query: String) : SearchResult
+    data class Assistant(val query: String) : SearchResult
 }
 
 private val nonWord = Regex("[^\\p{L}\\p{N}]+")
@@ -100,10 +101,10 @@ private val byRelevance = compareBy<Hit>({ it.rank }, { -it.launchedAt })
 private fun byLaunches(launched: Map<AppId, Launch>) = compareByDescending<AppEntry> { launched[it.id]?.count ?: 0 }.thenByDescending { launched[it.id]?.at ?: 0L }
 
 /**
- * Results for [query] on [tab]: one list by match quality then recency; All ends with the web row.
+ * Results for [query] on [tab]: one list by match quality then recency; All ends with the web row, then the ask-the-assistant row when [assistantAvailable].
  * Result types switched off are left out. A blank query gives on All up to 4 recent apps and 4 actions, then every other app A–Z; on Apps all apps by launch count; on Actions all actions.
  */
-fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, Launch>, settings: SearchSettings): List<SearchResult> {
+fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, Launch>, settings: SearchSettings, assistantAvailable: Boolean = false): List<SearchResult> {
     val needle = fold(query.trim())
     val showApps = tab != SearchTab.Actions && settings.apps
     val showActions = tab != SearchTab.Apps && settings.actions
@@ -123,15 +124,16 @@ fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<Se
         (listOf(action.label) + action.keywords).mapNotNull { matchRank(it, needle) }.minOrNull()?.let { Hit(it, 0L, SearchResult.Action(action)) }
     }
     val web = if (tab == SearchTab.All && webTemplate(settings) != null) listOf(SearchResult.Web(query.trim())) else emptyList()
-    return (appHits + actionHits).sortedWith(byRelevance).map { it.result } + web
+    val assistant = if (tab == SearchTab.All && assistantAvailable) listOf(SearchResult.Assistant(query.trim())) else emptyList()
+    return (appHits + actionHits).sortedWith(byRelevance).map { it.result } + web + assistant
 }
 
 /**
- * Column layout order for [results]: a first row of at most [cols] apps (on All only; with a blank query just the leading recent apps), then the actions, the other apps, and the web row.
+ * Column layout order for [results]: a first row of at most [cols] apps (on All only; with a blank query just the leading recent apps), then the actions, the other apps, the web row and the assistant row.
  * Apps and Actions tabs keep their order, so apps there all fall in the grid below.
  */
 fun columnsOrder(results: List<SearchResult>, tab: SearchTab, cols: Int, blank: Boolean): List<SearchResult> {
     val apps = results.filterIsInstance<SearchResult.App>()
     val head = if (tab != SearchTab.All) 0 else if (blank) results.takeWhile { it is SearchResult.App }.size.coerceAtMost(cols) else cols
-    return apps.take(head) + results.filterIsInstance<SearchResult.Action>() + apps.drop(head) + results.filterIsInstance<SearchResult.Web>()
+    return apps.take(head) + results.filterIsInstance<SearchResult.Action>() + apps.drop(head) + results.filterIsInstance<SearchResult.Web>() + results.filterIsInstance<SearchResult.Assistant>()
 }

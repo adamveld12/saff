@@ -265,6 +265,7 @@ fun describeSearch(query: String, tab: String, apps: List<AppEntry>, actions: Li
             is SearchResult.App -> "App: ${it.app.label}"
             is SearchResult.Action -> "Action: ${it.action.label}"
             is SearchResult.Web -> "Web: ${webSearchUrl(settings, it.query)}"
+            is SearchResult.Assistant -> "Assistant: ${it.query}"
         }
     }.ifEmpty { "No results" }
 
