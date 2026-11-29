@@ -23,9 +23,13 @@ abstract class AssistantTools : AppFunctionService() {
         ) "Cancelled by the user" else action()
 
     // The agent can run several calls at once, and each read-modify-write of a drawer would overwrite the others.
-    private suspend fun drawer(label: String, then: suspend (DrawerContent) -> String) = drawerWrites.withLock {
+    private suspend fun drawer(label: String, then: suspend (DrawerContent) -> String) = drawerWrites.withLock { drawerUnlocked(label, then) }
+
+    /** For callers that already hold [drawerWrites]. */
+    private suspend fun drawerUnlocked(label: String, then: suspend (DrawerContent) -> String) =
         drawerNamed(app.drawers.current().orEmpty(), label)?.let { then(it) } ?: "No drawer named $label"
-    }
+
+    private suspend fun renamed(d: DrawerContent, name: String) = named(name) { describeSave(app.drawers.rename(d.id, it)) }
 
     private suspend fun named(name: String, then: suspend (String) -> String) =
         name.trim().take(MAX_LABEL).ifEmpty { null }?.let { then(it) } ?: "Name can't be empty"
@@ -65,8 +69,22 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun renameDrawer(drawer: String, name: String): String = confirmed("renameDrawer", mapOf("drawer" to drawer, "name" to name)) {
-        drawer(drawer) { d -> named(name) { describeSave(app.drawers.rename(d.id, it)) } }
+        drawer(drawer) { renamed(it, name) }
     }
+
+    /**
+     * Renames several drawers at once, asking the user once. Prefer this over repeated renameDrawer calls.
+     *
+     * @param drawers The drawers' current names
+     * @param names The new names, in the same order as drawers
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun renameDrawers(drawers: List<String>, names: List<String>): String =
+        if (drawers.size != names.size) "drawers and names must have the same length"
+        else confirmed("renameDrawers", mapOf("drawers" to drawers.joinToString(), "names" to names.joinToString())) {
+            drawerWrites.withLock { drawers.zip(names).map { (label, name) -> "$label: " + drawerUnlocked(label) { renamed(it, name) } }.joinToString("\n") }
+        }
 
     /**
      * Sets how a drawer shows its apps.
@@ -110,6 +128,22 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun addAppToDrawer(drawer: String, app: String): String = drawerApp(drawer, app) { d, a ->
         describeWrite(this.app.drawers.setApps(d.id, newApps(d.apps, DrawerAppsEvent.Add(d.id, a.id))))
+    }
+
+    /**
+     * Adds several installed apps to the end of a drawer at once. Prefer this over repeated addAppToDrawer calls.
+     *
+     * @param drawer The drawer's name
+     * @param apps The apps' names
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun addAppsToDrawer(drawer: String, apps: List<String>): String = confirmed("addAppsToDrawer", mapOf("drawer" to drawer, "apps" to apps.joinToString())) {
+        drawer(drawer) { d ->
+            val found = apps.associateWith { appNamed(app.apps.list(), it) }
+            val saved = describeWrite(app.drawers.setApps(d.id, found.values.filterNotNull().fold(d.apps) { all, a -> newApps(all, DrawerAppsEvent.Add(d.id, a.id)) }))
+            found.entries.joinToString("\n") { (name, a) -> "$name: " + if (a == null) "No installed app named $name" else saved }
+        }
     }
 
     /**
