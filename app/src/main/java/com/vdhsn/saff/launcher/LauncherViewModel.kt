@@ -177,7 +177,10 @@ class LauncherViewModel(
             }
             // AICore may not have been ready when the launcher started, so look again.
             LauncherEvent.ModelCheckRequested -> checkModel()
-            LauncherEvent.SearchSettingsRequested -> if (state.chat.model == ModelStatus.Unavailable) checkModel()
+            LauncherEvent.SearchSettingsRequested -> {
+                if (state.chat.model == ModelStatus.Unavailable) checkModel()
+                discoverTools()
+            }
             is LauncherEvent.Chat -> when (val chat = event.event) {
                 is ChatEvent.Submit, ChatEvent.Retry -> if (accepted(before.chat, state.chat)) {
                     if (startedChat(before.chat, state.chat)) send(LauncherEvent.Chat(ChatEvent.Started(clock.nowMillis())))
@@ -218,6 +221,12 @@ class LauncherViewModel(
     private fun checkModel() {
         viewModelScope.launch {
             send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability())))
+        }
+    }
+
+    /** Looks up the assistant's tools for the settings screen, the only place that shows them; not at start. */
+    private fun discoverTools() {
+        viewModelScope.launch {
             val tools = try { describeTools(assistant.toolNames()) } catch (e: CancellationException) { throw e } catch (e: Exception) { "Tools: ${e::class.java.name}: ${e.message}" }
             send(LauncherEvent.Chat(ChatEvent.ToolsDiscovered(tools)))
         }

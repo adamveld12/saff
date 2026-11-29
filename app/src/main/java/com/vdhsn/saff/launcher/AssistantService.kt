@@ -123,9 +123,11 @@ class MlKitAgentAssistantService(
     }
 
     // Our own functions by id, from the KSP-generated inventory, rather than whatever discovery happens to find.
-    private val functionIds = `$AssistantTools_AppFunctionInventory`().functionIdToMetadataMap.keys.toList()
+    // Built on first use, not while the launcher starts.
+    private val functionIds by lazy { `$AssistantTools_AppFunctionInventory`().functionIdToMetadataMap.keys.toList() }
 
-    override suspend fun toolNames() = AppFunctionAgentTools.discover(context, functionIds).map { it.name }
+    // The agent needs API 36, so below it there are no tools to find and discovery is skipped.
+    override suspend fun toolNames(): List<String> = if (Build.VERSION.SDK_INT < 36) emptyList() else AppFunctionAgentTools.discover(context, functionIds).map { it.name }
 
     override fun download() = flow {
         var total = 0L
