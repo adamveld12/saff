@@ -5,9 +5,7 @@ import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import android.content.res.Configuration
-import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -50,8 +48,6 @@ import com.vdhsn.saff.launcher.ui.SearchScreen
 import com.vdhsn.saff.launcher.ui.SearchSettingsScreen
 import java.text.Collator
 
-private const val BLUR_RADIUS_PX = 60
-
 class MainActivity : ComponentActivity() {
     private val viewModel: LauncherViewModel by viewModels {
         object : ViewModelProvider.Factory {
@@ -70,7 +66,6 @@ class MainActivity : ComponentActivity() {
                     history,
                     catalogService(applicationContext),
                     SystemWallpaperService(applicationContext),
-                    SystemBlurService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),
                 ) } as T
         }
@@ -101,11 +96,9 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
             val overlay = overlayOpen(state)
-            val blurred = overlay && state.blurAvailable
             // Read only in draw, so the fade doesn't recompose the whole screen each frame.
-            val dim = animateFloatAsState(if (overlay) dimAlpha(blurred) else 0f, tween(250))
+            val dim = animateFloatAsState(if (overlay) OVERLAY_DIM else 0f, tween(250))
             val dimShown by remember { derivedStateOf { dim.value > 0f } }
-            LaunchedEffect(blurred) { setWindowBlur(blurred) }
             SaffronTheme {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
                 CompositionLocalProvider(LocalContentColor provides Color.White, LocalCachedIcon provides cachedIcon) {
@@ -137,12 +130,6 @@ class MainActivity : ComponentActivity() {
             }
             BackHandler { viewModel.send(LauncherEvent.BackPressed) }
         }
-    }
-
-    /** Blurs the wallpaper behind the window; only called with true when blur is available. */
-    private fun setWindowBlur(on: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.attributes = window.attributes.apply { blurBehindRadius = if (on) BLUR_RADIUS_PX else 0 }
-        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND) else window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
     }
 
     override fun onResume() {

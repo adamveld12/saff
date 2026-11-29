@@ -2,11 +2,11 @@ package com.vdhsn.saff.designsystem.tokens
 
 import androidx.compose.ui.graphics.Color
 
-/** Dark glass surfaces over the wallpaper, with one orange accent. */
+/** Fixed, fairly opaque dark glass surfaces (no blur) over the wallpaper, with one orange accent. */
 data class SaffronColors(
-    val surfaceGlass: Color = Color(0x14FFFFFF),
-    val surfaceGlassStrong: Color = Color(0x24FFFFFF),
-    val surfaceInset: Color = Color(0x40000000),
+    val surfaceGlass: Color = Color(0xCC15161A),
+    val surfaceGlassStrong: Color = Color(0xE6272830),
+    val surfaceInset: Color = Color(0x66000000),
     val stroke: Color = Color(0x1AFFFFFF),
     val accent: Color = Color(0xFFFF8A2A),
     val accentGlow: Color = Color(0x66FFB066),

@@ -14,10 +14,6 @@ data class SaffronMotion(
 data class SaffronEffects(
     /** How far a scrolling list fades out at an edge it can still scroll past. */
     val scrollFade: Dp = 24.dp,
-    /** Wallpaper blur behind glass, in pixels. */
-    val blurRadiusPx: Int = 60,
-    /** Opacity of the dim over the wallpaper when glass sits on it. */
-    val glassDim: Float = 0.5f,
     /** Opacity of a disabled control. */
     val disabledAlpha: Float = 0.4f,
 )
