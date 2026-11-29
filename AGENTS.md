@@ -27,3 +27,4 @@
 - New components: `S` prefix, in the package for their level. Lower levels never import higher ones. Give each a `<Name>States` `@Preview` + `@ShowkaseComposable` (or `@PreviewedBy("<Name>States")` when a preview can't call it directly, e.g. dialogs).
 - Icons are hand-drawn vectors named `saffron_ic_*` in `:designsystem`.
 - Check with `mise run check` (builds, lint, Konsist) and `mise run screenshot:verify`. After an intended visual change, run `mise run screenshot:record` and commit the goldens. Browse components in a debug build: Search settings → Developer → Component catalog.
+- Always add the screenshots from verification to the PR for reviewers.
