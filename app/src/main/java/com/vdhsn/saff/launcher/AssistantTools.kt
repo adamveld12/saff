@@ -17,6 +17,9 @@ abstract class AssistantTools : AppFunctionService() {
     private suspend fun drawer(label: String, then: suspend (DrawerContent) -> String) =
         drawerNamed(app.drawers.current().orEmpty(), label)?.let { then(it) } ?: "No drawer named $label"
 
+    private suspend fun named(name: String, then: suspend (String) -> String) =
+        name.trim().take(MAX_LABEL).ifEmpty { null }?.let { then(it) } ?: "Name can't be empty"
+
     private suspend fun drawerApp(label: String, name: String, then: suspend (DrawerContent, AppEntry) -> String) =
         drawer(label) { d -> appNamed(app.apps.list(), name)?.let { then(d, it) } ?: "No installed app named $name" }
 
@@ -41,7 +44,7 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun createDrawer(name: String): String = describeSave(app.drawers.create(name.trim().take(MAX_LABEL), emptyList()))
+    suspend fun createDrawer(name: String): String = named(name) { describeSave(app.drawers.create(it, emptyList())) }
 
     /**
      * Renames a drawer.
@@ -51,7 +54,7 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun renameDrawer(drawer: String, name: String): String = drawer(drawer) { describeSave(app.drawers.rename(it.id, name.trim().take(MAX_LABEL))) }
+    suspend fun renameDrawer(drawer: String, name: String): String = drawer(drawer) { d -> named(name) { describeSave(app.drawers.rename(d.id, it)) } }
 
     /**
      * Sets how a drawer shows its apps.
