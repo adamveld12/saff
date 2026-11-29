@@ -11,12 +11,15 @@ sealed interface AssistantEvent {
     data class Text(val token: String) : AssistantEvent
     data class ToolCalled(val name: String, val args: Map<String, String>) : AssistantEvent
     data class ToolReturned(val name: String, val result: String) : AssistantEvent
+    /** The agent used up its [turns] without a final reply. */
+    data class TurnsExhausted(val turns: Int) : AssistantEvent
 }
 
 fun chatEventOf(event: AssistantEvent) = when (event) {
     is AssistantEvent.Text -> ChatEvent.Token(event.token)
     is AssistantEvent.ToolCalled -> ChatEvent.ToolCalled(event.name, event.args)
     is AssistantEvent.ToolReturned -> ChatEvent.ToolReturned(event.name, event.result)
+    is AssistantEvent.TurnsExhausted -> ChatEvent.TurnsExhausted(event.turns)
 }
 
 // The model sometimes writes a tool call as text, like <ctrl42>call:tool_launcher:create_drawer{name:"x"}<ctrl43>; it may still be streaming, so the end is optional.
@@ -60,6 +63,8 @@ data class ChatState(
     val tools: String = "",
     /** Rows (by index in the transcript) whose long tool result the user expanded. */
     val expanded: Set<Int> = emptySet(),
+    /** How many steps the agent took before it ran out of turns on the last reply. */
+    val stoppedAfter: Int? = null,
 )
 
 sealed interface ChatEvent {
@@ -69,6 +74,7 @@ sealed interface ChatEvent {
     data class ToolCalled(val name: String, val args: Map<String, String>) : ChatEvent
     data class ToolReturned(val name: String, val result: String) : ChatEvent
     data object Done : ChatEvent
+    data class TurnsExhausted(val turns: Int) : ChatEvent
     /** Clears the transcript and starts a fresh conversation. */
     data object NewChat : ChatEvent
     /** Expands or collapses the tool card at row [index]. */
@@ -82,12 +88,12 @@ sealed interface ChatEvent {
 }
 
 fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
-    ChatEvent.NewChat -> state.copy(messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet())
+    ChatEvent.NewChat -> state.copy(messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet(), stoppedAfter = null)
     is ChatEvent.ToolToggled -> state.copy(expanded = if (event.index in state.expanded) state.expanded - event.index else state.expanded + event.index)
     // One question at a time.
     is ChatEvent.Submit ->
         if (event.text.isBlank() || state.streaming || state.model != ModelStatus.Available) state
-        else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()), streaming = true, error = null)
+        else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()), streaming = true, error = null, stoppedAfter = null)
     // Streamed text is deltas; it continues the last reply, or starts a new one after a question or a tool card.
     // Raw tool-call text stays in the message, since later tokens continue it; the chat shows it stripped.
     is ChatEvent.Token -> state.messages.lastOrNull()?.takeIf { !it.fromUser && it.tool == null }.let { last ->
@@ -104,6 +110,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     is ChatEvent.ToolsDiscovered -> state.copy(tools = event.tools)
     is ChatEvent.ModelChecked -> state.copy(model = event.check.status, modelReason = event.check.reason, progress = state.progress.takeIf { event.check.status == ModelStatus.Downloading })
     is ChatEvent.DownloadProgressed -> state.copy(model = ModelStatus.Downloading, progress = event.progress)
+    is ChatEvent.TurnsExhausted -> state.copy(stoppedAfter = event.turns)
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
     is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message)
     is ChatEvent.ConfirmRequested -> state.copy(pendingConfirmation = event.confirmation)
@@ -130,6 +137,12 @@ fun assistantPillLabel(chat: ChatState) =
 /** A download already under way is followed right away; a new one starts only once the Assistant tab is open. */
 fun shouldDownload(state: LauncherState) =
     state.chat.model == ModelStatus.Downloading || (state.searchOpen && state.searchTab == SearchTab.Assistant && state.chat.model == ModelStatus.Downloadable)
+
+/** Why the reply stopped early, and what it got done first; null when it didn't run out of turns. */
+fun stoppedText(chat: ChatState) = chat.stoppedAfter?.let { turns ->
+    val done = chat.messages.takeLastWhile { !it.fromUser }.mapNotNull { it.tool }.filter { it.result != null }.groupingBy { humanTool(it.name) }.eachCount()
+    "Stopped after $turns steps." + if (done.isEmpty()) "" else " Done so far: " + done.entries.joinToString { (name, n) -> if (n == 1) name else "$name \u00d7$n" }
+}
 
 /** The spinner shows for the whole reply while the model streams. */
 fun working(chat: ChatState) = chat.streaming
@@ -187,8 +200,8 @@ fun visibleItems(chat: ChatState): List<ChatItem> {
     }
 }
 
-/** How many rows the transcript shows: the model status, each item, the spinner, a pending confirmation and an error. */
-fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error).count { it != null } + visibleItems(chat).size + if (working(chat)) 1 else 0
+/** How many rows the transcript shows: the model status, each item, the spinner, a pending confirmation, an error and the stopped notice. */
+fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error, stoppedText(chat)).count { it != null } + visibleItems(chat).size + if (working(chat)) 1 else 0
 
 /** The chosen on-device model differs between [before] and [after]. */
 fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelStage != after.modelStage || before.modelSpeed != after.modelSpeed
