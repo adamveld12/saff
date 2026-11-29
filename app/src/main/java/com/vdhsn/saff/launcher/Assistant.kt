@@ -63,7 +63,7 @@ fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfir
 /** A submitted question started a reply: streaming flipped on. */
 fun accepted(before: ChatState, after: ChatState) = !before.streaming && after.streaming
 
-private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer")
+private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer", "setSearchSetting")
 
 /** Destructive tools ask first, unless [yolo]. Matches by suffix, as discovered tool names may carry a prefix. */
 fun needsConfirmation(tool: String, yolo: Boolean) = !yolo && destructiveTools.any { tool.endsWith(it) }
@@ -89,7 +89,7 @@ fun describeUsage(recents: Map<AppId, Launch>, apps: List<AppEntry>) =
 
 /** What [search] finds for [query], one result per line; the web row shows its URL. */
 fun describeSearch(query: String, tab: String, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, Launch>, settings: SearchSettings) =
-    search(query, SearchTab.entries.find { it.name.equals(tab, ignoreCase = true) } ?: SearchTab.All, apps, actions, recents, settings).take(20).joinToString("\n") {
+    search(query, enumNamed<SearchTab>(tab) ?: SearchTab.All, apps, actions, recents, settings).take(20).joinToString("\n") {
         when (it) {
             is SearchResult.App -> "App: ${it.app.label}"
             is SearchResult.Action -> "Action: ${it.action.label}"
@@ -105,3 +105,25 @@ fun describeSave(result: SaveResult) = when (result) {
 }
 
 fun describeWrite(ok: Boolean) = if (ok) "Done" else "Couldn't save"
+
+/** The enum value called [text], ignoring case and spaces around it. */
+inline fun <reified E : Enum<E>> enumNamed(text: String) = enumValues<E>().find { it.name.equals(text.trim(), ignoreCase = true) }
+
+/** [settings] with the setting [name] set to [value]; a failure's message says why not. The custom URL and YOLO mode are the user's to change. */
+fun applySetting(settings: SearchSettings, name: String, value: String): Result<SearchSettings> {
+    val flag = value.trim().lowercase().toBooleanStrictOrNull()
+    fun <T> pick(new: T?, expected: String, apply: (T) -> SearchSettings) =
+        new?.let { Result.success(apply(it)) } ?: Result.failure(IllegalArgumentException("Value must be $expected"))
+    return when (name.trim().lowercase()) {
+        "engine" -> pick(enumNamed<WebEngine>(value)?.takeIf { it != WebEngine.Custom }, "one of ${WebEngine.entries.filter { it != WebEngine.Custom }.joinToString { it.name }}") { settings.copy(engine = it) }
+        "apps" -> pick(flag, "true or false") { settings.copy(apps = it) }
+        "actions" -> pick(flag, "true or false") { settings.copy(actions = it) }
+        "web" -> pick(flag, "true or false") { settings.copy(web = it) }
+        "recents" -> pick(flag, "true or false") { settings.copy(recents = it) }
+        // The assistant only runs when its tab is shown.
+        "defaulttab" -> pick(enumNamed<SearchTab>(value)?.takeIf { it in visibleTabs(true) }, "one of ${visibleTabs(true).joinToString { it.name }}") { settings.copy(defaultTab = it) }
+        "applayout" -> pick(enumNamed<DrawerLayout>(value), "ROWS or COLUMNS") { settings.copy(appLayout = it) }
+        "customurl", "assistantyolo" -> Result.failure(IllegalArgumentException("$name can only be changed by the user in Search settings"))
+        else -> Result.failure(IllegalArgumentException("Unknown setting $name"))
+    }
+}

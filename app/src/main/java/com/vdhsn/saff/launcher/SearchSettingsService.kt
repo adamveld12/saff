@@ -3,11 +3,16 @@ package com.vdhsn.saff.launcher
 import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 
 interface SearchSettingsService {
     /** The stored settings; defaults for anything missing. */
     fun settings(): SearchSettings
     fun save(settings: SearchSettings)
+    /** Emits the stored settings whenever something else changes them. */
+    fun changes(): Flow<SearchSettings>
     /** Each app's launch count and last launch time. */
     fun recents(): Map<AppId, Launch>
     /** Counts [id] as launched now; returns the updated [recents]. */
@@ -24,6 +29,12 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         prefs.enum("default_tab", SearchTab.All), prefs.getBoolean("recents_on", true),
         prefs.enum("app_layout", DrawerLayout.COLUMNS), prefs.getBoolean("assistant_yolo", false),
     )
+
+    override fun changes() = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(settings()) }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
 
     override fun save(settings: SearchSettings) = prefs.edit()
         .putString("engine", settings.engine.name).putString("custom_url", settings.customUrl)

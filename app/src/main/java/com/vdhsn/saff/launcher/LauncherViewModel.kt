@@ -64,6 +64,7 @@ class LauncherViewModel(
             }
         }
         viewModelScope.launch { send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability()))) }
+        viewModelScope.launch { searchSettings.changes().collect { send(LauncherEvent.SearchSettingsLoaded(it)) } }
         viewModelScope.launch { assistant.confirmations().collect { send(LauncherEvent.Chat(ChatEvent.ConfirmRequested(it))) } }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
         viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }
