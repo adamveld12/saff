@@ -39,8 +39,12 @@ fun humanTool(name: String) =
 fun toolResultText(response: Map<String, Any?>) =
     listOf("result", "message", "error", "status").firstNotNullOfOrNull { response[it] }?.toString() ?: response.entries.joinToString { "${it.key}: ${it.value}" }
 
-/** A tool call waiting for the user's answer; [args] is readable text. */
-data class Confirmation(val tool: String, val args: String)
+/** A tool call waiting for the user's answer: its [args], and for renames the old name and new name of each. */
+data class Confirmation(val tool: String, val args: Map<String, String>, val renames: List<Pair<String, String>> = emptyList())
+
+/** The lines the approval card shows: each rename as "old \u2192 new", else each arg as "key: value". */
+fun confirmationLines(confirmation: Confirmation) =
+    confirmation.renames.map { (old, new) -> "$old \u2192 $new" } + confirmation.args.map { "${it.key}: ${it.value}" }
 
 /** Whether the on-device model can run: Downloadable and Downloading mean it first has to arrive. */
 enum class ModelStatus { Unavailable, Downloadable, Downloading, Available }

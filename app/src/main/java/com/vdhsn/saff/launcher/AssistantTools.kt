@@ -17,9 +17,9 @@ abstract class AssistantTools : AppFunctionService() {
     private val app get() = application as SaffApp
 
     /** Runs a destructive [action] only once the user agrees, unless YOLO mode is on. */
-    private suspend fun confirmed(tool: String, args: Map<String, String>, action: suspend () -> String) =
+    private suspend fun confirmed(tool: String, args: Map<String, String>, renames: List<Pair<String, String>> = emptyList(), action: suspend () -> String) =
         if (needsConfirmation(tool, app.searchSettings.settings().assistantYolo) &&
-            !app.confirmations.confirm(Confirmation(tool, args.entries.joinToString { "${it.key}: ${it.value}" }))
+            !app.confirmations.confirm(Confirmation(tool, args, renames))
         ) "Cancelled by the user" else action()
 
     // The agent can run several calls at once, and each read-modify-write of a drawer would overwrite the others.
@@ -82,8 +82,7 @@ abstract class AssistantTools : AppFunctionService() {
         if (drawers.size != names.size) return "drawers and names must have the same length"
         val all = app.drawers.current().orEmpty()
         val (same, changes) = drawers.zip(names).partition { (label, name) -> alreadyNamed(drawerNamed(all, label), name) }
-        val ask = mapOf("drawers" to changes.joinToString { it.first }, "names" to changes.joinToString { it.second })
-        val done = if (changes.isEmpty()) emptyList() else listOf(confirmed("renameDrawers", ask) {
+        val done = if (changes.isEmpty()) emptyList() else listOf(confirmed("renameDrawers", emptyMap(), changes.map { (label, name) -> label to name.trim() }) {
             drawerWrites.withLock { changes.map { (label, name) -> "$label: " + drawerUnlocked(label) { renamed(it, name) } }.joinToString("\n") }
         })
         return (same.map { (_, name) -> "Already named ${name.trim()}" } + done).joinToString("\n")
