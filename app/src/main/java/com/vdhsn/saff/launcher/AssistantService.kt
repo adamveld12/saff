@@ -47,6 +47,13 @@ private const val TAG = "SaffAssistant"
 private const val MAX_TURNS = 8
 
 /** ML Kit reports an agent that ran out of turns as a [GenAiException] with this error code, possibly wrapped. */
+/** Plain words for the AICore errors the user can act on; null for anything else. */
+private fun friendlyError(e: Throwable) = when (generateSequence(e) { it.cause }.filterIsInstance<GenAiException>().firstOrNull()?.errorCode) {
+    GenAiException.ErrorCode.NOT_AVAILABLE -> "On-device AI is unavailable right now. Check AICore, or try again in a moment."
+    GenAiException.ErrorCode.BUSY -> "On-device AI is busy. Try again in a moment."
+    else -> null
+}
+
 private fun isMaxTurns(e: Throwable) = generateSequence(e) { it.cause }.any { it is GenAiException && it.errorCode == GenAiException.ErrorCode.MAX_TURNS_EXCEEDED }
 
 private fun featureStatusName(status: Int) = when (status) {
@@ -147,7 +154,12 @@ class MlKitAgentAssistantService(
             rawKind(raw)?.let { emit(AssistantEvent.Raw(it)) }
             assistantEvent(raw)?.let { emit(it) }
         })
-    }.catch { if (isMaxTurns(it)) emit(AssistantEvent.TurnsExhausted(MAX_TURNS)) else throw it }
+    }.catch { e ->
+        when {
+            isMaxTurns(e) -> emit(AssistantEvent.TurnsExhausted(MAX_TURNS))
+            else -> friendlyError(e)?.let { emit(AssistantEvent.Failed(it)) } ?: throw e
+        }
+    }
 
     override fun confirmations(): Flow<Confirmation> = gate.requests()
 
@@ -186,9 +198,9 @@ private fun rawEventLog(event: AgentEvent) = when (event) {
     else -> event::class.java.simpleName
 }
 
-/** Partial texts are deltas (what `textTokens()` emits); the final non-partial text repeats them, so it is dropped. */
+/** Partial texts are deltas (what `textTokens()` emits); the final non-partial text is the whole reply and replaces them. */
 private fun assistantEvent(event: AgentEvent) = when (event) {
-    is AgentEvent.TextMessage -> if (event.isPartial) AssistantEvent.Text(event.text) else null
+    is AgentEvent.TextMessage -> if (event.isPartial) AssistantEvent.Text(event.text) else AssistantEvent.FinalText(event.text)
     is AgentEvent.FunctionCall -> AssistantEvent.ToolCalled(event.name, event.args.mapValues { it.value.toString() })
     is AgentEvent.FunctionResponse -> AssistantEvent.ToolReturned(event.name, toolResultText(event.response))
     else -> null
