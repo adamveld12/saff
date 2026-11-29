@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.mapNotNull
 interface AssistantService {
     /** Whether the on-device model can run here, and why; Unavailable on any failure. */
     suspend fun availability(): ModelCheck
+    /** Names of the tools discovered as app functions. */
+    suspend fun toolNames(): List<String>
     /** Downloads the model, emitting its progress; a failure is thrown into the flow. */
     fun download(): Flow<DownloadProgress>
     /** Streams the reply to [text]: text tokens and tool calls; the conversation continues across calls. A failure is thrown into the flow. */
@@ -94,6 +96,8 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
         if (check.status != ModelStatus.Available) Log.w(TAG, "Assistant ${check.status}: ${check.reason}")
         return check
     }
+
+    override suspend fun toolNames() = AppFunctionAgentTools.discover(context).map { it.name }
 
     override fun download() = flow {
         var total = 0L

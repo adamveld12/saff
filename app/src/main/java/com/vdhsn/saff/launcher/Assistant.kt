@@ -55,11 +55,14 @@ data class ChatState(
     val model: ModelStatus = ModelStatus.Unavailable,
     val modelReason: String = "",
     val progress: DownloadProgress? = null,
+    /** The discovered tools, for diagnosis: names, or the failure's text. */
+    val tools: String = "",
 )
 
 sealed interface ChatEvent {
     data class Submit(val text: String) : ChatEvent
     data class Token(val text: String) : ChatEvent
+    data class ToolsDiscovered(val tools: String) : ChatEvent
     data class ToolCalled(val name: String, val args: Map<String, String>) : ChatEvent
     data class ToolReturned(val name: String, val result: String) : ChatEvent
     data object Done : ChatEvent
@@ -90,6 +93,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     is ChatEvent.ToolReturned -> state.copy(messages = state.messages.indexOfFirst { it.tool?.name == event.name && it.tool.result == null }.let { i ->
         state.messages.mapIndexed { n, m -> if (n == i) m.copy(tool = m.tool?.copy(result = event.result)) else m }
     })
+    is ChatEvent.ToolsDiscovered -> state.copy(tools = event.tools)
     is ChatEvent.ModelChecked -> state.copy(model = event.check.status, modelReason = event.check.reason, progress = state.progress.takeIf { event.check.status == ModelStatus.Downloading })
     is ChatEvent.DownloadProgressed -> state.copy(model = ModelStatus.Downloading, progress = event.progress)
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
@@ -97,6 +101,9 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     is ChatEvent.ConfirmRequested -> state.copy(pendingConfirmation = event.confirmation)
     ChatEvent.Confirmed, ChatEvent.Rejected -> state.copy(pendingConfirmation = null)
 }
+
+/** "Tools: N" and the names, comma-separated. */
+fun describeTools(names: List<String>) = "Tools: ${names.size}" + if (names.isEmpty()) "" else " \u2014 ${names.joinToString()}"
 
 /** What the chat says while the model is not ready; null when it is. */
 fun modelStatusText(chat: ChatState) = when (chat.model) {

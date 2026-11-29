@@ -72,6 +72,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         SwitchRow("Enable dev mode", s.devMode) { change(s.copy(devMode = it)) }
         if (s.devMode) {
             Text("Assistant status: ${state.chat.model} \u2014 ${state.chat.modelReason}", color = Color.White, fontSize = 16.sp)
+            Text(state.chat.tools, color = Color.White, fontSize = 16.sp)
             state.chat.error?.let { Text("Last error: $it", color = Color.White, fontSize = 16.sp) }
             TextButton({ onEvent(LauncherEvent.ModelCheckRequested) }) { Text("Check again") }
             // Shown even when the assistant is unavailable, so a model that doesn't work here can be swapped out.
