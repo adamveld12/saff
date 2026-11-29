@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.ImageBitmap
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.Dialog
+import com.vdhsn.saff.launcher.homeContentColor
 import com.vdhsn.saff.launcher.installedApps
 import com.vdhsn.saff.launcher.DrawerContent
 import com.vdhsn.saff.launcher.DrawerLayout
@@ -44,11 +45,12 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
     val scrollState = rememberScrollState()
     val autoScroll = remember { AutoScroll(scrollState) }
     CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+    BackButton(homeContentColor(state)) { onEvent(LauncherEvent.BackPressed) }
     Column(
-        Modifier.fillMaxSize().systemBarsPadding()
-            .onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState).padding(24.dp),
+        Modifier.weight(1f)
+            .onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
     ) {
-        Text("‹ Back", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.clickable { onEvent(LauncherEvent.BackPressed) }.padding(bottom = 16.dp))
         val error = settingsLabelError(state)
         val save = { if (state.settingsLabel.isNotBlank() && error == null) onEvent(LauncherEvent.SettingsLabelSaved(drawer.id, state.settingsLabel.trim())) }
         Row(verticalAlignment = Alignment.Top) {
@@ -79,6 +81,7 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
         }
         TextButton({ onEvent(LauncherEvent.ShowDialog(Dialog.Picker(drawer.id))) }) { Text("Add apps") }
         TextButton({ onEvent(LauncherEvent.ShowDialog(Dialog.ConfirmDelete(drawer.id))) }) { Text("Delete drawer", color = Color.Red) }
+    }
     }
     }
 }

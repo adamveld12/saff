@@ -29,6 +29,7 @@ import com.vdhsn.saff.launcher.SearchSettings
 import com.vdhsn.saff.launcher.SearchTab
 import com.vdhsn.saff.launcher.WebEngine
 import com.vdhsn.saff.launcher.granted
+import com.vdhsn.saff.launcher.homeContentColor
 import com.vdhsn.saff.launcher.nextPermission
 import com.vdhsn.saff.launcher.permissionLabel
 
@@ -37,8 +38,9 @@ import com.vdhsn.saff.launcher.permissionLabel
 fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit) {
     val s = state.settings
     val change = { new: SearchSettings -> onEvent(LauncherEvent.SearchSettingsChanged(new)) }
-    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp)) {
-        Text("‹ Back", color = Color.Gray, fontSize = 16.sp, modifier = Modifier.clickable { onEvent(LauncherEvent.BackPressed) }.padding(bottom = 16.dp))
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+    BackButton(homeContentColor(state)) { onEvent(LauncherEvent.BackPressed) }
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
         Heading("Web search engine")
         WebEngine.entries.forEach { OptionRow(it.label, s.engine == it) { change(s.copy(engine = it)) } }
         if (s.engine == WebEngine.Custom) {
@@ -70,6 +72,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
             }
         }
         TextButton({ onEvent(LauncherEvent.GrantPermissionsRequested) }, enabled = nextPermission(state.device) != null) { Text("Grant permissions") }
+    }
     }
 }
 
