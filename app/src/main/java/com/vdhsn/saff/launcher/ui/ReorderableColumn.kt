@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -75,7 +76,9 @@ fun <K : Any> ReorderableColumn(
         }
     }
     val from = dragged?.let { keys.indexOf(it) } ?: -1
-    val to = if (from >= 0) dropIndex(keys.map { heights[it] ?: 0 }, from, dy) else -1
+    val sizes = keys.map { heights[it] ?: 0 }
+    // Read through derived state, so the column recomposes when the drop slot changes, not on every pixel of the drag.
+    val to by remember(sizes, from) { derivedStateOf { if (from >= 0) dropIndex(sizes, from, dy) else -1 } }
     Column {
         keys.forEachIndexed { index, itemKey ->
             key(itemKey) {
@@ -108,7 +111,7 @@ fun <K : Any> ReorderableColumn(
                     }
                 val isDragged = dragged == itemKey
                 val shift by animateFloatAsState(
-                    if (from >= 0 && !isDragged) shiftOf(keys.map { heights[it] ?: 0 }, from, to, index).toFloat() else 0f,
+                    if (from >= 0 && !isDragged) shiftOf(sizes, from, to, index).toFloat() else 0f,
                 )
                 Box(
                     Modifier
