@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import com.vdhsn.saff.designsystem.tokens.SaffronSizes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -31,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vdhsn.saff.launcher.R
 
-val SEARCH_BAR_HEIGHT = 56.dp
+val SEARCH_BAR_HEIGHT = SaffronSizes().searchBarHeight
 
 /** Calls [onLongPress] when a press stays down for the long-press timeout, anywhere on the element and its children; watches before the children and consumes nothing. */
 private fun Modifier.longPressAnywhere(onLongPress: () -> Unit) = pointerInput(Unit) {

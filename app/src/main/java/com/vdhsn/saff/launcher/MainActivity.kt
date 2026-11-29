@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vdhsn.saff.designsystem.theme.SaffronTheme
 import com.vdhsn.saff.launcher.ui.DrawerSettingsScreen
 import com.vdhsn.saff.launcher.ui.Dialogs
 import com.vdhsn.saff.launcher.ui.HomeScreen
@@ -104,6 +105,7 @@ class MainActivity : ComponentActivity() {
             val dim = animateFloatAsState(if (overlay) dimAlpha(blurred) else 0f, tween(250))
             val dimShown by remember { derivedStateOf { dim.value > 0f } }
             LaunchedEffect(blurred) { setWindowBlur(blurred) }
+            SaffronTheme {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
                 CompositionLocalProvider(LocalContentColor provides Color.White, LocalCachedIcon provides cachedIcon) {
                     Box(Modifier.fillMaxSize()) {
@@ -130,6 +132,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
             }
             BackHandler { viewModel.send(LauncherEvent.BackPressed) }
         }
