@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
                     searchSettings,
                     SpeechVoiceService(applicationContext),
                     MlKitAgentAssistantService(applicationContext, confirmations) { searchSettings.settings().let { it.modelStage to it.modelSpeed } },
+                    history,
                     SystemWallpaperService(applicationContext),
                     SystemBlurService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),

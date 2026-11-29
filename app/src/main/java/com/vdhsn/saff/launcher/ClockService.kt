@@ -13,9 +13,13 @@ import java.time.LocalDateTime
 interface ClockService {
     /** Emits the current time now, then on every minute tick and on time or timezone changes. */
     fun ticks(): Flow<LocalDateTime>
+    /** The current time in epoch milliseconds. */
+    fun nowMillis(): Long
 }
 
 class SystemClockService(private val context: Context) : ClockService {
+    override fun nowMillis() = System.currentTimeMillis()
+
     override fun ticks(): Flow<LocalDateTime> = callbackFlow {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) { trySend(LocalDateTime.now()) }

@@ -14,6 +14,7 @@ import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Relation
@@ -87,9 +88,47 @@ abstract class DrawerDao {
     }
 }
 
-@Database(entities = [DrawerEntity::class, DrawerAppEntity::class], version = 4, exportSchema = true)
+@Entity(tableName = "chat")
+data class ChatEntity(
+    @PrimaryKey val id: Long,
+    val startedAt: Long,
+    val title: String,
+    val messageCount: Int,
+    /** The transcript as a JSON array, see [messagesJson]. */
+    val messages: String,
+)
+
+@Dao
+abstract class ChatDao {
+    @Query("SELECT id, startedAt, title, messageCount FROM chat ORDER BY startedAt DESC")
+    abstract fun observe(): Flow<List<ChatSummary>>
+
+    @Query("SELECT messages FROM chat WHERE id = :id") abstract suspend fun messages(id: Long): String?
+    @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun upsert(chat: ChatEntity)
+    @Query("DELETE FROM chat WHERE id = :id") abstract suspend fun delete(id: Long)
+    @Query("DELETE FROM chat WHERE id NOT IN (SELECT id FROM chat ORDER BY startedAt DESC LIMIT :keep)") abstract suspend fun keepNewest(keep: Int)
+
+    @Transaction
+    open suspend fun save(chat: ChatEntity, keep: Int) {
+        upsert(chat)
+        keepNewest(keep)
+    }
+}
+
+@Database(entities = [DrawerEntity::class, DrawerAppEntity::class, ChatEntity::class], version = 5, exportSchema = true)
 abstract class SaffDatabase : RoomDatabase() {
     abstract fun drawerDao(): DrawerDao
+    abstract fun chatDao(): ChatDao
+}
+
+fun saffDatabase(context: Context) =
+    Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+
+/** v5: saved assistant chats. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `chat` (`id` INTEGER NOT NULL, `startedAt` INTEGER NOT NULL, `title` TEXT NOT NULL, `messageCount` INTEGER NOT NULL, `messages` TEXT NOT NULL, PRIMARY KEY(`id`))")
+    }
 }
 
 /** v4: drawers can be pinned open, not by default. */
@@ -149,8 +188,8 @@ private fun DrawerWithApps.toContent() = DrawerContent(
     drawer.pinned,
 )
 
-class RoomDrawersService(context: Context) : DrawersService {
-    private val dao = Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().drawerDao()
+class RoomDrawersService(database: SaffDatabase) : DrawersService {
+    private val dao = database.drawerDao()
 
     override fun drawers(): Flow<List<DrawerContent>> = dao.observe().map { rows -> rows.map { it.toContent() } }
     override suspend fun current() = try { drawers().first() } catch (_: SQLiteException) { null }
@@ -179,4 +218,15 @@ class RoomDrawersService(context: Context) : DrawersService {
     override suspend fun setApps(id: Long, apps: List<AppId>) = save { dao.setApps(id, apps) }
     override suspend fun removePackage(packageName: String, userSerial: Long) = save { dao.removePackage(packageName, userSerial) }
     override suspend fun setOrder(ids: List<Long>) = save { dao.setOrder(ids) }
+}
+
+class RoomChatHistoryService(database: SaffDatabase) : ChatHistoryService {
+    private val dao = database.chatDao()
+
+    override fun chats(): Flow<List<ChatSummary>> = dao.observe()
+    override suspend fun load(id: Long) = try { dao.messages(id)?.let(::messagesOf) } catch (_: SQLiteException) { null } catch (_: org.json.JSONException) { null }
+    override suspend fun save(chat: SavedChat) = write { dao.save(ChatEntity(chat.id, chat.startedAt, chat.title, messageCount(chat.messages), messagesJson(chat.messages)), MAX_SAVED_CHATS) }
+    override suspend fun delete(id: Long) = write { dao.delete(id) }
+
+    private suspend fun write(block: suspend () -> Unit) = try { block(); true } catch (_: SQLiteException) { false }
 }
