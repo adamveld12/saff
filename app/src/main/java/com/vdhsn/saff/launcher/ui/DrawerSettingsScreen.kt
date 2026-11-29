@@ -38,7 +38,7 @@ import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.MAX_LABEL
 import com.vdhsn.saff.launcher.settingsLabelError
 
-/** Full-screen settings of one drawer; the app list reuses the app picker. */
+/** Full-screen settings of one drawer; apps are edited in the full-screen picker. */
 @Composable
 fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
     val scrollState = rememberScrollState()
