@@ -243,7 +243,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.AutoBrightnessChanged -> state.copy(device = state.device.copy(autoBrightness = event.on))
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab)
     // A submitted question leaves the bar.
-    is LauncherEvent.Chat -> state.copy(chat = reduceChat(state.chat, event.event), query = if (event.event is ChatEvent.Submit) "" else state.query)
+    is LauncherEvent.Chat -> reduceChat(state.chat, event.event).let { chat -> state.copy(chat = chat, query = if (event.event is ChatEvent.Submit && accepted(state.chat, chat)) "" else state.query) }
     LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
         state.dialog is Dialog.Picker -> state.copy(dialog = null, input = "")

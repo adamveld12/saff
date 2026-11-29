@@ -53,6 +53,9 @@ fun modelStatusText(chat: ChatState) = when (chat.model) {
     else -> null
 }
 
+/** A submitted question started a reply: streaming flipped on. */
+fun accepted(before: ChatState, after: ChatState) = !before.streaming && after.streaming
+
 private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer")
 
 /** Destructive tools ask first, unless [yolo]. Matches by suffix, as discovered tool names may carry a prefix. */
