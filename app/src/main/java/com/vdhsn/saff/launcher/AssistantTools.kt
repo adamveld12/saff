@@ -14,6 +14,12 @@ import kotlinx.coroutines.flow.first
 abstract class AssistantTools : AppFunctionService() {
     private val app get() = application as SaffApp
 
+    /** Runs a destructive [action] only once the user agrees, unless YOLO mode is on. */
+    private suspend fun confirmed(tool: String, args: Map<String, String>, action: suspend () -> String) =
+        if (needsConfirmation(tool, app.searchSettings.settings().assistantYolo) &&
+            !app.confirmations.confirm(Confirmation(tool, args.entries.joinToString { "${it.key}: ${it.value}" }))
+        ) "Cancelled by the user" else action()
+
     private suspend fun drawer(label: String, then: suspend (DrawerContent) -> String) =
         drawerNamed(app.drawers.current().orEmpty(), label)?.let { then(it) } ?: "No drawer named $label"
 
@@ -85,7 +91,8 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun deleteDrawer(drawer: String): String = drawer(drawer) { describeWrite(app.drawers.delete(it.id)) }
+    suspend fun deleteDrawer(drawer: String): String =
+        confirmed("deleteDrawer", mapOf("drawer" to drawer)) { drawer(drawer) { describeWrite(app.drawers.delete(it.id)) } }
 
     /**
      * Adds an installed app to the end of a drawer.
@@ -107,8 +114,8 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun removeAppFromDrawer(drawer: String, app: String): String = drawerApp(drawer, app) { d, a ->
-        describeWrite(this.app.drawers.setApps(d.id, newApps(d.apps, DrawerAppsEvent.Remove(d.id, a.id))))
+    suspend fun removeAppFromDrawer(drawer: String, app: String): String = confirmed("removeAppFromDrawer", mapOf("drawer" to drawer, "app" to app)) {
+        drawerApp(drawer, app) { d, a -> describeWrite(this.app.drawers.setApps(d.id, newApps(d.apps, DrawerAppsEvent.Remove(d.id, a.id)))) }
     }
 
     /** Lists the names of all installed apps. */
@@ -165,8 +172,9 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun setSearchSetting(name: String, value: String): String =
+    suspend fun setSearchSetting(name: String, value: String): String = confirmed("setSearchSetting", mapOf("name" to name, "value" to value)) {
         applySetting(app.searchSettings.settings(), name, value).fold({ app.searchSettings.save(it); "Done" }, { it.message.orEmpty() })
+    }
 
     /**
      * Searches the launcher like the search bar: apps, actions and the web search link.
