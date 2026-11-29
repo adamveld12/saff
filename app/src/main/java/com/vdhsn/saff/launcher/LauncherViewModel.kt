@@ -4,13 +4,17 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.updateAndGet
@@ -38,21 +42,18 @@ class LauncherViewModel(
 
     init {
         viewModelScope.launch {
-            merge(apps.changes(), _state.map { it.reloadRequests }.distinctUntilChanged()).collectLatest {
+            // While hidden, package changes are not followed; coming back to the front reloads once.
+            whileVisible { merge(apps.changes(), _state.map { it.reloadRequests }.distinctUntilChanged()) }.collectLatest {
                 send(LauncherEvent.AppsLoaded(apps.list()))
             }
         }
         viewModelScope.launch { apps.removedPackages().collect { send(LauncherEvent.PackageRemoved(it.packageName, it.userSerial)) } }
         viewModelScope.launch { drawers.drawers().collect { send(LauncherEvent.DrawersLoaded(it)) } }
         viewModelScope.launch { history.chats().collect { send(LauncherEvent.HistoryLoaded(it)) } }
-        viewModelScope.launch { wallpaper.darkText().collect { send(LauncherEvent.WallpaperColorsChanged(it)) } }
+        viewModelScope.launch { whileVisible { wallpaper.darkText() }.collect { send(LauncherEvent.WallpaperColorsChanged(it)) } }
         viewModelScope.launch { blur.available().collect { send(LauncherEvent.BlurAvailabilityChanged(it)) } }
         // Restarting on each resume re-reads permissions the user changed in Settings.
-        viewModelScope.launch {
-            _state.map { it.resumes }.distinctUntilChanged().collectLatest {
-                actions.deviceState().collect { send(LauncherEvent.DeviceStateChanged(it)) }
-            }
-        }
+        viewModelScope.launch { whileVisible { actions.deviceState() }.collect { send(LauncherEvent.DeviceStateChanged(it)) } }
         viewModelScope.launch {
             _state.map { it.listening }.distinctUntilChanged().collectLatest { listening ->
                 if (listening) voice.listen().collect { send(LauncherEvent.VoiceHeard(it)) }
@@ -69,11 +70,17 @@ class LauncherViewModel(
         viewModelScope.launch { searchSettings.changes().collect { send(LauncherEvent.SearchSettingsLoaded(it)) } }
         viewModelScope.launch { assistant.confirmations().collect { send(LauncherEvent.Chat(ChatEvent.ConfirmRequested(it))) } }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
-        viewModelScope.launch { clock.ticks().collect { send(LauncherEvent.Tick(it)) } }
+        viewModelScope.launch { whileVisible { clock.ticks() }.collect { send(LauncherEvent.Tick(it)) } }
     }
 
     private var chatJob: Job? = null
     private var downloadJob: Job? = null
+    private var downloadFailures = 0
+
+    /** Runs [flow] from each resume until the next pause. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> whileVisible(flow: () -> Flow<T>): Flow<T> =
+        _state.map { it.visible to it.resumes }.distinctUntilChanged().flatMapLatest { (visible, _) -> if (visible) flow() else emptyFlow() }
 
     override fun onCleared() = assistant.close()
 
@@ -131,6 +138,8 @@ class LauncherViewModel(
                 searchSettings.save(event.settings)
                 if (modelChanged(before.settings, event.settings)) checkModel()
             }
+            // Frees the on-device model while hidden; it reopens on the next question or check.
+            LauncherEvent.Paused -> if (canRelease(state.chat, chatJob?.isActive == true, downloadJob?.isActive == true)) assistant.close()
             LauncherEvent.RecentsCleared -> searchSettings.clearRecents()
             is LauncherEvent.TorchStrengthChanged -> actions.setTorchLevel(state.device.torchLevel)
             is LauncherEvent.BrightnessChanged -> actions.setBrightness(event.fraction)
@@ -201,12 +210,13 @@ class LauncherViewModel(
         downloadJob = viewModelScope.launch {
             try {
                 assistant.download().collect { send(LauncherEvent.Chat(ChatEvent.DownloadProgressed(it))) }
+                downloadFailures = 0
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 send(LauncherEvent.Chat(ChatEvent.Failed(e.message ?: "The model download failed")))
                 // Not a hot loop: the next check retries after a pause.
-                delay(RETRY_MS)
+                delay(retryDelayMs(downloadFailures++))
             }
             downloadJob = null
             send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability())))
@@ -230,5 +240,8 @@ class LauncherViewModel(
 /** How long after an ask the Settings page opens. */
 private const val PAGE_DELAY_MS = 300L
 
-/** Pause before a failed model download is tried again. */
-private const val RETRY_MS = 10_000L
+/** Pause before a failed model download is tried again: 10 s, doubling per failure, at most 30 min. */
+fun retryDelayMs(failures: Int) = minOf(10_000L shl minOf(failures, 8), 30 * 60_000L)
+
+/** The model can be closed: no conversation to keep, no reply or download running. */
+fun canRelease(chat: ChatState, replying: Boolean, downloading: Boolean) = chat.messages.isEmpty() && !replying && !downloading
