@@ -14,6 +14,7 @@ import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.Generation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emitAll
@@ -42,6 +43,9 @@ private fun featureStatusName(status: Int) = when (status) {
     else -> "unknown"
 }
 
+private const val STATUS_ATTEMPTS = 3
+private const val STATUS_RETRY_MS = 400L
+
 private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to answer and to change drawers (named groups of apps). " +
     "Refer to drawers and apps by name. Be brief. Never claim a change was made unless the tool said Done."
 
@@ -55,10 +59,22 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
     private val modelLazy = lazy { Generation.getClient() }
     private val model get() = modelLazy.value
 
+    // Created up front so its AICore binding can finish before the first status check.
+    init { if (Build.VERSION.SDK_INT >= 36) runCatching { model } }
+
+    /** Right after the client is made, AICore may not be bound yet and checkStatus throws a NullPointerException; wait and try again. */
+    private suspend fun checkStatus(attempts: Int = STATUS_ATTEMPTS): Int = try {
+        model.checkStatus()
+    } catch (e: NullPointerException) {
+        if (attempts <= 1) throw e
+        delay(STATUS_RETRY_MS)
+        checkStatus(attempts - 1)
+    }
+
     override suspend fun availability(): ModelCheck {
         val check = try {
             if (Build.VERSION.SDK_INT < 36) ModelCheck(ModelStatus.Unavailable, "Android SDK ${Build.VERSION.SDK_INT}, needs 36") else {
-                val status = model.checkStatus()
+                val status = checkStatus()
                 val mapped = when (status) {
                     FeatureStatus.AVAILABLE -> ModelStatus.Available
                     FeatureStatus.DOWNLOADABLE -> ModelStatus.Downloadable
