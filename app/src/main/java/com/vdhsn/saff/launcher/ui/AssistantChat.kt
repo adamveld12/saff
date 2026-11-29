@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vdhsn.saff.launcher.ChatEvent
@@ -36,6 +37,7 @@ import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.ToolCall
 import com.vdhsn.saff.launcher.chatRows
 import com.vdhsn.saff.launcher.humanTool
+import com.vdhsn.saff.launcher.markdown
 import com.vdhsn.saff.launcher.modelStatusText
 import com.vdhsn.saff.launcher.ChatItem
 import com.vdhsn.saff.launcher.visibleItems
@@ -56,7 +58,7 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
             when (item) {
                 is ChatItem.Tools -> ToolCard(item.name, item.calls, index in chat.expanded) { onEvent(LauncherEvent.Chat(ChatEvent.ToolToggled(index))) }
                 is ChatItem.Message -> Text(
-                    item.text, fontSize = 16.sp, style = textShadow,
+                    if (item.fromUser) AnnotatedString(item.text) else markdown(item.text), fontSize = 16.sp, style = textShadow,
                     color = LocalContentColor.current.copy(alpha = if (item.fromUser) 0.7f else 1f),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                 )
