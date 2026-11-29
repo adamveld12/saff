@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import androidx.compose.ui.zIndex
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -91,7 +92,8 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             .systemBarsPadding()
             .padding(24.dp),
     ) {
-        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Above the drawers, which scroll underneath it, so the bar always takes its own taps.
+        Column(Modifier.align(Alignment.BottomCenter).zIndex(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!state.allAppsSeen) {
                 Box {
                     Icon(painterResource(R.drawable.ic_chevron_up), null, Modifier.offset(y = 1.dp).blur(3.dp), tint = Color.Black.copy(alpha = 0.5f))
