@@ -30,7 +30,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         prefs.enum("engine", WebEngine.Google), prefs.getString("custom_url", "").orEmpty(),
         prefs.getBoolean("apps", true), prefs.getBoolean("actions", true), prefs.getBoolean("web", true),
         prefs.enum("default_tab", SearchTab.All), prefs.getBoolean("recents_on", true),
-        prefs.enum("app_layout", DrawerLayout.COLUMNS), prefs.getBoolean("assistant_yolo", false), prefs.getString("assistant_prompt", "").orEmpty(), prefs.getBoolean("dev_mode", false),
+        prefs.enum("app_layout", DrawerLayout.COLUMNS), prefs.enum("assistant_approval", AssistantApproval.Destructive), prefs.getString("assistant_prompt", "").orEmpty(), prefs.getBoolean("dev_mode", false),
         prefs.enum("model_stage", ModelStage.Stable), prefs.enum("model_speed", ModelSpeed.Fast),
     )
 
@@ -45,7 +45,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         .putString("engine", settings.engine.name).putString("custom_url", settings.customUrl)
         .putBoolean("apps", settings.apps).putBoolean("actions", settings.actions).putBoolean("web", settings.web)
         .putString("default_tab", settings.defaultTab.name).putBoolean("recents_on", settings.recents).putString("app_layout", settings.appLayout.name)
-        .putBoolean("assistant_yolo", settings.assistantYolo).putString("assistant_prompt", settings.assistantPrompt).putBoolean("dev_mode", settings.devMode)
+        .putString("assistant_approval", settings.assistantApproval.name).putString("assistant_prompt", settings.assistantPrompt).putBoolean("dev_mode", settings.devMode)
         .putString("model_stage", settings.modelStage.name).putString("model_speed", settings.modelSpeed.name)
         .apply()
 

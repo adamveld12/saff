@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vdhsn.saff.launcher.ActionPermission
+import com.vdhsn.saff.launcher.AssistantApproval
 import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.ModelSpeed
 import com.vdhsn.saff.launcher.rawCountsText
@@ -68,7 +69,8 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         TextButton({ onEvent(LauncherEvent.RecentsCleared) }, enabled = state.recents.isNotEmpty()) { Text("Clear recent apps") }
         if (state.assistantAvailable) {
             SectionHeader("Assistant")
-            SwitchRow("Assistant YOLO mode (never ask before deleting)", s.assistantYolo) { change(s.copy(assistantYolo = it)) }
+            Text("Approvals", color = Color.White, fontSize = 16.sp)
+            AssistantApproval.entries.forEach { OptionRow(it.label, s.assistantApproval == it) { change(s.copy(assistantApproval = it)) } }
             OutlinedTextField(
                 s.assistantPrompt, { change(s.copy(assistantPrompt = it)) }, Modifier.fillMaxWidth().padding(top = 8.dp),
                 label = { Text("System prompt") }, placeholder = { Text("Extra instructions for the assistant") },

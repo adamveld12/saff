@@ -16,9 +16,9 @@ import kotlinx.coroutines.sync.withLock
 abstract class AssistantTools : AppFunctionService() {
     private val app get() = application as SaffApp
 
-    /** Runs a destructive [action] only once the user agrees, unless YOLO mode is on. */
+    /** Runs [action] only once the user agrees, when the approval setting asks for [tool]. */
     private suspend fun confirmed(tool: String, args: Map<String, String>, renames: List<Pair<String, String>> = emptyList(), action: suspend () -> String) =
-        if (needsConfirmation(tool, app.searchSettings.settings().assistantYolo) &&
+        if (needsConfirmation(tool, app.searchSettings.settings().assistantApproval) &&
             !app.confirmations.confirm(Confirmation(tool, args, renames))
         ) "Cancelled by the user" else action()
 
@@ -58,7 +58,7 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun createDrawer(name: String): String = named(name) { drawerWrites.withLock { describeSave(app.drawers.create(it, emptyList())) } }
+    suspend fun createDrawer(name: String): String = confirmed("createDrawer", mapOf("name" to name)) { named(name) { drawerWrites.withLock { describeSave(app.drawers.create(it, emptyList())) } } }
 
     /**
      * Renames a drawer.
@@ -96,8 +96,8 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun setDrawerLayout(drawer: String, layout: String): String = drawer(drawer) { d ->
-        enumNamed<DrawerLayout>(layout)?.let { describeWrite(app.drawers.setLayout(d.id, it)) } ?: "Layout must be ROWS or COLUMNS"
+    suspend fun setDrawerLayout(drawer: String, layout: String): String = confirmed("setDrawerLayout", mapOf("drawer" to drawer, "layout" to layout)) {
+        drawer(drawer) { d -> enumNamed<DrawerLayout>(layout)?.let { describeWrite(app.drawers.setLayout(d.id, it)) } ?: "Layout must be ROWS or COLUMNS" }
     }
 
     /**
@@ -108,7 +108,8 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun setDrawerPinned(drawer: String, pinned: Boolean): String = drawer(drawer) { describeWrite(app.drawers.setPinned(it.id, pinned)) }
+    suspend fun setDrawerPinned(drawer: String, pinned: Boolean): String =
+        confirmed("setDrawerPinned", mapOf("drawer" to drawer, "pinned" to pinned.toString())) { drawer(drawer) { describeWrite(app.drawers.setPinned(it.id, pinned)) } }
 
     /**
      * Shows or hides the app names under the icons in a drawer on the home screen.
@@ -118,7 +119,8 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun setDrawerLabels(drawer: String, show: Boolean): String = drawer(drawer) { describeWrite(app.drawers.setShowLabels(it.id, show)) }
+    suspend fun setDrawerLabels(drawer: String, show: Boolean): String =
+        confirmed("setDrawerLabels", mapOf("drawer" to drawer, "show labels" to show.toString())) { drawer(drawer) { describeWrite(app.drawers.setShowLabels(it.id, show)) } }
 
     /**
      * Deletes a drawer; the apps stay installed.
@@ -182,11 +184,11 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun reorderDrawers(drawers: List<String>): String = drawerWrites.withLock {
+    suspend fun reorderDrawers(drawers: List<String>): String = confirmed("reorderDrawers", mapOf("order" to drawers.joinToString())) { drawerWrites.withLock {
         val all = app.drawers.current().orEmpty()
         val named = drawers.mapNotNull { drawerNamed(all, it) }.distinct()
         describeWrite(app.drawers.setOrder(reordered(named, all).map { it.id }))
-    }
+    } }
 
     /**
      * Puts the apps of a drawer in a new order; apps not named keep their order after the named ones.
@@ -196,10 +198,10 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun reorderAppsInDrawer(drawer: String, apps: List<String>): String = drawer(drawer) { d ->
+    suspend fun reorderAppsInDrawer(drawer: String, apps: List<String>): String = confirmed("reorderAppsInDrawer", mapOf("drawer" to drawer, "order" to apps.joinToString())) { drawer(drawer) { d ->
         val installed = app.apps.list()
         describeWrite(app.drawers.setApps(d.id, newApps(d.apps, DrawerAppsEvent.Reorder(d.id, apps.mapNotNull { appNamed(installed, it)?.id }.distinct()))))
-    }
+    } }
 
     /** Shows how often each app was launched and when last, most launched first. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
