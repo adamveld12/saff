@@ -30,6 +30,9 @@ import com.vdhsn.saff.launcher.DrawerContent
 import com.vdhsn.saff.launcher.DrawerLayout
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.input.ImeAction
@@ -52,15 +55,17 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
     ) {
         val error = settingsLabelError(state)
         val save = { if (state.settingsLabel.isNotBlank() && error == null) onEvent(LauncherEvent.SettingsLabelSaved(drawer.id, state.settingsLabel.trim())) }
-        Row(verticalAlignment = Alignment.Top) {
-            OutlinedTextField(
-                state.settingsLabel, { onEvent(LauncherEvent.SettingsLabelChanged(it)) }, Modifier.weight(1f), label = { Text("Label") },
-                singleLine = true, isError = error != null,
-                supportingText = (error ?: if (state.settingsLabelTruncated) "Max $MAX_LABEL characters" else null)?.let { { Text(it) } },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }),
-            )
-            TextButton(save, enabled = state.settingsLabel.isNotBlank() && error == null && state.settingsLabel.trim() != drawer.label) { Text("Save") }
-        }
+        OutlinedTextField(
+            state.settingsLabel, { onEvent(LauncherEvent.SettingsLabelChanged(it)) }, Modifier.fillMaxWidth(), label = { Text("Label") },
+            singleLine = true, isError = error != null,
+            supportingText = (error ?: if (state.settingsLabelTruncated) "Max $MAX_LABEL characters" else null)?.let { { Text(it) } },
+            trailingIcon = {
+                IconButton(save, enabled = state.settingsLabel.isNotBlank() && error == null && state.settingsLabel.trim() != drawer.label) {
+                    Text("✓", color = LocalContentColor.current, fontSize = 22.sp)
+                }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }),
+        )
         Text("Layout", color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
         Row {
             for ((layout, name) in listOf(DrawerLayout.ROWS to "Rows", DrawerLayout.COLUMNS to "Columns")) {
