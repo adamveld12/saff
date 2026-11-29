@@ -50,9 +50,9 @@ description = "Lint the GitHub workflows"
 run = "actionlint"
 
 [tasks.check]
-description = "Per-commit check: debug and release builds, Android lint, and workflow lint"
+description = "Per-commit check: debug and release builds, Android lint, architecture tests and workflow lint"
 depends = ["lint:ci"]
-run = "./gradlew assembleDebug assembleRelease :app:lintDebug"
+run = "./gradlew assembleDebug assembleRelease :app:lintDebug :konsist:test"
 
 [tasks."check:fast"]
 description = "Quick local check: debug build and Android lint (no release/R8)"

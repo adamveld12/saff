@@ -19,3 +19,4 @@ rootProject.name = "saff"
 include(":app")
 include(":designsystem")
 include(":lint-rules")
+include(":konsist")
