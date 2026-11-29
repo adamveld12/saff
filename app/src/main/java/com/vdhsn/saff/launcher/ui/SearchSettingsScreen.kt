@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import com.vdhsn.saff.launcher.BuildConfig
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,6 +82,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
             }
         }
         TextButton({ onEvent(LauncherEvent.GrantPermissionsRequested) }, enabled = nextPermission(state.device) != null) { Text("Grant permissions") }
+        Text("Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(top = 24.dp))
     }
     }
 }
