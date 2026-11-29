@@ -62,6 +62,7 @@ import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.ICON_DP
 import com.vdhsn.saff.launcher.R
 import com.vdhsn.saff.launcher.Dialog
+import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.SearchResult
@@ -82,6 +83,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
     // Null when the row is scrolled out of view.
     val boundsOf = { id: AppId -> cells[id]?.takeIf { it.isAttached }?.boundsInWindow()?.roundToIntRect() }
     val cellHeight = appCellHeight()
+    val columns = state.settings.appLayout == DrawerLayout.COLUMNS
     val keyboard = LocalSoftwareKeyboardController.current
     var shown by remember { mutableStateOf(false) }
     // 0 is the bar at the bottom of home, 1 is the bar at the top with results below.
@@ -108,19 +110,20 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                 }
             }
             LazyVerticalGrid(
-                GridCells.Fixed(cols), Modifier.fillMaxSize().nestedScroll(closeOnPull),
+                GridCells.Fixed(if (columns) cols else 1), Modifier.fillMaxSize().nestedScroll(closeOnPull),
             ) {
-                items(columnsOrder(results, state.searchTab, cols, state.query.isBlank()), span = { GridItemSpan(if (it is SearchResult.App) 1 else maxLineSpan) }) { result ->
+                items(if (columns) columnsOrder(results, state.searchTab, cols, state.query.isBlank()) else results, span = { GridItemSpan(if (columns && it is SearchResult.App) 1 else maxLineSpan) }) { result ->
                     when (result) {
-                        is SearchResult.App -> AppCell(
-                            result.app, loadIcon,
-                            Modifier.height(cellHeight)
+                        is SearchResult.App -> {
+                            val gestures = Modifier
                                 .onGloballyPositioned { cells[result.app.id] = it }
                                 .combinedClickable(
                                     onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.AppMenu(result.app.id))) },
                                     onClick = { onEvent(LauncherEvent.AppClicked(result.app.id, boundsOf(result.app.id))) },
-                                ),
-                        )
+                                )
+                            if (columns) AppCell(result.app, loadIcon, Modifier.height(cellHeight).then(gestures))
+                            else AppRow(result.app, loadIcon, Modifier.fillMaxWidth().then(gestures).padding(horizontal = 24.dp, vertical = 8.dp))
+                        }
                         is SearchResult.Action -> Column(
                             Modifier.fillMaxWidth()
                                 .clickable { onEvent(LauncherEvent.ActionClicked(result.action.id)) }

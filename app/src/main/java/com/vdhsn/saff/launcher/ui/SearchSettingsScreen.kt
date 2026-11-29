@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vdhsn.saff.launcher.ActionPermission
+import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.SearchSettings
@@ -50,6 +51,8 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         SwitchRow("Apps", s.apps) { change(s.copy(apps = it)) }
         SwitchRow("Actions", s.actions) { change(s.copy(actions = it)) }
         SwitchRow("Web", s.web) { change(s.copy(web = it)) }
+        Heading("App layout")
+        DrawerLayout.entries.forEach { OptionRow(it.name.lowercase().replaceFirstChar(Char::uppercase), s.appLayout == it) { change(s.copy(appLayout = it)) } }
         Heading("Ranking")
         OptionRow("Mixed by relevance", !s.grouped) { change(s.copy(grouped = false)) }
         OptionRow("Grouped by type", s.grouped) { change(s.copy(grouped = true)) }

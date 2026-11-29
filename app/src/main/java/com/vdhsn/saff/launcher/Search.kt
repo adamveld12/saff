@@ -40,6 +40,8 @@ data class SearchSettings(
     val defaultTab: SearchTab = SearchTab.All,
     /** Remember launched apps for suggestions and ranking. */
     val recents: Boolean = true,
+    /** Columns: app results in a grid; Rows: one app per row. */
+    val appLayout: DrawerLayout = DrawerLayout.COLUMNS,
 )
 
 /** The engine's URL with %s for the query; null when web results are off or a custom URL lacks %s. */
