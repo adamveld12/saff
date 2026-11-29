@@ -101,11 +101,12 @@ class MainActivity : ComponentActivity() {
                                 // Keeps touches from reaching the hidden home screen.
                                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
                         )
-                        Dialogs(state, viewModel::send, viewModel::icon)
                         state.drawers.find { it.id == state.settingsDrawer }?.let { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) }
                         // Search settings, opened from the mic, hides it so the keyboard goes away.
                         if (state.searchOpen && !state.searchSettingsOpen) SearchScreen(state, viewModel::send, viewModel::icon)
                         if (state.searchSettingsOpen) SearchSettingsScreen(state, viewModel::send)
+                        // Last so the app picker draws above drawer settings.
+                        Dialogs(state, viewModel::send, viewModel::icon)
                         state.message?.let {
                             Text(
                                 it, color = Color.White,
