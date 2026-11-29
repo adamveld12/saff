@@ -16,7 +16,7 @@ import com.airbnb.android.showkase.annotation.ShowkaseComposable
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
 import com.vdhsn.saff.designsystem.theme.Saffron
 
-enum class SButtonVariant { Filled, Outlined, Ghost }
+enum class SButtonVariant { Filled, Outlined, Ghost, Danger }
 
 @Composable
 fun SButton(
@@ -31,7 +31,7 @@ fun SButton(
     val surface = when (variant) {
         SButtonVariant.Filled -> Modifier.then(if (enabled) Modifier.glow(shape) else Modifier).background(c.accent, shape)
         SButtonVariant.Outlined -> Modifier.glass(shape)
-        SButtonVariant.Ghost -> Modifier
+        SButtonVariant.Ghost, SButtonVariant.Danger -> Modifier
     }
     Row(
         modifier.dimWhen(!enabled).then(surface)
@@ -45,6 +45,7 @@ fun SButton(
             SButtonVariant.Filled -> c.onAccent
             SButtonVariant.Outlined -> c.textPrimary
             SButtonVariant.Ghost -> c.accent
+            SButtonVariant.Danger -> c.danger
         })
     }
 }

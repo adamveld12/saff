@@ -96,9 +96,9 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
             val overlay = overlayOpen(state)
-            // Search settings sits on glass cards, so the wallpaper stays undimmed around them.
+            // Search and drawer settings sit on glass cards, so the wallpaper stays undimmed around them.
             // Read only in draw, so the fade doesn't recompose the whole screen each frame.
-            val dim = animateFloatAsState(if (overlay && !state.searchSettingsOpen) OVERLAY_DIM else 0f, tween(250))
+            val dim = animateFloatAsState(if (overlay && !state.searchSettingsOpen && state.settingsDrawer == null) OVERLAY_DIM else 0f, tween(250))
             SaffronTheme {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
                 CompositionLocalProvider(LocalContentColor provides Color.White, LocalCachedIcon provides cachedIcon) {

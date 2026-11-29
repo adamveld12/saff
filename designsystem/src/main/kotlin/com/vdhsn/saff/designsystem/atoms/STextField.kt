@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import com.airbnb.android.showkase.annotation.ShowkaseComposable
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
@@ -31,6 +34,7 @@ fun STextField(
     error: Boolean = false,
     singleLine: Boolean = true,
     minLines: Int = 1,
+    onDone: (() -> Unit)? = null,
 ) {
     val c = Saffron.colors
     val shape = Saffron.shapes.md
@@ -42,6 +46,8 @@ fun STextField(
         enabled = enabled,
         singleLine = singleLine,
         minLines = minLines,
+        keyboardOptions = if (onDone != null) KeyboardOptions(imeAction = ImeAction.Done) else KeyboardOptions.Default,
+        keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }),
         textStyle = Saffron.typography.body.copy(color = c.textPrimary),
         cursorBrush = SolidColor(c.accent),
         interactionSource = interaction,
