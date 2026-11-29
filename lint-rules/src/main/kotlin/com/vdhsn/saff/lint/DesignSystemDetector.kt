@@ -83,7 +83,7 @@ class DesignSystemDetector : Detector(), SourceCodeScanner {
         private fun unmangled(method: PsiMethod) = method.name.substringBefore('-')
 
         /** Add a screen's file name here once it has no warnings left, so it cannot regress. */
-        val MIGRATED_FILES = setOf("SearchSettingsScreen.kt", "DrawerSettingsScreen.kt", "Dialogs.kt", "PickerScreen.kt", "SearchScreen.kt", "SearchBar.kt", "AppViews.kt")
+        val MIGRATED_FILES = setOf("SearchSettingsScreen.kt", "DrawerSettingsScreen.kt", "Dialogs.kt", "PickerScreen.kt", "AssistantChat.kt", "SearchScreen.kt", "SearchBar.kt", "AppViews.kt")
 
         class Rule(id: String, private val summary: String) {
             private fun issue(id: String, severity: Severity) = Issue.create(
