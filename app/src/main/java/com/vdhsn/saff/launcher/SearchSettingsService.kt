@@ -6,6 +6,9 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 interface SearchSettingsService {
     /** The stored settings; defaults for anything missing. */
@@ -30,11 +33,12 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         prefs.enum("app_layout", DrawerLayout.COLUMNS), prefs.getBoolean("assistant_yolo", false),
     )
 
+    // Read when collected, not when notified, so a stale value can't overwrite a newer save; recents writes are ignored.
     override fun changes() = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(settings()) }
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key != RECENTS) trySend(Unit) }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
+    }.conflate().map { settings() }.distinctUntilChanged()
 
     override fun save(settings: SearchSettings) = prefs.edit()
         .putString("engine", settings.engine.name).putString("custom_url", settings.customUrl)
