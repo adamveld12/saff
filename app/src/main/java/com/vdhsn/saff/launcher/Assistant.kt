@@ -49,9 +49,16 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
 /** What the chat says while the model is not ready; null when it is. */
 fun modelStatusText(chat: ChatState) = when (chat.model) {
     ModelStatus.Downloadable -> "The on-device model has to download first."
-    ModelStatus.Downloading -> "Downloading the on-device model" + (chat.progress?.takeIf { it.total > 0 }?.let { " ${it.done * 100 / it.total}%" }.orEmpty())
+    ModelStatus.Downloading -> "Downloading the on-device model" + downloadPercent(chat)
     else -> null
 }
+
+/** " 42%" once the download size is known, else empty. */
+private fun downloadPercent(chat: ChatState) = chat.progress?.takeIf { it.total > 0 }?.let { " ${it.done * 100 / it.total}%" }.orEmpty()
+
+/** The Assistant pill's text: the model's progress while it is not ready. */
+fun assistantPillLabel(chat: ChatState) =
+    if (chat.model == ModelStatus.Downloadable || chat.model == ModelStatus.Downloading) "Preparing assistant" + downloadPercent(chat) else SearchTab.Assistant.name
 
 /** The Assistant tab is open and its model still has to arrive. */
 fun shouldDownload(state: LauncherState) =

@@ -71,6 +71,7 @@ import com.vdhsn.saff.launcher.SearchTab
 import com.vdhsn.saff.launcher.Swipe
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.vdhsn.saff.launcher.actionTitle
+import com.vdhsn.saff.launcher.assistantPillLabel
 import com.vdhsn.saff.launcher.availableActions
 import com.vdhsn.saff.launcher.columnsOrder
 import com.vdhsn.saff.launcher.search
@@ -104,7 +105,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                 visibleTabs(state.assistantAvailable).forEach { tab ->
                     val selected = tab == state.searchTab
                     Text(
-                        tab.name, fontSize = 14.sp, style = textShadow,
+                        if (tab == SearchTab.Assistant) assistantPillLabel(state.chat) else tab.name, fontSize = 14.sp, style = textShadow,
                         color = LocalContentColor.current.copy(alpha = if (selected) 1f else 0.6f),
                         modifier = Modifier
                             .background(LocalContentColor.current.copy(alpha = if (selected) 0.18f else 0f), CircleShape)
