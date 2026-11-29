@@ -29,6 +29,8 @@ data class LauncherState(
     val voiceLevel: Float = 0f,
     /** The device has a speech recognizer. */
     val voiceAvailable: Boolean = false,
+    /** The debug-only component catalog can be opened. */
+    val catalogAvailable: Boolean = false,
     /** The permission being asked for now; fulfilled outside the reducer, null when none. */
     val permissionAsk: ActionPermission? = null,
     /** Bumped on every ask, so asking for the same permission again still fires. */
@@ -136,6 +138,7 @@ sealed interface LauncherEvent {
     data object SearchSettingsRequested : LauncherEvent
     /** Dev mode: look at the assistant model again. */
     data object ModelCheckRequested : LauncherEvent
+    data object CatalogRequested : LauncherEvent
     data class SearchSettingsChanged(val settings: SearchSettings) : LauncherEvent
     /** The stored settings changed elsewhere, e.g. by the assistant; nothing to store. */
     data class SearchSettingsLoaded(val settings: SearchSettings) : LauncherEvent
@@ -225,7 +228,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
     is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted), micBlocked = event.blocked).let { if (event.granted) askDone(it) else ask(it, null, false) }
-    is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested, LauncherEvent.ModelCheckRequested -> state
+    is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested, LauncherEvent.ModelCheckRequested, LauncherEvent.CatalogRequested -> state
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     is LauncherEvent.SearchSettingsChanged -> state.copy(settings = event.settings)
     is LauncherEvent.SearchSettingsLoaded -> state.copy(settings = event.settings)

@@ -85,6 +85,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
             Text(rawCountsText(state.chat), color = Color.White, fontSize = 16.sp)
             state.chat.error?.let { Text("Last error: $it", color = Color.White, fontSize = 16.sp) }
             TextButton({ onEvent(LauncherEvent.ModelCheckRequested) }) { Text("Check again") }
+            if (state.catalogAvailable) TextButton({ onEvent(LauncherEvent.CatalogRequested) }) { Text("Component catalog") }
             // Shown even when the assistant is unavailable, so a model that doesn't work here can be swapped out.
             Text("Assistant model", color = Color.White, fontSize = 16.sp)
             ModelStage.entries.forEach { OptionRow(it.name, s.modelStage == it) { change(s.copy(modelStage = it)) } }

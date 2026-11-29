@@ -37,11 +37,12 @@ class LauncherViewModel(
     private val voice: VoiceService,
     private val assistant: AssistantService,
     private val history: ChatHistoryService,
+    private val catalog: CatalogService,
     wallpaper: WallpaperService,
     blur: BlurService,
     initialCollator: Collator,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings(), recents = searchSettings.recents(), voiceAvailable = voice.available()))
+    private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings(), recents = searchSettings.recents(), voiceAvailable = voice.available(), catalogAvailable = catalog.available))
     /** [state] without the clock and mic loudness, which change often and are read by the few composables that show them. */
     val screen: StateFlow<LauncherState> = _state.map(::withoutTicking).distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, withoutTicking(_state.value))
     val now: StateFlow<LocalDateTime?> = _state.map { it.now }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, _state.value.now)
@@ -175,6 +176,7 @@ class LauncherViewModel(
             }
             // AICore may not have been ready when the launcher started, so look again.
             LauncherEvent.ModelCheckRequested -> checkModel()
+            LauncherEvent.CatalogRequested -> catalog.open()
             LauncherEvent.SearchSettingsRequested -> {
                 if (state.chat.model == ModelStatus.Unavailable) checkModel()
                 discoverTools()

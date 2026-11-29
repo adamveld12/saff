@@ -12,6 +12,8 @@ roborazzi = "1.79.0"
 robolectric = "4.18.1"
 junit = "4.13.2"
 profileinstaller = "1.4.1"
+showkase = "1.0.5"
+previewScanner = "0.10.1"
 appfunctions = "1.0.0-alpha13"  # The pairing genai-agent 1.0.0-alpha1 is documented with; it calls into AppFunctions directly.
 
 [libraries]
@@ -27,11 +29,18 @@ room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 mlkit-genai-agent = { module = "com.google.mlkit:genai-agent", version.ref = "mlkitAgent" }
 appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
 appfunctions-compiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appfunctions" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+roborazzi-preview-scanner-support = { module = "io.github.takahirom.roborazzi:roborazzi-compose-preview-scanner-support", version.ref = "roborazzi" }
+composable-preview-scanner = { module = "io.github.sergio-sastre.ComposablePreviewScanner:android", version.ref = "previewScanner" }
+showkase = { module = "com.airbnb.android:showkase", version.ref = "showkase" }
+showkase-annotation = { module = "com.airbnb.android:showkase-annotation", version.ref = "showkase" }
+showkase-processor = { module = "com.airbnb.android:showkase-processor", version.ref = "showkase" }
 junit = { module = "junit:junit", version.ref = "junit" }
 profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 
