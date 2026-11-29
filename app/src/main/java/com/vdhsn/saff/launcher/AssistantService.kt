@@ -40,7 +40,8 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
     private var runner: AgentRunner? = null
 
     // App functions need Android 16.
-    private val model by lazy { Generation.getClient() }
+    private val modelLazy = lazy { Generation.getClient() }
+    private val model get() = modelLazy.value
 
     override suspend fun availability() = if (Build.VERSION.SDK_INT < 36) ModelStatus.Unavailable else try {
         when (model.checkStatus()) {
@@ -80,12 +81,18 @@ class MlKitAgentAssistantService(private val context: Context, private val yolo:
 
     override fun answer(confirmed: Boolean) { reply?.complete(confirmed) }
 
-    override fun close() { runner?.close() }
+    override fun close() {
+        reply?.complete(false)
+        runner?.close()
+        runner = null
+        if (modelLazy.isInitialized()) model.close()
+    }
 
     private suspend fun confirm(tool: String, args: Map<String, Any>): Boolean {
+        reply?.complete(false)
         val answer = CompletableDeferred<Boolean>().also { reply = it }
         asks.emit(Confirmation(tool, args.entries.joinToString { "${it.key}: ${it.value}" }))
-        return answer.await()
+        return try { answer.await() } finally { if (reply === answer) reply = null }
     }
 }
 

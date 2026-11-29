@@ -142,6 +142,8 @@ class LauncherViewModel(
                         assistant.ask(chat.text.trim()).collect { send(LauncherEvent.Chat(ChatEvent.Token(it))) }
                         send(LauncherEvent.Chat(ChatEvent.Done))
                     } catch (e: CancellationException) {
+                        // A tool may be waiting for the user.
+                        assistant.answer(false)
                         throw e
                     } catch (e: Exception) {
                         send(LauncherEvent.Chat(ChatEvent.Failed(e.message ?: "The assistant failed")))
