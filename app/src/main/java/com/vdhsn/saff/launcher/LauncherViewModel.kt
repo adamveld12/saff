@@ -63,7 +63,7 @@ class LauncherViewModel(
                 if (!pages.isNullOrEmpty() && !actions.open(pages)) send(LauncherEvent.ActionFailed("Couldn't open settings"))
             }
         }
-        viewModelScope.launch { send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability()))) }
+        checkModel()
         viewModelScope.launch { searchSettings.changes().collect { send(LauncherEvent.SearchSettingsLoaded(it)) } }
         viewModelScope.launch { assistant.confirmations().collect { send(LauncherEvent.Chat(ChatEvent.ConfirmRequested(it))) } }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
@@ -136,7 +136,13 @@ class LauncherViewModel(
                 viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             }
             is LauncherEvent.AppInfoRequested -> apps.openAppInfo(event.id)
-            is LauncherEvent.SearchTabSelected, LauncherEvent.OpenSearch -> ensureModel(state)
+            is LauncherEvent.SearchTabSelected -> ensureModel(state)
+            LauncherEvent.OpenSearch -> {
+                if (state.chat.model == ModelStatus.Unavailable) checkModel()
+                ensureModel(state)
+            }
+            // AICore may not have been ready when the launcher started, so look again.
+            LauncherEvent.SearchSettingsRequested -> if (state.chat.model == ModelStatus.Unavailable) checkModel()
             is LauncherEvent.Chat -> when (val chat = event.event) {
                 is ChatEvent.Submit -> if (accepted(before.chat, state.chat)) chatJob = viewModelScope.launch {
                     try {
@@ -158,6 +164,8 @@ class LauncherViewModel(
             else -> Unit
         }
     }
+
+    private fun checkModel() { viewModelScope.launch { send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability()))) } }
 
     /** While the Assistant tab is open and its model still has to arrive, downloads it and shows the progress in the chat. */
     private fun ensureModel(state: LauncherState) {
