@@ -16,12 +16,9 @@ data class SaffronSpacing(
 )
 
 data class SaffronShapes(
-    val radiusSm: Dp = 8.dp,
-    val radiusMd: Dp = 12.dp,
-    val radiusLg: Dp = 16.dp,
-    val sm: RoundedCornerShape = RoundedCornerShape(radiusSm),
-    val md: RoundedCornerShape = RoundedCornerShape(radiusMd),
-    val lg: RoundedCornerShape = RoundedCornerShape(radiusLg),
+    val sm: RoundedCornerShape = RoundedCornerShape(8.dp),
+    val md: RoundedCornerShape = RoundedCornerShape(12.dp),
+    val lg: RoundedCornerShape = RoundedCornerShape(16.dp),
     val pill: RoundedCornerShape = CircleShape,
 )
 
@@ -30,7 +27,6 @@ data class Glow(val color: Color, val radius: Dp)
 
 data class SaffronElevation(
     val glowAccent: Glow = Glow(SaffronColors().accentGlow, 12.dp),
-    val insetShadow: Glow = Glow(SaffronColors().surfaceInset, 6.dp),
 )
 
 data class SaffronSizes(
