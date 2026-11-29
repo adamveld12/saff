@@ -8,6 +8,9 @@ data class Confirmation(val tool: String, val args: String)
 /** Whether the on-device model can run: Downloadable and Downloading mean it first has to arrive. */
 enum class ModelStatus { Unavailable, Downloadable, Downloading, Available }
 
+/** The model's status and why: the reason is for diagnosis. */
+data class ModelCheck(val status: ModelStatus, val reason: String)
+
 data class DownloadProgress(val done: Long, val total: Long)
 
 /** The assistant chat; kept in memory only. The last message is the assistant's reply while [streaming]. */
@@ -17,6 +20,7 @@ data class ChatState(
     val pendingConfirmation: Confirmation? = null,
     val error: String? = null,
     val model: ModelStatus = ModelStatus.Unavailable,
+    val modelReason: String = "",
     val progress: DownloadProgress? = null,
 )
 
@@ -24,7 +28,7 @@ sealed interface ChatEvent {
     data class Submit(val text: String) : ChatEvent
     data class Token(val text: String) : ChatEvent
     data object Done : ChatEvent
-    data class ModelChecked(val status: ModelStatus) : ChatEvent
+    data class ModelChecked(val check: ModelCheck) : ChatEvent
     data class DownloadProgressed(val progress: DownloadProgress) : ChatEvent
     data class Failed(val message: String) : ChatEvent
     data class ConfirmRequested(val confirmation: Confirmation) : ChatEvent
@@ -38,7 +42,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
         if (event.text.isBlank() || state.streaming || state.model != ModelStatus.Available) state
         else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()) + ChatMessage(false, ""), streaming = true, error = null)
     is ChatEvent.Token -> state.copy(messages = state.messages.dropLast(1) + (state.messages.lastOrNull()?.let { it.copy(text = it.text + event.text) } ?: ChatMessage(false, event.text)))
-    is ChatEvent.ModelChecked -> state.copy(model = event.status, progress = state.progress.takeIf { event.status == ModelStatus.Downloading })
+    is ChatEvent.ModelChecked -> state.copy(model = event.check.status, modelReason = event.check.reason, progress = state.progress.takeIf { event.check.status == ModelStatus.Downloading })
     is ChatEvent.DownloadProgressed -> state.copy(model = ModelStatus.Downloading, progress = event.progress)
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
     is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message, messages = state.messages.filterNot { !it.fromUser && it.text.isEmpty() })
