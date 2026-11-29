@@ -139,7 +139,11 @@ class LauncherViewModel(
                 if (modelChanged(before.settings, event.settings)) checkModel()
             }
             // Frees the on-device model while hidden; it reopens on the next question or check.
-            LauncherEvent.Paused -> if (canRelease(state.chat, chatJob?.isActive == true, downloadJob?.isActive == true)) assistant.close()
+            // ML Kit refuses to generate in the background, so stop the reply before it fails.
+            LauncherEvent.Paused -> when {
+                before.chat.streaming -> { chatJob?.cancel(); send(LauncherEvent.Chat(ChatEvent.Interrupted)) }
+                canRelease(state.chat, chatJob?.isActive == true, downloadJob?.isActive == true) -> assistant.close()
+            }
             LauncherEvent.RecentsCleared -> searchSettings.clearRecents()
             is LauncherEvent.TorchStrengthChanged -> actions.setTorchLevel(state.device.torchLevel)
             is LauncherEvent.BrightnessChanged -> actions.setBrightness(event.fraction)
