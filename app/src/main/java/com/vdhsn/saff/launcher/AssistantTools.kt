@@ -126,7 +126,7 @@ abstract class AssistantTools : AppFunctionService() {
     suspend fun reorderDrawers(drawers: List<String>): String {
         val all = app.drawers.current().orEmpty()
         val named = drawers.mapNotNull { drawerNamed(all, it) }.distinct()
-        return describeWrite(app.drawers.setOrder((named + (all - named.toSet())).map { it.id }))
+        return describeWrite(app.drawers.setOrder(reordered(named, all).map { it.id }))
     }
 
     /**
