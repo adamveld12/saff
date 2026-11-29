@@ -43,6 +43,8 @@ data class SearchSettings(
     val recents: Boolean = true,
     /** Columns: app results in a grid; Rows: one app per row. */
     val appLayout: DrawerLayout = DrawerLayout.COLUMNS,
+    /** The assistant runs destructive tools without asking first. */
+    val assistantYolo: Boolean = false,
 )
 
 /** The engine's URL with %s for the query; null when web results are off or a custom URL lacks %s. */
