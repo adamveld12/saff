@@ -9,4 +9,5 @@ class SaffApp : Application() {
     val searchSettings by lazy { PrefsSearchSettingsService(this) }
     val actions by lazy { SystemActionsService(this) }
     val clock by lazy { SystemClockService(this) }
+    val confirmations: ConfirmationService by lazy { ChatConfirmationService() }
 }
