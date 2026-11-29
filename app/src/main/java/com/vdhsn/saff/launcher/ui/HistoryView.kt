@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import com.vdhsn.saff.designsystem.atoms.scrollFade
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable

@@ -196,9 +196,6 @@ fun overlayOpen(state: LauncherState) = state.searchOpen || state.searchSettings
 
 fun homeContentColor(state: LauncherState) = if (state.darkText) Color.Black else Color.White
 
-/** Dim over the wallpaper behind overlays. */
-const val OVERLAY_DIM = 0.6f
-
 /** Dark status and navigation bar icons, for dark wallpaper text. */
 fun lightBars(state: LauncherState) = state.darkText && !overlayOpen(state)
 

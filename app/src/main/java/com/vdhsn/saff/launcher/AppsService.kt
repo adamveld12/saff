@@ -16,8 +16,8 @@ data class AppEntry(val id: AppId, val label: String) {
 /** A package uninstalled for one profile. */
 data class RemovedPackage(val packageName: String, val userSerial: Long)
 
-/** Icon edge in dp, shared by the service (bitmap size) and the UI (display size). */
-const val ICON_DP = 40
+/** Icon edge in dp: the bitmap size the service loads, matching the design system's app icon size. */
+const val ICON_DP = 48
 
 interface AppsService {
     /** Launchable apps of all running (non-paused) profiles; never throws. */

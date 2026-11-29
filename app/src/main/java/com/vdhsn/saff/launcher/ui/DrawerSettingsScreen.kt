@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import com.vdhsn.saff.designsystem.atoms.scrollFade
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +27,6 @@ import com.vdhsn.saff.designsystem.atoms.SIcon
 import com.vdhsn.saff.designsystem.atoms.SIconButton
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.STextField
-import com.vdhsn.saff.designsystem.molecules.SAppCell
 import com.vdhsn.saff.designsystem.molecules.SBackButton
 import com.vdhsn.saff.designsystem.molecules.SCard
 import com.vdhsn.saff.designsystem.molecules.SSectionHeader
@@ -35,7 +34,6 @@ import com.vdhsn.saff.designsystem.molecules.SSegmentedControl
 import com.vdhsn.saff.designsystem.molecules.SSettingControl
 import com.vdhsn.saff.designsystem.molecules.SSettingRow
 import com.vdhsn.saff.designsystem.theme.Saffron
-import com.vdhsn.saff.launcher.AppEntry
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.Dialog
 import com.vdhsn.saff.launcher.DrawerAppsEvent
@@ -46,12 +44,6 @@ import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.MAX_LABEL
 import com.vdhsn.saff.launcher.installedApps
 import com.vdhsn.saff.launcher.settingsLabelError
-
-@Composable
-internal fun DrawerAppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier) {
-    val icon = produceState<ImageBitmap?>(null, app.id) { value = loadIcon(app.id) }.value
-    SAppCell(icon, app.label, modifier.fillMaxSize())
-}
 
 /** Full-screen settings of one drawer, built only from design system components; apps are edited in the full-screen picker. */
 @Composable
@@ -93,7 +85,7 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
                     val installed = installedApps(drawer, state.apps).associateBy { it.id }
                     ReorderableGrid(installed.keys.toList(), { _, _ -> }, {}, { onEvent(DrawerAppsEvent.Reorder(drawer.id, it)) }) { id, gestures ->
                         Box {
-                            DrawerAppCell(installed.getValue(id), loadIcon, gestures)
+                            AppCell(installed.getValue(id), loadIcon, gestures)
                             SIcon(
                                 painterResource(R.drawable.saffron_ic_close), "Remove from drawer",
                                 Modifier.align(Alignment.TopEnd).clickable { onEvent(DrawerAppsEvent.Remove(drawer.id, id)) }.padding(Saffron.spacing.xs),

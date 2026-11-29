@@ -6,8 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import android.content.res.Configuration
 import android.os.Bundle
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
@@ -25,9 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.Alignment
@@ -96,9 +92,6 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
             val overlay = overlayOpen(state)
-            // Search and drawer settings sit on glass cards, so the wallpaper stays undimmed around them.
-            // Read only in draw, so the fade doesn't recompose the whole screen each frame.
-            val dim = animateFloatAsState(if (overlay && !state.searchSettingsOpen && state.settingsDrawer == null) OVERLAY_DIM else 0f, tween(250))
             SaffronTheme {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
                 CompositionLocalProvider(LocalContentColor provides Color.White, LocalCachedIcon provides cachedIcon) {
@@ -107,7 +100,7 @@ class MainActivity : ComponentActivity() {
                             Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) { now.value } }
                         }
                         if (overlay) Box(
-                            Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = dim.value)) }
+                            Modifier.fillMaxSize()
                                 // Keeps touches from reaching the hidden home screen.
                                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
                         )
