@@ -46,6 +46,8 @@ data class LauncherState(
     val device: DeviceState = DeviceState(),
     /** Bumped each time the activity resumes, so permissions granted in Settings are re-read. */
     val resumes: Int = 0,
+    /** The launcher is in front; system listeners run only while it is. */
+    val visible: Boolean = false,
     val now: LocalDateTime? = null,
     /** Bumped to request an app list reload. */
     val reloadRequests: Int = 0,
@@ -243,8 +245,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     }
     // Typing on the History tab starts a new chat.
     is LauncherEvent.QueryChanged -> if (state.searchTab == SearchTab.History) reduce(state, LauncherEvent.Chat(ChatEvent.NewChat)).copy(query = event.text) else state.copy(query = event.text)
-    LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1, resumeCheck = state.permissionAsk != null)
-    LauncherEvent.Paused -> state.copy(listening = false, voiceLevel = 0f)
+    LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1, visible = true, resumeCheck = state.permissionAsk != null)
+    LauncherEvent.Paused -> state.copy(visible = false, listening = false, voiceLevel = 0f)
     // After a resume while asking: granted ends the ask (the walk-through goes on), anything else ends it all.
     is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device).let {
         when {
