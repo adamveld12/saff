@@ -166,9 +166,25 @@ fun groupedResult(calls: List<ToolCall>): String {
     }
 }
 
-/** The rows to show: while the model streams, its newest text is held back, since it can be the start of a tool call that is stripped once recognised. */
-fun visibleItems(chat: ChatState) = chatItems(chat.messages).let { items ->
-    if (chat.streaming && items.lastOrNull().let { it is ChatItem.Message && !it.fromUser }) items.dropLast(1) else items
+/** Streaming text shorter than this is held back: a tool call's first word looks like a reply until its control token arrives. */
+const val STREAM_HOLD = 12
+
+/**
+ * The rows to show. Reply text right before a tool card is a fragment of that call, so it is hidden.
+ * While the model streams, its newest text shows live once it is [STREAM_HOLD] characters long, unless it holds a control token.
+ */
+fun visibleItems(chat: ChatState): List<ChatItem> {
+    val items = chatItems(chat.messages)
+    return items.filterIndexed { i, item ->
+        val reply = item is ChatItem.Message && !item.fromUser
+        val next = items.getOrNull(i + 1)
+        when {
+            !reply -> true
+            next is ChatItem.Tools -> false
+            next == null && chat.streaming -> chat.messages.last().text.let { it.length >= STREAM_HOLD && "<ctrl" !in it }
+            else -> true
+        }
+    }
 }
 
 /** How many rows the transcript shows: the model status, each item, the spinner, a pending confirmation and an error. */
