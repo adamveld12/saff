@@ -12,6 +12,7 @@ roborazzi = "1.79.0"
 robolectric = "4.18.1"
 junit = "4.13.2"
 profileinstaller = "1.4.1"
+konsist = "0.18.1"
 lint = "32.5.3"  # AGP 9.5.3 + 23: the lint API the build runs with.
 showkase = "1.0.5"
 previewScanner = "0.10.1"
@@ -43,6 +44,7 @@ showkase-annotation = { module = "com.airbnb.android:showkase-annotation", versi
 showkase-processor = { module = "com.airbnb.android:showkase-processor", version.ref = "showkase" }
 lint-api = { module = "com.android.tools.lint:lint-api", version.ref = "lint" }
 lint-checks = { module = "com.android.tools.lint:lint-checks", version.ref = "lint" }
+konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 junit = { module = "junit:junit", version.ref = "junit" }
 profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 
