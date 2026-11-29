@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import com.vdhsn.saff.designsystem.atoms.scrollFade
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.BorderStroke

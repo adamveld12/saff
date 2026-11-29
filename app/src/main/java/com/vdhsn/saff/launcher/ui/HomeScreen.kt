@@ -1,5 +1,8 @@
 package com.vdhsn.saff.launcher.ui
 
+import com.vdhsn.saff.designsystem.atoms.SText
+import com.vdhsn.saff.designsystem.theme.Saffron
+import com.vdhsn.saff.designsystem.atoms.scrollFade
 import androidx.compose.ui.zIndex
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -112,12 +115,13 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 Text("Swipe up for all apps", fontSize = 14.sp, style = textShadow)
             }
             // Swipes on the bar reach the home gesture above; only taps are handled here.
-            SearchPill(Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onEvent(LauncherEvent.OpenSearch) }) }, { onEvent(LauncherEvent.SearchSettingsRequested) }) {
-                SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, null) { Text("Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f)) }
-            }
+            LauncherSearchBar(
+                { onEvent(LauncherEvent.SearchSettingsRequested) }, { onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, null,
+                Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onEvent(LauncherEvent.OpenSearch) }) },
+            ) { SText("Search", color = Saffron.colors.textTertiary) }
         }
         // Stops above the search bar: drawers scroll up to it and fade out there instead of passing under it.
-        Column(Modifier.padding(bottom = SEARCH_BAR_HEIGHT + 8.dp)) {
+        Column(Modifier.padding(bottom = Saffron.sizes.searchBarHeight + 8.dp)) {
             Clock(now, onEvent)
             Spacer(Modifier.height(with(LocalDensity.current) { (LABEL_LINE * 2).toDp() }))
             val autoScroll = remember { AutoScroll(scrollState) }
@@ -168,7 +172,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                         .padding(vertical = 12.dp),
                 )
                 // Lets the last drawer scroll clear of the fade.
-                Spacer(Modifier.height(SCROLL_FADE))
+                Spacer(Modifier.height(Saffron.effects.scrollFade))
             }
             }
         }

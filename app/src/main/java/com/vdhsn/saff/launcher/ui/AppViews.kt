@@ -1,0 +1,48 @@
+package com.vdhsn.saff.launcher.ui
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.vdhsn.saff.designsystem.molecules.SAppCell
+import com.vdhsn.saff.designsystem.molecules.SAppRow
+import com.vdhsn.saff.designsystem.theme.Saffron
+import com.vdhsn.saff.launcher.AppEntry
+import com.vdhsn.saff.launcher.AppId
+
+/** The app's icon: the cached one at once if there is one, otherwise loaded and shown when ready. */
+@Composable
+private fun rememberIcon(id: AppId, loadIcon: suspend (AppId) -> ImageBitmap?): ImageBitmap? {
+    val cached = LocalCachedIcon.current
+    // Keyed on the app, so a slot reused for another app starts over instead of keeping the old icon.
+    return key(id) { produceState(cached(id), id) { if (value == null) value = loadIcon(id) }.value }
+}
+
+/** Icon + name row; the caller supplies gestures and padding through [modifier]. */
+@Composable
+fun AppRow(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier, showLabel: Boolean = true) {
+    val icon = rememberIcon(app.id, loadIcon)
+    SAppRow(icon, app.label, modifier, showLabel)
+}
+
+/** Icon with its name below, up to two lines; the caller supplies gestures and size through [modifier]. */
+@Composable
+fun AppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier, showLabel: Boolean = true) {
+    val icon = rememberIcon(app.id, loadIcon)
+    SAppCell(icon, app.label, modifier.fillMaxSize(), showLabel)
+}
+
+/** Height of an [AppCell], as [SAppCell] lays it out: icon plus two label lines (none without labels), so it grows with the system font scale and all cells match. */
+@Composable
+fun appCellHeight(showLabel: Boolean = true): Dp = with(LocalDensity.current) {
+    Saffron.spacing.xs * 2 + Saffron.sizes.appIcon + if (showLabel) Saffron.spacing.xs + Saffron.typography.caption.lineHeight.toDp() * 2 else 0.dp
+}
+
+/** Distance from the grid's outer edge to the first (and last) column's icon, which is centred in a cell of width / [cols]. */
+@Composable
+fun iconInset(width: Dp, cols: Int): Dp = (width / cols - Saffron.sizes.appIcon) / 2

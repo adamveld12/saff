@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import com.vdhsn.saff.designsystem.atoms.scrollFade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -64,7 +65,7 @@ fun PickerScreen(drawer: DrawerContent, state: LauncherState, onEvent: (Launcher
         LazyVerticalGrid(GridCells.Adaptive(Saffron.sizes.appIcon * 3 / 2), Modifier.padding(top = Saffron.spacing.sm).scrollFade(grid), grid) {
             items(matches, key = { it.id.toString() }) { app ->
                 Box(Modifier.height(appCellHeight()).clickable { onEvent(DrawerAppsEvent.Toggle(drawer.id, app.id)) }) {
-                    DrawerAppCell(app, loadIcon, Modifier)
+                    AppCell(app, loadIcon, Modifier)
                     if (app.id in selected) SIcon(
                         painterResource(R.drawable.saffron_ic_check), null,
                         Modifier.align(Alignment.TopEnd).padding(Saffron.spacing.xs).background(Saffron.colors.accent, Saffron.shapes.pill).padding(Saffron.spacing.xs),

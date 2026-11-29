@@ -1,14 +1,14 @@
 package com.vdhsn.saff.launcher.ui
 
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,22 +16,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,28 +37,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.roundToIntRect
-import androidx.compose.ui.unit.sp
+import com.vdhsn.saff.designsystem.R
+import com.vdhsn.saff.designsystem.atoms.SChip
+import com.vdhsn.saff.designsystem.atoms.SIcon
+import com.vdhsn.saff.designsystem.atoms.SSlider
+import com.vdhsn.saff.designsystem.atoms.SText
+import com.vdhsn.saff.designsystem.atoms.SToggle
+import com.vdhsn.saff.designsystem.atoms.scrollFade
+import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.ActionKind
 import com.vdhsn.saff.launcher.AppId
-import com.vdhsn.saff.launcher.ICON_DP
-import com.vdhsn.saff.designsystem.R
 import com.vdhsn.saff.launcher.ChatEvent
 import com.vdhsn.saff.launcher.Dialog
 import com.vdhsn.saff.launcher.DrawerLayout
@@ -71,7 +74,6 @@ import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.SearchResult
 import com.vdhsn.saff.launcher.SearchTab
 import com.vdhsn.saff.launcher.Swipe
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.vdhsn.saff.launcher.actionTitle
 import com.vdhsn.saff.launcher.assistantPillLabel
 import com.vdhsn.saff.launcher.availableActions
@@ -104,22 +106,15 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
     // Covers launching and every way search closes.
     DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
     // Only the results make room for the keyboard: the bar's start position, taken from this box, must not move while the keyboard rises.
-    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+    val glass = Saffron.colors.surfaceGlassStrong
+    BoxWithConstraints(Modifier.fillMaxSize().drawBehind { drawRect(glass.copy(alpha = glass.alpha * t)) }.systemBarsPadding()) {
         val cols = maxOf(1, (maxWidth / CELL_WIDTH).toInt())
         // Rows without an icon start and end where the app icons do.
-        val inset = if (columns) iconInset(maxWidth, cols) else 24.dp
-        Column(Modifier.fillMaxSize().imePadding().graphicsLayer { alpha = t; clip = t < 1f }.padding(top = SEARCH_BAR_HEIGHT + 24.dp)) {
-            Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+        val inset = if (columns) iconInset(maxWidth, cols) else Saffron.spacing.xl
+        Column(Modifier.fillMaxSize().imePadding().graphicsLayer { alpha = t; clip = t < 1f }.padding(top = Saffron.sizes.searchBarHeight + Saffron.spacing.xl)) {
+            Row(Modifier.padding(horizontal = Saffron.spacing.xl, vertical = Saffron.spacing.sm), Arrangement.spacedBy(Saffron.spacing.xs)) {
                 visibleTabs(state.assistantAvailable).forEach { tab ->
-                    val selected = tab == state.searchTab
-                    Text(
-                        if (tab == SearchTab.Assistant) assistantPillLabel(state.chat) else tab.name, fontSize = 14.sp, style = textShadow.copy(fontFeatureSettings = "tnum"),
-                        color = LocalContentColor.current.copy(alpha = if (selected) 1f else 0.6f),
-                        modifier = Modifier
-                            .background(LocalContentColor.current.copy(alpha = if (selected) 0.18f else 0f), CircleShape)
-                            .clickable { onEvent(LauncherEvent.SearchTabSelected(tab)) }
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
+                    SChip(if (tab == SearchTab.Assistant) assistantPillLabel(state.chat) else tab.name, { onEvent(LauncherEvent.SearchTabSelected(tab)) }, selected = tab == state.searchTab)
                 }
             }
             val grid = rememberLazyGridState()
@@ -142,75 +137,62 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                     onClick = { onEvent(LauncherEvent.AppClicked(result.app.id, boundsOf(result.app.id))) },
                                 )
                             if (columns) AppCell(result.app, loadIcon, Modifier.height(cellHeight).then(gestures))
-                            else AppRow(result.app, loadIcon, Modifier.fillMaxWidth().then(gestures).padding(horizontal = 24.dp, vertical = 8.dp))
+                            else AppRow(result.app, loadIcon, Modifier.fillMaxWidth().then(gestures).padding(horizontal = Saffron.spacing.xl, vertical = Saffron.spacing.sm))
                         }
                         is SearchResult.Action -> Column(
                             Modifier.fillMaxWidth()
                                 .clickable { onEvent(LauncherEvent.ActionClicked(result.action.id)) }
-                                .padding(horizontal = inset, vertical = 12.dp),
+                                .padding(horizontal = inset, vertical = Saffron.spacing.md),
                         ) {
-                            Text(actionTitle(result.action, state.device), fontSize = 18.sp, style = textShadow)
+                            SText(actionTitle(result.action, state.device))
                             if (result.action.id == "flashlight" && state.device.torchMax > 1) {
-                                Slider(state.device.torchLevel / state.device.torchMax.toFloat(), { onEvent(LauncherEvent.TorchStrengthChanged(it)) })
+                                SSlider(state.device.torchLevel / state.device.torchMax.toFloat(), { onEvent(LauncherEvent.TorchStrengthChanged(it)) })
                             }
                             if (result.action.kind == ActionKind.Slider && state.device.canWriteSettings) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Slider(state.device.brightness, { onEvent(LauncherEvent.BrightnessChanged(it)) }, Modifier.weight(1f))
-                                    Text("Auto", fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 8.dp))
-                                    Switch(state.device.autoBrightness, { onEvent(LauncherEvent.AutoBrightnessChanged(it)) })
+                                    SSlider(state.device.brightness, { onEvent(LauncherEvent.BrightnessChanged(it)) }, Modifier.weight(1f))
+                                    SText("Auto", Modifier.padding(horizontal = Saffron.spacing.sm), style = Saffron.typography.caption)
+                                    SToggle(state.device.autoBrightness, { onEvent(LauncherEvent.AutoBrightnessChanged(it)) })
                                 }
                             }
                         }
-                        is SearchResult.Web -> Row(
-                            Modifier.fillMaxWidth()
-                                .clickable { onEvent(LauncherEvent.WebSearchRequested(result.query)) }
-                                .padding(horizontal = inset, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(painterResource(R.drawable.saffron_ic_web), null, Modifier.size(ICON_DP.dp).padding(8.dp))
-                            Text("Search the web for \"${result.query}\"", fontSize = 18.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
-                        }
-                        is SearchResult.Assistant -> Row(
-                            Modifier.fillMaxWidth()
-                                .clickable { ask(result.query) }
-                                .padding(horizontal = inset, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(painterResource(R.drawable.saffron_ic_brain), null, Modifier.size(ICON_DP.dp).padding(8.dp))
-                            Text("Ask the assistant: \"${result.query}\"", fontSize = 18.sp, style = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
-                        }
+                        is SearchResult.Web -> QueryRow(R.drawable.saffron_ic_web, "Search the web for \"${result.query}\"", inset) { onEvent(LauncherEvent.WebSearchRequested(result.query)) }
+                        is SearchResult.Assistant -> QueryRow(R.drawable.saffron_ic_brain, "Ask the assistant: \"${result.query}\"", inset) { ask(result.query) }
                     }
                 }
             }
         }
-        SearchPill(Modifier.padding(horizontal = 24.dp).offset { IntOffset(0, lerp(maxHeight - SEARCH_BAR_HEIGHT - 24.dp, 8.dp, t).roundToPx()) }, { onEvent(LauncherEvent.SearchSettingsRequested) }) {
-            SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, voiceLevel.takeIf { state.listening }, chatTab,
-                { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { chatTab }) {
-                BasicTextField(
-                    state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
-                    Modifier.fillMaxWidth().focusRequester(focus),
-                    textStyle = TextStyle(color = LocalContentColor.current, fontSize = 16.sp),
-                    cursorBrush = SolidColor(LocalContentColor.current),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(onGo = {
-                        if (state.query.isBlank()) return@KeyboardActions
-                        if (state.searchTab == SearchTab.Assistant) return@KeyboardActions onEvent(LauncherEvent.Chat(ChatEvent.Submit(state.query)))
-                        when (val first = results.firstOrNull()) {
-                            is SearchResult.App -> onEvent(LauncherEvent.AppClicked(first.app.id, boundsOf(first.app.id)))
-                            is SearchResult.Action -> onEvent(LauncherEvent.ActionClicked(first.action.id))
-                            is SearchResult.Assistant -> ask(first.query)
-                            is SearchResult.Web, null -> onEvent(LauncherEvent.WebSearchRequested(state.query))
-                        }
-                    }),
-                    decorationBox = { field ->
-                        Box {
-                            if (state.query.isEmpty()) Text(if (state.listening) "Listening…" else if (chatTab) "Ask the assistant" else "Search", fontSize = 16.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
-                            field()
-                        }
-                    },
-                )
-            }
+        val barStart = maxHeight - Saffron.sizes.searchBarHeight - Saffron.spacing.xl
+        val barEnd = Saffron.spacing.sm
+        LauncherSearchBar(
+            { onEvent(LauncherEvent.SearchSettingsRequested) }, { onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, voiceLevel.takeIf { state.listening },
+            Modifier.padding(horizontal = Saffron.spacing.xl).offset { IntOffset(0, lerp(barStart, barEnd, t).roundToPx()) },
+            chatTab, { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { chatTab },
+        ) {
+            BasicTextField(
+                state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
+                Modifier.fillMaxWidth().focusRequester(focus),
+                textStyle = Saffron.typography.body.copy(color = Saffron.colors.textPrimary),
+                cursorBrush = SolidColor(Saffron.colors.accent),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = {
+                    if (state.query.isBlank()) return@KeyboardActions
+                    if (state.searchTab == SearchTab.Assistant) return@KeyboardActions onEvent(LauncherEvent.Chat(ChatEvent.Submit(state.query)))
+                    when (val first = results.firstOrNull()) {
+                        is SearchResult.App -> onEvent(LauncherEvent.AppClicked(first.app.id, boundsOf(first.app.id)))
+                        is SearchResult.Action -> onEvent(LauncherEvent.ActionClicked(first.action.id))
+                        is SearchResult.Assistant -> ask(first.query)
+                        is SearchResult.Web, null -> onEvent(LauncherEvent.WebSearchRequested(state.query))
+                    }
+                }),
+                decorationBox = { field ->
+                    Box {
+                        if (state.query.isEmpty()) SText(if (state.listening) "Listening…" else if (chatTab) "Ask the assistant" else "Search", color = Saffron.colors.textTertiary)
+                        field()
+                    }
+                },
+            )
         }
     }
 }
@@ -228,4 +210,14 @@ private fun resultType(result: SearchResult): Int = when (result) {
     is SearchResult.Action -> 1
     is SearchResult.Web -> 2
     is SearchResult.Assistant -> 3
+}
+
+/** A result row that runs [text] as a query: a glyph, then the query line. */
+@Composable
+private fun QueryRow(@DrawableRes icon: Int, text: String, inset: Dp, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = inset, vertical = Saffron.spacing.md),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Box(Modifier.size(Saffron.sizes.appIcon), contentAlignment = Alignment.Center) { SIcon(painterResource(icon), null) }
+    SText(text, Modifier.padding(start = Saffron.spacing.lg), maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
