@@ -34,6 +34,8 @@ interface AssistantService {
     /** Emits when a tool waits for the user; [answer] resumes it. */
     fun confirmations(): Flow<Confirmation>
     fun answer(confirmed: Boolean)
+    /** Forgets the conversation; the next question starts a new one. */
+    fun newChat()
     fun close()
 }
 
@@ -130,6 +132,12 @@ class MlKitAgentAssistantService(
     override fun confirmations(): Flow<Confirmation> = gate.requests()
 
     override fun answer(confirmed: Boolean) = gate.answer(confirmed)
+
+    override fun newChat() {
+        gate.cancel()
+        runner?.close()
+        runner = null
+    }
 
     override fun close() {
         gate.cancel()

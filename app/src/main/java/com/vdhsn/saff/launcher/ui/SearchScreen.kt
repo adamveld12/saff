@@ -160,7 +160,8 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             }
         }
         SearchPill(Modifier.padding(horizontal = 24.dp).offset(y = lerp(maxHeight - SEARCH_BAR_HEIGHT - 24.dp, 8.dp, t)), { onEvent(LauncherEvent.SearchSettingsRequested) }) {
-            SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, state.voiceLevel.takeIf { state.listening }, state.searchTab == SearchTab.Assistant) {
+            SearchBarContents({ onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, state.voiceLevel.takeIf { state.listening }, state.searchTab == SearchTab.Assistant,
+                { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { state.searchTab == SearchTab.Assistant }) {
                 BasicTextField(
                     state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
                     Modifier.fillMaxWidth().focusRequester(focus),

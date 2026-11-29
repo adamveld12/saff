@@ -67,6 +67,8 @@ sealed interface ChatEvent {
     data class ToolCalled(val name: String, val args: Map<String, String>) : ChatEvent
     data class ToolReturned(val name: String, val result: String) : ChatEvent
     data object Done : ChatEvent
+    /** Clears the transcript and starts a fresh conversation. */
+    data object NewChat : ChatEvent
     data class ModelChecked(val check: ModelCheck) : ChatEvent
     data class DownloadProgressed(val progress: DownloadProgress) : ChatEvent
     data class Failed(val message: String) : ChatEvent
@@ -76,6 +78,7 @@ sealed interface ChatEvent {
 }
 
 fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
+    ChatEvent.NewChat -> state.copy(messages = emptyList(), streaming = false, pendingConfirmation = null, error = null)
     // One question at a time.
     is ChatEvent.Submit ->
         if (event.text.isBlank() || state.streaming || state.model != ModelStatus.Available) state
