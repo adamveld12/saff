@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -27,13 +28,14 @@ import java.time.ZoneId
 @Composable
 fun HistoryView(state: LauncherState, onEvent: (LauncherEvent) -> Unit, modifier: Modifier = Modifier) {
     val viewed = state.viewed
+    val historyList = rememberLazyListState()
     if (viewed != null) Column(modifier) {
         Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
             Text("Read-only · ", fontSize = 14.sp, style = textShadow)
             Text("Start a new chat", fontSize = 14.sp, style = textShadow, modifier = Modifier.clickable { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) })
         }
         AssistantChat(viewed, onEvent, Modifier.weight(1f))
-    } else LazyColumn(modifier) {
+    } else LazyColumn(modifier.scrollFade(historyList), historyList) {
         if (state.history.isEmpty()) item { Text("No saved chats yet", fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
         items(state.history, key = { it.id }) { chat ->
             Column(

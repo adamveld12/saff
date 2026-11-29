@@ -1,10 +1,5 @@
 package com.vdhsn.saff.launcher.ui
 
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -120,7 +115,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             Spacer(Modifier.height(with(LocalDensity.current) { (LABEL_LINE * 2).toDp() }))
             val autoScroll = remember { AutoScroll(scrollState) }
             CompositionLocalProvider(LocalAutoScroll provides autoScroll) {
-            Column(Modifier.fillMaxWidth().fadeBottom(FADE).onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState)) {
+            Column(Modifier.fillMaxWidth().scrollFade(scrollState).onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState)) {
                 ReorderableColumn(
                     keys = state.drawers.map { it.id },
                     onTap = { id, _ -> onEvent(LauncherEvent.DrawerClicked(id)) },
@@ -165,19 +160,9 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                         .padding(vertical = 12.dp),
                 )
                 // Lets the last drawer scroll clear of the fade.
-                Spacer(Modifier.height(FADE))
+                Spacer(Modifier.height(SCROLL_FADE))
             }
             }
         }
     }
 }
-
-private val FADE = 24.dp
-
-/** Fades the bottom [height] of the content to transparent, so it disappears instead of being cut off. */
-private fun Modifier.fadeBottom(height: androidx.compose.ui.unit.Dp) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val fade = height.toPx()
-        drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height), blendMode = BlendMode.DstIn)
-    }

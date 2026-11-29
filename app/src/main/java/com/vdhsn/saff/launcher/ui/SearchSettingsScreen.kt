@@ -44,7 +44,8 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
     val change = { new: SearchSettings -> onEvent(LauncherEvent.SearchSettingsChanged(new)) }
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
     BackButton(Color.White) { onEvent(LauncherEvent.BackPressed) }
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
+    val scroll = rememberScrollState()
+    Column(Modifier.weight(1f).scrollFade(scroll).verticalScroll(scroll).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
         SectionHeader("Web search engine")
         WebEngine.entries.forEach { OptionRow(it.label, s.engine == it) { change(s.copy(engine = it)) } }
         if (s.engine == WebEngine.Custom) {

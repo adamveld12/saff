@@ -54,7 +54,7 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
     BackButton(Color.White) { onEvent(LauncherEvent.BackPressed) }
     Column(
         Modifier.weight(1f)
-            .onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            .scrollFade(scrollState).onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }.verticalScroll(scrollState).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
     ) {
         val error = settingsLabelError(state)
         val save = { if (state.settingsLabel.isNotBlank() && error == null) onEvent(LauncherEvent.SettingsLabelSaved(drawer.id, state.settingsLabel.trim())) }
