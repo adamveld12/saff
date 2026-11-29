@@ -33,6 +33,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +60,8 @@ val LocalCachedIcon = staticCompositionLocalOf<(AppId) -> ImageBitmap?> { { null
 @Composable
 private fun rememberIcon(id: AppId, loadIcon: suspend (AppId) -> ImageBitmap?): ImageBitmap? {
     val cached = LocalCachedIcon.current
-    return produceState(cached(id), id) { if (value == null) value = loadIcon(id) }.value
+    // Keyed on the app, so a slot reused for another app starts over instead of keeping the old icon.
+    return key(id) { produceState(cached(id), id) { if (value == null) value = loadIcon(id) }.value }
 }
 
 /** Icon + name row; the caller supplies gestures and padding through [modifier]. */
