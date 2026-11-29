@@ -2,12 +2,12 @@ package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.vdhsn.saff.launcher.DrawerAppsEvent
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -72,10 +72,10 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
         }
         Text("Apps", color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
         val installed = installedApps(drawer, state.apps).associateBy { it.id }
-        ReorderableColumn(installed.keys.toList(), { _, _ -> }, {}, { onEvent(DrawerAppsEvent.Reorder(drawer.id, it)) }) { id, gestures ->
-            Row(gestures.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                AppRow(installed.getValue(id), loadIcon, Modifier.weight(1f).padding(vertical = 8.dp))
-                Text("×", color = Color.Gray, fontSize = 24.sp, modifier = Modifier.clickable { onEvent(DrawerAppsEvent.Remove(drawer.id, id)) }.padding(horizontal = 16.dp, vertical = 4.dp))
+        ReorderableGrid(installed.keys.toList(), { _, _ -> }, {}, { onEvent(DrawerAppsEvent.Reorder(drawer.id, it)) }) { id, gestures ->
+            Box {
+                AppCell(installed.getValue(id), loadIcon, gestures)
+                Text("×", color = Color.White, fontSize = 20.sp, modifier = Modifier.align(Alignment.TopEnd).clickable { onEvent(DrawerAppsEvent.Remove(drawer.id, id)) }.padding(horizontal = 8.dp))
             }
         }
         TextButton({ onEvent(LauncherEvent.ShowDialog(Dialog.Picker(drawer.id))) }) { Text("Add apps") }
