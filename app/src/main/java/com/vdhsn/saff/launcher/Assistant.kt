@@ -131,8 +131,8 @@ fun assistantPillLabel(chat: ChatState) =
 fun shouldDownload(state: LauncherState) =
     state.chat.model == ModelStatus.Downloading || (state.searchOpen && state.searchTab == SearchTab.Assistant && state.chat.model == ModelStatus.Downloadable)
 
-/** A reply is coming but no text has arrived yet, or a tool is running. */
-fun working(chat: ChatState) = chat.streaming && chat.messages.lastOrNull().let { it == null || it.fromUser || (it.tool != null && it.tool.result == null) }
+/** The spinner shows for the whole reply while the model streams. */
+fun working(chat: ChatState) = chat.streaming
 
 /** A transcript row: a question or reply, or one card for a run of calls to the same tool. */
 sealed interface ChatItem {
@@ -166,8 +166,13 @@ fun groupedResult(calls: List<ToolCall>): String {
     }
 }
 
+/** The rows to show: while the model streams, its newest text is held back, since it can be the start of a tool call that is stripped once recognised. */
+fun visibleItems(chat: ChatState) = chatItems(chat.messages).let { items ->
+    if (chat.streaming && items.lastOrNull().let { it is ChatItem.Message && !it.fromUser }) items.dropLast(1) else items
+}
+
 /** How many rows the transcript shows: the model status, each item, the spinner, a pending confirmation and an error. */
-fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error).count { it != null } + chatItems(chat.messages).size + if (working(chat)) 1 else 0
+fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error).count { it != null } + visibleItems(chat).size + if (working(chat)) 1 else 0
 
 /** The chosen on-device model differs between [before] and [after]. */
 fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelStage != after.modelStage || before.modelSpeed != after.modelSpeed

@@ -31,7 +31,7 @@ import com.vdhsn.saff.launcher.chatRows
 import com.vdhsn.saff.launcher.humanTool
 import com.vdhsn.saff.launcher.modelStatusText
 import com.vdhsn.saff.launcher.ChatItem
-import com.vdhsn.saff.launcher.chatItems
+import com.vdhsn.saff.launcher.visibleItems
 import com.vdhsn.saff.launcher.collapsible
 import com.vdhsn.saff.launcher.groupedArgs
 import com.vdhsn.saff.launcher.groupedResult
@@ -44,7 +44,7 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
     LaunchedEffect(chat) { chatRows(chat).let { if (it > 0) list.animateScrollToItem(it - 1) } }
     LazyColumn(modifier, list) {
         modelStatusText(chat)?.let { status -> item { Text(status, fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) } }
-        itemsIndexed(chatItems(chat.messages)) { index, item ->
+        itemsIndexed(visibleItems(chat)) { index, item ->
             when (item) {
                 is ChatItem.Tools -> ToolCard(item.name, item.calls, index in chat.expanded) { onEvent(LauncherEvent.Chat(ChatEvent.ToolToggled(index))) }
                 is ChatItem.Message -> Text(
