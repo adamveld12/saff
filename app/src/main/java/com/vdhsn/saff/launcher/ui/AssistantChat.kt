@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +28,7 @@ import com.vdhsn.saff.launcher.ToolCall
 import com.vdhsn.saff.launcher.chatRows
 import com.vdhsn.saff.launcher.humanTool
 import com.vdhsn.saff.launcher.modelStatusText
+import com.vdhsn.saff.launcher.working
 
 /** The assistant transcript: the question and reply texts, then a confirm or cancel chip while a tool waits, then any error. */
 @Composable
@@ -42,6 +45,7 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             )
         }
+        if (working(chat)) item { CircularProgressIndicator(Modifier.padding(horizontal = 24.dp, vertical = 8.dp).size(20.dp), LocalContentColor.current, strokeWidth = 2.dp) }
         chat.pendingConfirmation?.let { ask ->
             item {
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
