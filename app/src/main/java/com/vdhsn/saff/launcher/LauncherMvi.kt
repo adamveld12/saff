@@ -339,7 +339,7 @@ fun newApps(apps: List<AppId>, event: DrawerAppsEvent): List<AppId> = when (even
     is DrawerAppsEvent.Remove -> apps - event.app
     is DrawerAppsEvent.Toggle -> if (event.app in apps) apps - event.app else apps + event.app
     // Reorders the installed apps only; the rest keep their place after them.
-    is DrawerAppsEvent.Reorder -> event.apps + (apps - event.apps.toSet())
+    is DrawerAppsEvent.Reorder -> reordered(event.apps, apps)
 }
 
 /** The drawer's installed apps, in drawer order; uninstalled ones are skipped. */
@@ -406,6 +406,9 @@ fun edgeScroll(top: Float, bottom: Float, viewTop: Float, viewBottom: Float, zon
         else -> 0f
     }
 }
+
+/** [named] first, then the rest of [all] in their order. */
+fun <T> reordered(named: List<T>, all: List<T>): List<T> = named + (all - named.toSet())
 
 fun <T> moved(list: List<T>, from: Int, to: Int): List<T> =
     list.toMutableList().apply { add(to, removeAt(from)) }
