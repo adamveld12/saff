@@ -64,17 +64,21 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         SectionHeader("Recents")
         SwitchRow("Track recent apps", s.recents) { change(s.copy(recents = it)) }
         TextButton({ onEvent(LauncherEvent.RecentsCleared) }, enabled = state.recents.isNotEmpty()) { Text("Clear recent apps") }
-        SectionHeader("Assistant")
-        // Always shown, so a model that doesn't work here can be swapped for one that does.
-        ModelStage.entries.forEach { OptionRow("${it.name} model", s.modelStage == it) { change(s.copy(modelStage = it)) } }
-        ModelSpeed.entries.forEach { OptionRow(it.name, s.modelSpeed == it) { change(s.copy(modelSpeed = it)) } }
-        if (state.assistantAvailable) SwitchRow("Assistant YOLO mode (never ask before deleting)", s.assistantYolo) { change(s.copy(assistantYolo = it)) }
+        if (state.assistantAvailable) {
+            SectionHeader("Assistant")
+            SwitchRow("Assistant YOLO mode (never ask before deleting)", s.assistantYolo) { change(s.copy(assistantYolo = it)) }
+        }
         SectionHeader("Developer")
         SwitchRow("Enable dev mode", s.devMode) { change(s.copy(devMode = it)) }
         if (s.devMode) {
             Text("Assistant status: ${state.chat.model} \u2014 ${state.chat.modelReason}", color = Color.White, fontSize = 16.sp)
             state.chat.error?.let { Text("Last error: $it", color = Color.White, fontSize = 16.sp) }
             TextButton({ onEvent(LauncherEvent.ModelCheckRequested) }) { Text("Check again") }
+            // Shown even when the assistant is unavailable, so a model that doesn't work here can be swapped out.
+            Text("Assistant model", color = Color.White, fontSize = 16.sp)
+            ModelStage.entries.forEach { OptionRow(it.name, s.modelStage == it) { change(s.copy(modelStage = it)) } }
+            OptionRow("Fast (quicker, lighter)", s.modelSpeed == ModelSpeed.Fast) { change(s.copy(modelSpeed = ModelSpeed.Fast)) }
+            OptionRow("Full (smarter, slower, more memory)", s.modelSpeed == ModelSpeed.Full) { change(s.copy(modelSpeed = ModelSpeed.Full)) }
         }
         SectionHeader("Permissions")
         ActionPermission.entries.forEach {
