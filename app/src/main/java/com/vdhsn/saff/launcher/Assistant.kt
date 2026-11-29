@@ -58,6 +58,8 @@ data class ChatState(
     val progress: DownloadProgress? = null,
     /** The discovered tools, for diagnosis: names, or the failure's text. */
     val tools: String = "",
+    /** Rows (by index in the transcript) whose long tool result the user expanded. */
+    val expanded: Set<Int> = emptySet(),
 )
 
 sealed interface ChatEvent {
@@ -69,6 +71,8 @@ sealed interface ChatEvent {
     data object Done : ChatEvent
     /** Clears the transcript and starts a fresh conversation. */
     data object NewChat : ChatEvent
+    /** Expands or collapses the tool card at row [index]. */
+    data class ToolToggled(val index: Int) : ChatEvent
     data class ModelChecked(val check: ModelCheck) : ChatEvent
     data class DownloadProgressed(val progress: DownloadProgress) : ChatEvent
     data class Failed(val message: String) : ChatEvent
@@ -78,7 +82,8 @@ sealed interface ChatEvent {
 }
 
 fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
-    ChatEvent.NewChat -> state.copy(messages = emptyList(), streaming = false, pendingConfirmation = null, error = null)
+    ChatEvent.NewChat -> state.copy(messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet())
+    is ChatEvent.ToolToggled -> state.copy(expanded = if (event.index in state.expanded) state.expanded - event.index else state.expanded + event.index)
     // One question at a time.
     is ChatEvent.Submit ->
         if (event.text.isBlank() || state.streaming || state.model != ModelStatus.Available) state
@@ -234,3 +239,18 @@ fun applySetting(settings: SearchSettings, name: String, value: String): Result<
         else -> Result.failure(IllegalArgumentException("Unknown setting $name"))
     }
 }
+
+private val contextTime = java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d yyyy, h:mm a")
+
+/** The date, time and every drawer with its apps, for the assistant's instructions and each question. */
+fun assistantContext(now: java.time.LocalDateTime, drawers: List<DrawerContent>, apps: List<AppEntry>) =
+    "Now: ${now.format(contextTime)}. Drawers: " + drawers.joinToString("; ") { describeDrawer(it, apps) }.ifEmpty { "none" } + "."
+
+/** [question] with the current [context] in front, since the agent's instructions are fixed for the whole chat. */
+fun withContext(context: String, question: String) = "[$context]\n$question"
+
+/** Tool results longer than this start collapsed. */
+const val COLLAPSED_RESULT = 60
+
+/** Whether a card's result is long enough to start collapsed. */
+fun collapsible(result: String) = result.length > COLLAPSED_RESULT || '\n' in result

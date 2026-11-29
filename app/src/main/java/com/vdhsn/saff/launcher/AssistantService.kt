@@ -1,6 +1,7 @@
 package com.vdhsn.saff.launcher
 
 import android.content.Context
+import java.time.LocalDateTime
 import android.os.Build
 import android.util.Log
 import com.google.mlkit.genai.agent.Agent
@@ -118,20 +119,24 @@ class MlKitAgentAssistantService(
     }
 
     // The agent discovers our app functions itself; destructive ones ask the user inside AssistantTools.
-    private fun runner() = runner ?: AgentRunner(
+    private suspend fun runner() = runner ?: AgentRunner(
         context,
-        Agent.builder().setName("Assistant").setInstructions(INSTRUCTIONS).setMaxTurns(8)
+        Agent.builder().setName("Assistant").setInstructions("$INSTRUCTIONS\n${context()}").setMaxTurns(8)
             .enableAppFunctions(true).addAppFunctionIds(functionIds).build(),
         model,
     ).also { runner = it }
 
     override fun ask(text: String) = flow {
-        emitAll(runner().getOrCreateSession("chat").runAsync(Content.builder().text(text).build()).mapNotNull(::assistantEvent))
+        emitAll(runner().getOrCreateSession("chat").runAsync(Content.builder().text(withContext(context(), text)).build()).mapNotNull(::assistantEvent))
     }
 
     override fun confirmations(): Flow<Confirmation> = gate.requests()
 
     override fun answer(confirmed: Boolean) = gate.answer(confirmed)
+
+    private val app get() = context.applicationContext as SaffApp
+
+    private suspend fun context() = assistantContext(LocalDateTime.now(), app.drawers.current().orEmpty(), app.apps.list())
 
     override fun newChat() {
         gate.cancel()

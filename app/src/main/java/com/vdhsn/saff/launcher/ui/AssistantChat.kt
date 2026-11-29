@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher.ui
 
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +32,7 @@ import com.vdhsn.saff.launcher.humanTool
 import com.vdhsn.saff.launcher.modelStatusText
 import com.vdhsn.saff.launcher.ChatItem
 import com.vdhsn.saff.launcher.chatItems
+import com.vdhsn.saff.launcher.collapsible
 import com.vdhsn.saff.launcher.groupedArgs
 import com.vdhsn.saff.launcher.groupedResult
 import com.vdhsn.saff.launcher.working
@@ -42,9 +44,9 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
     LaunchedEffect(chat) { chatRows(chat).let { if (it > 0) list.animateScrollToItem(it - 1) } }
     LazyColumn(modifier, list) {
         modelStatusText(chat)?.let { status -> item { Text(status, fontSize = 14.sp, style = textShadow, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) } }
-        items(chatItems(chat.messages)) { item ->
+        itemsIndexed(chatItems(chat.messages)) { index, item ->
             when (item) {
-                is ChatItem.Tools -> ToolCard(item.name, item.calls)
+                is ChatItem.Tools -> ToolCard(item.name, item.calls, index in chat.expanded) { onEvent(LauncherEvent.Chat(ChatEvent.ToolToggled(index))) }
                 is ChatItem.Message -> Text(
                     item.text, fontSize = 16.sp, style = textShadow,
                     color = LocalContentColor.current.copy(alpha = if (item.fromUser) 0.7f else 1f),
@@ -69,12 +71,23 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
 }
 
 @Composable
-private fun ToolCard(name: String, calls: List<ToolCall>) =
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).background(LocalContentColor.current.copy(alpha = 0.12f), RoundedCornerShape(12.dp)).padding(12.dp)) {
+private fun ToolCard(name: String, calls: List<ToolCall>, expanded: Boolean, onToggle: () -> Unit) {
+    val result = groupedResult(calls)
+    val long = collapsible(result)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).background(LocalContentColor.current.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+            .clickable(enabled = long, onClick = onToggle).padding(12.dp),
+    ) {
         Text(humanTool(name) + if (calls.size > 1) " \u00d7${calls.size}" else "", fontSize = 16.sp, style = textShadow)
         groupedArgs(calls).forEach { (key, value) -> Text("$key: $value", fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f), maxLines = 3, overflow = TextOverflow.Ellipsis) }
-        Text(groupedResult(calls), fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+        // Long results start as one line; tapping the card shows them in full.
+        Text(
+            result, fontSize = 14.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.7f),
+            maxLines = if (long && !expanded) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
+        )
+        if (long) Text(if (expanded) "Show less" else "Show more", fontSize = 13.sp, style = textShadow, color = LocalContentColor.current.copy(alpha = 0.5f))
     }
+}
 
 @Composable
 private fun Chip(text: String, onClick: () -> Unit) =
