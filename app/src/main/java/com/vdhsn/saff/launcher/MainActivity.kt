@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.compose.animation.core.animateFloatAsState
@@ -125,7 +126,7 @@ class MainActivity : ComponentActivity() {
 
     /** Blurs the wallpaper behind the window; only called with true when blur is available. */
     private fun setWindowBlur(on: Boolean) {
-        window.attributes = window.attributes.apply { blurBehindRadius = if (on) BLUR_RADIUS_PX else 0 }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.attributes = window.attributes.apply { blurBehindRadius = if (on) BLUR_RADIUS_PX else 0 }
         if (on) window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND) else window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
     }
 

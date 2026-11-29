@@ -73,7 +73,7 @@ class SystemActionsService(private val context: Context) : ActionsService {
                     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
                     torchId != null,
-                    if (torchMax > 1 && torchId != null) camera.getTorchStrengthLevel(torchId!!) else 1,
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && torchMax > 1 && torchId != null) camera.getTorchStrengthLevel(torchId!!) else 1,
                     torchMax,
                 ),
             )
@@ -110,7 +110,7 @@ class SystemActionsService(private val context: Context) : ActionsService {
     }
 
     override fun setTorchLevel(level: Int) = try {
-        torchId?.let { camera.turnOnTorchWithStrengthLevel(it, level) } != null
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && torchId?.let { camera.turnOnTorchWithStrengthLevel(it, level) } != null
     } catch (_: CameraAccessException) {
         false
     } catch (_: IllegalArgumentException) {

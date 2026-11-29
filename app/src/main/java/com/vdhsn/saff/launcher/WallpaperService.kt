@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.RequiresApi
 import androidx.core.graphics.ColorUtils
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,7 @@ class SystemWallpaperService(private val context: Context) : WallpaperService {
         awaitClose { manager.removeOnColorsChangedListener(listener) }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O_MR1)
     private fun supportsDarkText(colors: WallpaperColors?) = when {
         colors == null -> false
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> colors.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
