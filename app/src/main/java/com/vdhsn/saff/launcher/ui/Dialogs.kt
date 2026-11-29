@@ -53,6 +53,7 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
             state.drawers.map { it.label to DrawerAppsEvent.Add(it.id, dialog.app) },
             onEvent,
         )
+        is Dialog.Picker -> state.drawers.find { it.id == dialog.drawerId }?.let { PickerScreen(it, state, onEvent, loadIcon) }
         else -> Unit
     }
 }
