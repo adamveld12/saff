@@ -29,7 +29,7 @@ abstract class AssistantTools : AppFunctionService() {
     private suspend fun drawerUnlocked(label: String, then: suspend (DrawerContent) -> String) =
         drawerNamed(app.drawers.current().orEmpty(), label)?.let { then(it) } ?: "No drawer named $label"
 
-    private suspend fun renamed(d: DrawerContent, name: String) = named(name) { describeSave(app.drawers.rename(d.id, it)) }
+    private suspend fun renamed(d: DrawerContent, name: String) = if (alreadyNamed(d, name)) "Already named ${d.label}" else named(name) { describeSave(app.drawers.rename(d.id, it)) }
 
     private suspend fun named(name: String, then: suspend (String) -> String) =
         name.trim().take(MAX_LABEL).ifEmpty { null }?.let { then(it) } ?: "Name can't be empty"
@@ -68,9 +68,7 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun renameDrawer(drawer: String, name: String): String = confirmed("renameDrawer", mapOf("drawer" to drawer, "name" to name)) {
-        drawer(drawer) { renamed(it, name) }
-    }
+    suspend fun renameDrawer(drawer: String, name: String): String = renameDrawers(listOf(drawer), listOf(name))
 
     /**
      * Renames several drawers at once, asking the user once. Prefer this over repeated renameDrawer calls.
@@ -80,11 +78,16 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun renameDrawers(drawers: List<String>, names: List<String>): String =
-        if (drawers.size != names.size) "drawers and names must have the same length"
-        else confirmed("renameDrawers", mapOf("drawers" to drawers.joinToString(), "names" to names.joinToString())) {
-            drawerWrites.withLock { drawers.zip(names).map { (label, name) -> "$label: " + drawerUnlocked(label) { renamed(it, name) } }.joinToString("\n") }
-        }
+    suspend fun renameDrawers(drawers: List<String>, names: List<String>): String {
+        if (drawers.size != names.size) return "drawers and names must have the same length"
+        val all = app.drawers.current().orEmpty()
+        val (same, changes) = drawers.zip(names).partition { (label, name) -> alreadyNamed(drawerNamed(all, label), name) }
+        val ask = mapOf("drawers" to changes.joinToString { it.first }, "names" to changes.joinToString { it.second })
+        val done = if (changes.isEmpty()) emptyList() else listOf(confirmed("renameDrawers", ask) {
+            drawerWrites.withLock { changes.map { (label, name) -> "$label: " + drawerUnlocked(label) { renamed(it, name) } }.joinToString("\n") }
+        })
+        return (same.map { (_, name) -> "Already named ${name.trim()}" } + done).joinToString("\n")
+    }
 
     /**
      * Sets how a drawer shows its apps.
@@ -126,9 +129,7 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun addAppToDrawer(drawer: String, app: String): String = drawerApp(drawer, app) { d, a ->
-        describeWrite(this.app.drawers.setApps(d.id, newApps(d.apps, DrawerAppsEvent.Add(d.id, a.id))))
-    }
+    suspend fun addAppToDrawer(drawer: String, app: String): String = addAppsToDrawer(drawer, listOf(app))
 
     /**
      * Adds several installed apps to the end of a drawer at once. Prefer this over repeated addAppToDrawer calls.
@@ -142,7 +143,9 @@ abstract class AssistantTools : AppFunctionService() {
         drawer(drawer) { d ->
             val found = apps.associateWith { appNamed(app.apps.list(), it) }
             val saved = describeWrite(app.drawers.setApps(d.id, found.values.filterNotNull().fold(d.apps) { all, a -> newApps(all, DrawerAppsEvent.Add(d.id, a.id)) }))
-            found.entries.joinToString("\n") { (name, a) -> "$name: " + if (a == null) "No installed app named $name" else saved }
+            found.entries.joinToString("\n") { (name, a) ->
+                "$name: " + when { a == null -> "No installed app named $name"; a.id in d.apps -> "Already in ${d.label}"; else -> saved }
+            }
         }
     }
 

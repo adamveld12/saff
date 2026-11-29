@@ -205,6 +205,9 @@ fun drawerNamed(drawers: List<DrawerContent>, label: String) = drawers.find { it
 
 fun appNamed(apps: List<AppEntry>, label: String) = apps.find { fold(it.label) == fold(label.trim()) }
 
+/** Whether renaming [drawer] to [name] would change nothing: the same name, case-sensitive, after trimming. */
+fun alreadyNamed(drawer: DrawerContent?, name: String) = drawer != null && drawer.label == name.trim()
+
 fun pinnedNote(drawer: DrawerContent) = if (drawer.pinned) ", pinned open" else ""
 
 fun describeDrawer(drawer: DrawerContent, apps: List<AppEntry>) =
