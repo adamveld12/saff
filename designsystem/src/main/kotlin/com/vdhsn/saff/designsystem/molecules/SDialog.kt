@@ -21,7 +21,7 @@ import com.vdhsn.saff.designsystem.preview.PreviewedBy
 import com.vdhsn.saff.designsystem.theme.Saffron
 
 @Composable
-private fun SDialogPanel(title: String, confirmText: String, onConfirm: () -> Unit, dismissText: String?, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+private fun SDialogPanel(title: String, confirmText: String, onConfirm: () -> Unit, dismissText: String?, onDismiss: () -> Unit, confirmVariant: SButtonVariant, confirmEnabled: Boolean, content: @Composable () -> Unit) {
     val shape = Saffron.shapes.lg
     Column(
         Modifier.fillMaxWidth().background(Saffron.colors.surfaceInset, shape).glass(shape).padding(Saffron.spacing.xl),
@@ -31,12 +31,12 @@ private fun SDialogPanel(title: String, confirmText: String, onConfirm: () -> Un
         content()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.sm, Alignment.End)) {
             if (dismissText != null) SButton(dismissText, onDismiss, variant = SButtonVariant.Ghost)
-            SButton(confirmText, onConfirm)
+            SButton(confirmText, onConfirm, variant = confirmVariant, enabled = confirmEnabled)
         }
     }
 }
 
-/** A modal glass panel with a [title], [content] and confirm (and optional dismiss) buttons. */
+/** A modal glass panel with a [title], [content] and confirm (and optional dismiss) buttons; use [confirmVariant] Danger for destructive confirms. */
 @PreviewedBy("SDialogStates")
 @Composable
 fun SDialog(
@@ -45,8 +45,10 @@ fun SDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     dismissText: String? = null,
+    confirmVariant: SButtonVariant = SButtonVariant.Filled,
+    confirmEnabled: Boolean = true,
     content: @Composable () -> Unit,
-) = Dialog(onDismiss) { SDialogPanel(title, confirmText, onConfirm, dismissText, onDismiss, content) }
+) = Dialog(onDismiss) { SDialogPanel(title, confirmText, onConfirm, dismissText, onDismiss, confirmVariant, confirmEnabled, content) }
 
 /** Renders the panel that SDialog shows: a Dialog window does not render in screenshot tests. */
 @ShowkaseComposable(name = "SDialog", group = "Molecules")
@@ -54,7 +56,7 @@ fun SDialog(
 @Composable
 fun SDialogStates() = PreviewBackdrop {
     Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.lg)) {
-        SDialogPanel("Rename", "Save", {}, "Cancel", {}) { SText("Choose a new label.", color = Saffron.colors.textSecondary) }
-        SDialogPanel("Remove app?", "Remove", {}, null, {}) { SText("It can be added back later.", color = Saffron.colors.textSecondary) }
+        SDialogPanel("Rename", "Save", {}, "Cancel", {}, SButtonVariant.Filled, true) { SText("Choose a new label.", color = Saffron.colors.textSecondary) }
+        SDialogPanel("Remove app?", "Remove", {}, null, {}, SButtonVariant.Danger, true) { SText("It can be added back later.", color = Saffron.colors.textSecondary) }
     }
 }

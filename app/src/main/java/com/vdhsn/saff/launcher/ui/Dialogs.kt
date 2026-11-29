@@ -1,19 +1,17 @@
 package com.vdhsn.saff.launcher.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.ui.graphics.ImageBitmap
-import com.vdhsn.saff.launcher.AppId
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.ImageBitmap
+import com.vdhsn.saff.designsystem.atoms.SButtonVariant
+import com.vdhsn.saff.designsystem.atoms.SText
+import com.vdhsn.saff.designsystem.atoms.STextField
+import com.vdhsn.saff.designsystem.molecules.SDialog
+import com.vdhsn.saff.designsystem.molecules.SMenu
+import com.vdhsn.saff.designsystem.molecules.SMenuItem
+import com.vdhsn.saff.designsystem.theme.Saffron
+import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.Dialog
 import com.vdhsn.saff.launcher.DrawerAppsEvent
 import com.vdhsn.saff.launcher.LauncherEvent
@@ -27,13 +25,10 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
     when (val dialog = state.dialog) {
         is Dialog.NewDrawer -> LabelDialog("New drawer", state, { onEvent(LauncherEvent.NewDrawerConfirmed(it, dialog.app)) }, onEvent)
         is Dialog.ConfirmDelete -> state.drawers.find { it.id == dialog.id }?.let { drawer ->
-            AlertDialog(
-                onDismissRequest = { onEvent(LauncherEvent.DialogDismissed) },
-                title = { Text("Delete drawer?") },
-                text = { Text("\"${drawer.label}\" will be deleted. Its apps stay installed.") },
-                confirmButton = { TextButton({ onEvent(LauncherEvent.DrawerDeleted(dialog.id)) }) { Text("Delete") } },
-                dismissButton = { TextButton({ onEvent(LauncherEvent.DialogDismissed) }) { Text("Cancel") } },
-            )
+            SDialog(
+                "Delete drawer?", "Delete", { onEvent(LauncherEvent.DrawerDeleted(dialog.id)) }, { onEvent(LauncherEvent.DialogDismissed) },
+                dismissText = "Cancel", confirmVariant = SButtonVariant.Danger,
+            ) { SText("\"${drawer.label}\" will be deleted. Its apps stay installed.", color = Saffron.colors.textSecondary) }
         }
         is Dialog.DrawerAppMenu -> MenuDialog(
             listOf(
@@ -59,33 +54,21 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
 }
 
 @Composable
-private fun MenuDialog(items: List<Pair<String, LauncherEvent>>, onEvent: (LauncherEvent) -> Unit) {
-    AlertDialog(
-        onDismissRequest = { onEvent(LauncherEvent.DialogDismissed) },
-        confirmButton = {},
-        text = {
-            Column {
-                for ((label, event) in items) {
-                    Text(label, fontSize = 18.sp, modifier = Modifier.fillMaxWidth().clickable { onEvent(event) }.padding(vertical = 12.dp))
-                }
-            }
-        },
-    )
-}
+private fun MenuDialog(items: List<Pair<String, LauncherEvent>>, onEvent: (LauncherEvent) -> Unit) =
+    SMenu(items.map { (label, event) -> SMenuItem(label, { onEvent(event) }) }, { onEvent(LauncherEvent.DialogDismissed) })
 
 @Composable
 private fun LabelDialog(title: String, state: LauncherState, onConfirm: (String) -> Unit, onEvent: (LauncherEvent) -> Unit) {
     val error = labelError(state)
-    AlertDialog(
-        onDismissRequest = { onEvent(LauncherEvent.DialogDismissed) },
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                state.input, { onEvent(LauncherEvent.InputChanged(it)) }, singleLine = true, isError = error != null,
-                supportingText = (error ?: if (state.inputTruncated) "Max $MAX_LABEL characters" else null)?.let { { Text(it) } },
-            )
-        },
-        confirmButton = { TextButton({ onConfirm(state.input.trim()) }, enabled = state.input.isNotBlank() && error == null) { Text("OK") } },
-        dismissButton = { TextButton({ onEvent(LauncherEvent.DialogDismissed) }) { Text("Cancel") } },
-    )
+    SDialog(
+        title, "OK", { onConfirm(state.input.trim()) }, { onEvent(LauncherEvent.DialogDismissed) },
+        dismissText = "Cancel", confirmEnabled = state.input.isNotBlank() && error == null,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
+            STextField(state.input, { onEvent(LauncherEvent.InputChanged(it)) }, error = error != null)
+            (error ?: if (state.inputTruncated) "Max $MAX_LABEL characters" else null)?.let {
+                SText(it, style = Saffron.typography.caption, color = if (error != null) Saffron.colors.danger else Saffron.colors.textSecondary)
+            }
+        }
+    }
 }
