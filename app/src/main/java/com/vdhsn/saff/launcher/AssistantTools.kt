@@ -25,11 +25,19 @@ abstract class AssistantTools : AppFunctionService() {
         ) "Cancelled by the user" else action()
 
     // The agent can run several calls at once, and each read-modify-write of a drawer would overwrite the others.
-    private suspend fun drawer(label: String, then: suspend (DrawerContent) -> String) = drawerWrites.withLock { drawerUnlocked(label, then) }
+    // [hotBar] also finds the home hot bar, which only the tools about a drawer's apps accept.
+    private suspend fun drawer(label: String, hotBar: Boolean = false, then: suspend (DrawerContent) -> String) = drawerWrites.withLock { drawerUnlocked(label, hotBar, then) }
 
     /** For callers that already hold [drawerWrites]. */
-    private suspend fun drawerUnlocked(label: String, then: suspend (DrawerContent) -> String) =
-        drawerNamed(app.drawers.current().orEmpty(), label)?.let { then(it) } ?: "No drawer named $label"
+    private suspend fun drawerUnlocked(label: String, hotBar: Boolean = false, then: suspend (DrawerContent) -> String): String {
+        val all = app.drawers.current().orEmpty()
+        return drawerNamed(if (hotBar) withHotBar(all, app.searchSettings.settings()) else all, label)?.let { then(it) } ?: "No drawer named $label"
+    }
+
+    /** Stores [apps] as the apps of [d]: the hot bar lives in the search settings, a drawer in its own store. */
+    private suspend fun saveApps(d: DrawerContent, apps: List<AppId>) =
+        if (d.id == HOT_BAR_ID) { app.searchSettings.save(app.searchSettings.settings().copy(hotBar = apps)); describeWrite(true) }
+        else describeWrite(app.drawers.setApps(d.id, apps))
 
     private suspend fun renamed(d: DrawerContent, name: String) = if (alreadyNamed(d, name)) "Already named ${d.label}" else named(name) { describeSave(app.drawers.rename(d.id, it)) }
 
@@ -37,12 +45,12 @@ abstract class AssistantTools : AppFunctionService() {
         name.trim().take(MAX_LABEL).ifEmpty { null }?.let { then(it) } ?: "Name can't be empty"
 
     private suspend fun drawerApp(label: String, name: String, then: suspend (DrawerContent, AppEntry) -> String) =
-        drawer(label) { d -> appNamed(app.apps.cached(), name)?.let { then(d, it) } ?: "No installed app named $name" }
+        drawer(label, hotBar = true) { d -> appNamed(app.apps.cached(), name)?.let { then(d, it) } ?: "No installed app named $name" }
 
     /** Lists every drawer with how many apps it holds. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun listDrawers(): String = app.drawers.current().orEmpty().joinToString("\n") { "${it.label}: ${it.apps.size} apps${pinnedNote(it)}" }.ifEmpty { "No drawers" }
+    suspend fun listDrawers(): String = withHotBar(app.drawers.current().orEmpty(), app.searchSettings.settings()).joinToString("\n") { "${it.label}: ${it.apps.size} apps${pinnedNote(it)}" }.ifEmpty { "No drawers" }
 
     /**
      * Shows one drawer: its layout and its apps in order.
@@ -51,7 +59,7 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun getDrawer(drawer: String): String = drawer(drawer) { describeDrawer(it, app.apps.cached()) }
+    suspend fun getDrawer(drawer: String): String = drawer(drawer, hotBar = true) { describeDrawer(it, app.apps.cached()) }
 
     /**
      * Creates an empty drawer at the end of the list.
@@ -135,7 +143,7 @@ abstract class AssistantTools : AppFunctionService() {
         confirmed("deleteDrawer", mapOf("drawer" to drawer)) { drawer(drawer) { describeWrite(app.drawers.delete(it.id)) } }
 
     /**
-     * Adds an installed app to the end of a drawer.
+     * Adds an installed app to the end of a drawer, or to the Hot bar (at most 5 apps).
      *
      * @param drawer The drawer's name
      * @param app The app's name
@@ -145,7 +153,7 @@ abstract class AssistantTools : AppFunctionService() {
     suspend fun addAppToDrawer(drawer: String, app: String): String = addAppsToDrawer(drawer, listOf(app))
 
     /**
-     * Adds several installed apps to the end of a drawer at once. Prefer this over repeated addAppToDrawer calls.
+     * Adds several installed apps to the end of a drawer or the Hot bar (at most 5 apps) at once. Prefer this over repeated addAppToDrawer calls.
      *
      * @param drawer The drawer's name
      * @param apps The apps' names
@@ -153,17 +161,18 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun addAppsToDrawer(drawer: String, apps: List<String>): String = confirmed("addAppsToDrawer", mapOf("drawer" to drawer, "apps" to apps.joinToString())) {
-        drawer(drawer) { d ->
+        drawer(drawer, hotBar = true) { d ->
             val found = apps.associateWith { appNamed(app.apps.cached(), it) }
-            val saved = describeWrite(app.drawers.setApps(d.id, found.values.filterNotNull().fold(d.apps) { all, a -> newApps(all, DrawerAppsEvent.Add(d.id, a.id)) }))
+            val added = found.values.filterNotNull().fold(d.apps) { all, a -> if (d.id == HOT_BAR_ID) newHotBar(all, HotBarEvent.Add(a.id)) else newApps(all, DrawerAppsEvent.Add(d.id, a.id)) }
+            val saved = saveApps(d, added)
             found.entries.joinToString("\n") { (name, a) ->
-                "$name: " + when { a == null -> "No installed app named $name"; a.id in d.apps -> "Already in ${d.label}"; else -> saved }
+                "$name: " + when { a == null -> "No installed app named $name"; a.id in d.apps -> "Already in ${d.label}"; a.id !in added -> "${d.label} is full (max $HOT_BAR_MAX apps)"; else -> saved }
             }
         }
     }
 
     /**
-     * Removes an app from a drawer; the app stays installed.
+     * Removes an app from a drawer or the Hot bar; the app stays installed.
      *
      * @param drawer The drawer's name
      * @param app The app's name
@@ -171,7 +180,7 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun removeAppFromDrawer(drawer: String, app: String): String = confirmed("removeAppFromDrawer", mapOf("drawer" to drawer, "app" to app)) {
-        drawerApp(drawer, app) { d, a -> describeWrite(this.app.drawers.setApps(d.id, newApps(d.apps, DrawerAppsEvent.Remove(d.id, a.id)))) }
+        drawerApp(drawer, app) { d, a -> saveApps(d, newApps(d.apps, DrawerAppsEvent.Remove(d.id, a.id))) }
     }
 
     /** Lists the names of all installed apps. */
@@ -200,9 +209,9 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun reorderAppsInDrawer(drawer: String, apps: List<String>): String = confirmed("reorderAppsInDrawer", mapOf("drawer" to drawer, "order" to apps.joinToString())) { drawer(drawer) { d ->
+    suspend fun reorderAppsInDrawer(drawer: String, apps: List<String>): String = confirmed("reorderAppsInDrawer", mapOf("drawer" to drawer, "order" to apps.joinToString())) { drawer(drawer, hotBar = true) { d ->
         val installed = app.apps.cached()
-        describeWrite(app.drawers.setApps(d.id, newApps(d.apps, DrawerAppsEvent.Reorder(d.id, apps.mapNotNull { appNamed(installed, it)?.id }.distinct()))))
+        saveApps(d, newApps(d.apps, DrawerAppsEvent.Reorder(d.id, apps.mapNotNull { appNamed(installed, it)?.id }.distinct())))
     } }
 
     /** Shows how often each app was launched and when last, most launched first. */
