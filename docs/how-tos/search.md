@@ -1,0 +1,57 @@
+# Search apps, actions and the web
+
+Saffron's search finds apps, device actions and web results in one list.
+
+## Open search
+
+- Tap the **Search** bar at the bottom of the home screen.
+- Swipe up on the home screen to open the **Apps** tab with every app.
+- Tap the mic button to search by voice.
+
+Swipe down on the results to close search.
+
+## Tabs
+
+- **All**: apps, actions, then a web row.
+- **Apps**: only apps.
+- **Actions**: only device actions.
+- **Assistant** and **History**: shown only when the [assistant](assistant) is available.
+
+![Search for "app" showing the All, Apps and Actions tabs, app results and a "Search the web" row.](images/search.png)
+
+## Apps
+
+Results are ranked by how well the name matches, then by how recently you launched the app. With an empty query, **All** shows up to four recent apps, four actions, then the rest of your apps A to Z. **Apps** sorts by launch count.
+
+Tap an app to open it. Long-press an app for **New drawer with this app** or **Add to drawer…**.
+
+## Device actions
+
+Actions: Flashlight, Brightness, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb and Location. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. Brightness has a slider in the result row once you grant **Modify system settings**.
+
+## Web
+
+The last row in **All** reads **Search the web for "..."**. It opens your browser with your chosen search engine. Pressing Go runs the first result: an app opens, an action runs, or the web row searches.
+
+## Voice
+
+The mic button appears once you grant the microphone permission and the phone has a speech recognizer. Tap it, speak, and your words fill the search box. Tap it again to stop. Voice recognition is done by your phone's system speech recognizer.
+
+## Search settings
+
+Long-press the search bar (on home or in search) to open the settings page. Tap **Back** to leave.
+
+![Search settings showing Web search engine, Result types and App layout.](images/search-settings.png)
+
+1. **Web search engine**: **Google**, **DuckDuckGo**, **Bing**, **Brave**, **Perplexity** or **Custom**. Custom takes a URL with `%s` where the query goes.
+2. **Result types**: switch **Apps**, **Actions** and **Web** on or off.
+3. **App layout**: **Rows** or **Columns** for app results.
+4. **Default tab**: the tab search opens on.
+5. **Recents**: **Track recent apps** remembers launches for suggestions and ranking. **Clear recent apps** forgets them.
+6. **Assistant**: only shown when the assistant is available. See [Use the on-device assistant](assistant).
+7. **Developer**: **Enable dev mode** shows diagnostics.
+8. **Permissions**: **Modify system settings**, **Do Not Disturb access** and **Microphone**, each marked **Granted** or **Not granted**. Tap a missing one, or **Grant permissions**, to fix it.
+
+The screenshot shows only the first three sections. Scroll for the rest.
+
+[All How Tos](./)
