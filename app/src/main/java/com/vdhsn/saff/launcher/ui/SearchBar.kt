@@ -56,11 +56,11 @@ private fun MicPulse(level: () -> Float) {
 
 /**
  * Search icon (a brain when [assistant]), then [middle] filling the width, then the new chat and mic buttons, each left out without its callback.
- * [level] reads the loudness while listening, else null; only the mic pulse reads it, so loudness changes redraw just that. A long press anywhere on the bar calls [onLongPress]. [flat] draws the see-through underlined style.
+ * [level] reads the loudness while listening, else null; only the mic pulse reads it, so loudness changes redraw just that. A long press anywhere on the bar calls [onLongPress], when there is one. [flat] draws the see-through underlined style.
  */
 @Composable
 fun LauncherSearchBar(
-    onLongPress: () -> Unit,
+    onLongPress: (() -> Unit)?,
     onMic: (() -> Unit)?,
     level: (() -> Float)?,
     modifier: Modifier = Modifier,
@@ -69,7 +69,7 @@ fun LauncherSearchBar(
     flat: Boolean = false,
     middle: @Composable () -> Unit,
 ) = SSearchBar(
-    modifier.longPressAnywhere(onLongPress),
+    if (onLongPress == null) modifier else modifier.longPressAnywhere(onLongPress),
     leading = { SIcon(painterResource(if (assistant) R.drawable.saffron_ic_brain else R.drawable.saffron_ic_search), if (assistant) "Assistant" else null) },
     trailing = {
         if (onNewChat != null) SIconButton(painterResource(R.drawable.saffron_ic_new_chat), "New chat", onNewChat, Modifier.padding(start = Saffron.spacing.xs), bare = flat)

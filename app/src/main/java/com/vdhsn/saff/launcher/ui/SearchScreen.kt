@@ -168,7 +168,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
         }
         val barStart = maxHeight - Saffron.sizes.searchBarHeight - Saffron.spacing.xl
         LauncherSearchBar(
-            { onEvent(LauncherEvent.SearchSettingsRequested) }, { onEvent(LauncherEvent.MicClicked()) }.takeIf { state.voiceAvailable && state.device.canRecord }, voiceLevel.takeIf { state.listening },
+            null, { onEvent(LauncherEvent.MicClicked()) }.takeIf { state.voiceAvailable && state.device.canRecord }, voiceLevel.takeIf { state.listening },
             Modifier.offset { IntOffset(0, (barStart * (1f - t)).roundToPx()) },
             chatTab, { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { chatTab }, flat = true,
         ) {
