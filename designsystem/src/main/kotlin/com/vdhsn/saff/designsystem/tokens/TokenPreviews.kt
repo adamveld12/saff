@@ -20,7 +20,7 @@ import com.vdhsn.saff.designsystem.theme.Saffron
 fun ColorSwatches() = PreviewBackdrop {
     val c = Saffron.colors
     val swatches = listOf(
-        "surfaceGlass" to c.surfaceGlass, "surfaceGlassStrong" to c.surfaceGlassStrong, "surfaceInset" to c.surfaceInset, "stroke" to c.stroke,
+        "surfaceGlass" to c.surfaceGlass, "surfaceGlassStrong" to c.surfaceGlassStrong, "surfaceGlassLight" to c.surfaceGlassLight, "surfaceInset" to c.surfaceInset, "stroke" to c.stroke,
         "accent" to c.accent, "accentGlow" to c.accentGlow, "onAccent" to c.onAccent, "textPrimary" to c.textPrimary,
         "textSecondary" to c.textSecondary, "textTertiary" to c.textTertiary, "danger" to c.danger,
     )

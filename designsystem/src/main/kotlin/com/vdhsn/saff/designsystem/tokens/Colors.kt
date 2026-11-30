@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.Color
 data class SaffronColors(
     val surfaceGlass: Color = Color(0xCC15161A),
     val surfaceGlassStrong: Color = Color(0xE6272830),
+    /** A faint white frost, lighter than the dark glass. */
+    val surfaceGlassLight: Color = Color(0x1FFFFFFF),
     val surfaceInset: Color = Color(0x66000000),
     val stroke: Color = Color(0x1AFFFFFF),
     val accent: Color = Color(0xFFFF8A2A),
