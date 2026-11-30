@@ -114,7 +114,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
         val inset = if (columns) iconInset(maxWidth - edge * 2, cols) else Saffron.spacing.xl
         Column(Modifier.fillMaxSize().imePadding().graphicsLayer { alpha = t; clip = t < 1f }.padding(top = Saffron.sizes.searchBarHeight + Saffron.spacing.xl)) {
             Row(Modifier.padding(horizontal = Saffron.spacing.xl, vertical = Saffron.spacing.sm), Arrangement.spacedBy(Saffron.spacing.xs)) {
-                visibleTabs(state.assistantAvailable).forEach { tab ->
+                visibleTabs(state.assistantAvailable, state.settings.historyLimit).forEach { tab ->
                     SChip(if (tab == SearchTab.Assistant) assistantPillLabel(state.chat) else tab.name, { onEvent(LauncherEvent.SearchTabSelected(tab)) }, selected = tab == state.searchTab)
                 }
             }

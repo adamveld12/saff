@@ -143,9 +143,9 @@ abstract class ChatDao {
     @Query("DELETE FROM chat WHERE id NOT IN (SELECT id FROM chat ORDER BY startedAt DESC LIMIT :keep)") abstract suspend fun keepNewest(keep: Int)
 
     @Transaction
-    open suspend fun save(chat: ChatEntity, keep: Int) {
+    open suspend fun save(chat: ChatEntity, keep: Int?) {
         upsert(chat)
-        keepNewest(keep)
+        if (keep != null) keepNewest(keep)
     }
 }
 
@@ -278,7 +278,7 @@ class RoomChatHistoryService(database: SaffDatabase) : ChatHistoryService {
 
     override fun chats(): Flow<List<ChatSummary>> = dao.observe()
     override suspend fun load(id: Long) = try { dao.messages(id)?.let(::messagesOf) } catch (_: SQLiteException) { null } catch (_: org.json.JSONException) { null }
-    override suspend fun save(chat: SavedChat) = write { dao.save(ChatEntity(chat.id, chat.startedAt, chat.title, messageCount(chat.messages), messagesJson(chat.messages)), MAX_SAVED_CHATS) }
+    override suspend fun save(chat: SavedChat, limit: Int?) = write { dao.save(ChatEntity(chat.id, chat.startedAt, chat.title, messageCount(chat.messages), messagesJson(chat.messages)), limit) }
     override suspend fun delete(id: Long) = write { dao.delete(id) }
 
     private suspend fun write(block: suspend () -> Unit) = try { block(); true } catch (_: SQLiteException) { false }

@@ -15,12 +15,10 @@ interface ChatHistoryService {
     fun chats(): Flow<List<ChatSummary>>
     /** The transcript of chat [id]; null if it is gone or unreadable. */
     suspend fun load(id: Long): List<ChatMessage>?
-    /** Stores the chat, replacing the one with its id, and drops all but the newest [MAX_SAVED_CHATS]. Writes never throw; false on failure. */
-    suspend fun save(chat: SavedChat): Boolean
+    /** Stores the chat, replacing the one with its id, and then drops all but the newest [limit] chats; null drops none. Writes never throw; false on failure. */
+    suspend fun save(chat: SavedChat, limit: Int?): Boolean
     suspend fun delete(id: Long): Boolean
 }
-
-const val MAX_SAVED_CHATS = 50
 
 /** The chat to store for [chat]; null while it has no messages or has not started. */
 fun savedChat(chat: ChatState): SavedChat? = chat.id?.takeIf { chat.messages.isNotEmpty() }?.let { id ->
