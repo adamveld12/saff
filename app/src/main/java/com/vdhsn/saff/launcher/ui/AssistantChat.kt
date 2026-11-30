@@ -3,25 +3,20 @@ package com.vdhsn.saff.launcher.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
-import com.vdhsn.saff.designsystem.R
-import com.vdhsn.saff.designsystem.atoms.SIconButton
 import com.vdhsn.saff.designsystem.atoms.SChip
-import com.vdhsn.saff.designsystem.atoms.SProgress
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.scrollFade
 import com.vdhsn.saff.designsystem.organisms.SApprovalCard
 import com.vdhsn.saff.designsystem.organisms.SChatMessage
+import com.vdhsn.saff.designsystem.organisms.SThinkingMessage
 import com.vdhsn.saff.designsystem.organisms.SToolCard
 import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.ChatEvent
@@ -65,12 +60,7 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
                 )
             }
         }
-        if (working(chat)) item {
-            Row(horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.md), verticalAlignment = Alignment.CenterVertically) {
-                SProgress()
-                SIconButton(painterResource(R.drawable.saffron_ic_close), "Stop", { onEvent(LauncherEvent.Chat(ChatEvent.Stop)) })
-            }
-        }
+        if (working(chat)) item { SThinkingMessage("Thinking", "Stop", { onEvent(LauncherEvent.Chat(ChatEvent.Stop)) }) }
         chat.pendingConfirmation?.let { ask ->
             item { SApprovalCard(humanTool(ask.tool) + "?", confirmationLines(ask), { onEvent(LauncherEvent.Chat(ChatEvent.Confirmed)) }, { onEvent(LauncherEvent.Chat(ChatEvent.Rejected)) }) }
         }

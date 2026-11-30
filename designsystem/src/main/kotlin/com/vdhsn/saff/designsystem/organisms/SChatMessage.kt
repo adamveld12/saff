@@ -18,17 +18,23 @@ import com.airbnb.android.showkase.annotation.ShowkaseComposable
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.glass
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
+import com.vdhsn.saff.designsystem.preview.PreviewedBy
 import com.vdhsn.saff.designsystem.theme.Saffron
 
 /** One chat message in a glass bubble: the user's at the end in strong glass, the assistant's at the start in a borderless white frost. */
 @Composable
-fun SChatMessage(text: AnnotatedString, fromUser: Boolean, modifier: Modifier = Modifier) {
+fun SChatMessage(text: AnnotatedString, fromUser: Boolean, modifier: Modifier = Modifier) =
+    SChatBubble(fromUser, modifier) { SText(text) }
+
+/** The bubble frame of [SChatMessage], holding any [content]. */
+@PreviewedBy("SChatMessageStates")
+@Composable
+fun SChatBubble(fromUser: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(modifier.fillMaxWidth(), contentAlignment = if (fromUser) Alignment.CenterEnd else Alignment.CenterStart) {
-        SText(
-            text,
+        Box(
             (if (fromUser) Modifier.padding(start = Saffron.spacing.xxl).glass(Saffron.shapes.lg, fill = Saffron.colors.surfaceGlassStrong)
             else Modifier.padding(end = Saffron.spacing.xxl).glass(Saffron.shapes.lg, fill = Saffron.colors.surfaceGlassLight, stroke = null)).padding(Saffron.spacing.md),
-        )
+        ) { content() }
     }
 }
 
