@@ -16,6 +16,7 @@ import com.vdhsn.saff.launcher.AppEntry
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.ChatMessage
 import com.vdhsn.saff.launcher.ChatState
+import com.vdhsn.saff.launcher.DrawerAppsEvent
 import com.vdhsn.saff.launcher.DrawerContent
 import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.DrawerWidget
@@ -135,6 +136,6 @@ class ScreenshotTest {
 
     @Test fun picker() = capture("picker") {
         val drawer = drawer(1, DrawerLayout.COLUMNS).copy(apps = apps.take(3).map { it.id })
-        SaffronTheme { PickerScreen(drawer, state(listOf(drawer)), {}, { icon }) }
+        SaffronTheme { PickerScreen(drawer.apps.toSet(), { DrawerAppsEvent.Toggle(drawer.id, it) }, state(listOf(drawer)), {}, { icon }) }
     }
 }
