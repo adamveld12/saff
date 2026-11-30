@@ -44,7 +44,7 @@ jobs:
             echo "::warning::SAFF_DEBUG_KEYSTORE_BASE64 is empty, signing the debug APK with a throwaway key (see RELEASING.md)"
           fi
           export SAFF_VERSION_NAME="pr${{ github.event.pull_request.number }}-${PR_HEAD_SHA:0:7}"
-          mise run check
+          mise run check:full
       - if: github.event_name == 'push'
         env:
           KEYSTORE_BASE64: ${{ secrets.SAFF_KEYSTORE_BASE64 }}
