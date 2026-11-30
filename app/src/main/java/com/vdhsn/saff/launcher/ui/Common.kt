@@ -1,5 +1,7 @@
 package com.vdhsn.saff.launcher.ui
 
+import android.content.Context
+import android.view.View
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -21,6 +23,9 @@ import com.vdhsn.saff.designsystem.theme.Saffron
 
 /** Icons already loaded, read synchronously so a cached icon shows in the first frame instead of popping in. */
 val LocalCachedIcon = staticCompositionLocalOf<(AppId) -> ImageBitmap?> { { null } }
+
+/** Creates the host view of a widget id; the widget's updates arrive while the activity is started. */
+val LocalWidgetView = staticCompositionLocalOf<(Context, Int) -> View> { { context, _ -> View(context) } }
 
 /** The scrollable area that drags near its edges should scroll; [viewport] is in window coordinates. */
 class AutoScroll(val state: ScrollState, var viewport: Rect = Rect.Zero)

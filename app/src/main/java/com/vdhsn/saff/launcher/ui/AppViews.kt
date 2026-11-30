@@ -1,6 +1,9 @@
 package com.vdhsn.saff.launcher.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -46,3 +49,10 @@ fun appCellHeight(showLabel: Boolean = true): Dp = with(LocalDensity.current) {
 /** Distance from the grid's outer edge to the first (and last) column's icon, which is centred in a cell of width / [cols]. */
 @Composable
 fun iconInset(width: Dp, cols: Int): Dp = (width / cols - Saffron.sizes.appIcon) / 2
+
+/** A widget's host view, [rows] rows tall and as wide as its drawer. */
+@Composable
+fun WidgetView(id: Int, rows: Int) {
+    val create = LocalWidgetView.current
+    AndroidView({ create(it, id) }, Modifier.fillMaxWidth().height(Saffron.sizes.widgetRow * rows))
+}
