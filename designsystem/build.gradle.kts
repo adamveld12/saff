@@ -23,10 +23,9 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
-    // Annotations only, so the release build needs no catalog; the runtime and processor are debug-only.
-    compileOnly(libs.showkase.annotation)
-    debugImplementation(libs.showkase)
-    kspDebug(libs.showkase.processor)
+    // The component catalog ships in every build, behind the app's dev mode.
+    implementation(libs.showkase)
+    ksp(libs.showkase.processor)
     // @Preview is compile-time only in release; debug gets it with ui-tooling.
     compileOnly(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)

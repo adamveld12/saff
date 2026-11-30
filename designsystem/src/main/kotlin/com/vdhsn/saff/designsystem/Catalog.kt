@@ -6,7 +6,7 @@ import com.airbnb.android.showkase.models.Showkase
 import com.airbnb.android.showkase.annotation.ShowkaseRoot
 import com.airbnb.android.showkase.annotation.ShowkaseRootModule
 
-/** Root of the component catalog; debug builds only, so release builds carry no Showkase. */
+/** Root of the component catalog, in every build; the app only offers it behind dev mode. */
 @ShowkaseRoot
 class SaffronShowkaseRoot : ShowkaseRootModule
 

@@ -28,8 +28,6 @@ data class LauncherState(
     val voiceLevel: Float = 0f,
     /** The device has a speech recognizer. */
     val voiceAvailable: Boolean = false,
-    /** The debug-only component catalog can be opened. */
-    val catalogAvailable: Boolean = false,
     /** The permission being asked for now; fulfilled outside the reducer, null when none. */
     val permissionAsk: ActionPermission? = null,
     /** Bumped on every ask, so asking for the same permission again still fires. */

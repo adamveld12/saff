@@ -66,7 +66,7 @@ mise run install      # install the debug APK on a connected device
 
 Kotlin and Jetpack Compose, with Room for drawer storage. State changes use MVI-style pure reducers (`(State, Event) -> State`); Android APIs and other stateful work sit behind service interfaces. The on-device assistant uses ML Kit's Gemini Nano agent API and app functions.
 
-The `:designsystem` module owns UI tokens and components, which app screens compose. Custom Android lint rules and Konsist architecture tests enforce the design-system boundaries. Debug builds include a component catalog under Search settings → Developer.
+The `:designsystem` module owns UI tokens and components, which app screens compose. Custom Android lint rules and Konsist architecture tests enforce the design-system boundaries. Every build includes a component catalog under Search settings → Developer, shown with dev mode on.
 
 ## Project structure
 
