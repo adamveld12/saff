@@ -20,6 +20,8 @@ interface WidgetHostService {
     /** Reserves a widget id; free it with [delete] unless it ends up stored. */
     fun allocate(): Int
     fun delete(ids: List<Int>)
+    /** Every id the host holds, stored or not. */
+    fun allocated(): List<Int>
     /** Binds [id] to [provider] when the system allows it unasked; false when [bindIntent] must be answered first. */
     fun bind(id: Int, provider: ComponentName): Boolean
     fun bindIntent(id: Int, provider: ComponentName): Intent
@@ -47,6 +49,7 @@ class AppWidgetHostService(private val context: Context) : WidgetHostService {
 
     override fun allocate() = host.allocateAppWidgetId()
     override fun delete(ids: List<Int>) = ids.forEach(host::deleteAppWidgetId)
+    override fun allocated() = host.appWidgetIds.toList()
     override fun bind(id: Int, provider: ComponentName) = manager.bindAppWidgetIdIfAllowed(id, provider)
 
     override fun bindIntent(id: Int, provider: ComponentName) = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)

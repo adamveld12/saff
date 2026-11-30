@@ -70,6 +70,8 @@ data class LauncherState(
     val widgetAsk: WidgetAsk? = null,
     /** Bumped on every ask, so a second ask still fires. */
     val widgetAsks: Int = 0,
+    /** The ask count already shown, so a recreated activity doesn't show the same ask twice. */
+    val widgetLaunched: Int = 0,
     /** The wallpaper wants dark text on home. */
     val darkText: Boolean = false,
     val dialog: Dialog? = null,
@@ -199,6 +201,7 @@ sealed interface LauncherEvent {
     data class WidgetPicked(val drawerId: Long, val provider: ComponentName) : LauncherEvent
     data class WidgetBindRequested(val drawerId: Long, val id: Int, val provider: ComponentName) : LauncherEvent
     data class WidgetConfigureRequested(val drawerId: Long, val id: Int, val provider: ComponentName) : LauncherEvent
+    data object WidgetAskLaunched : LauncherEvent
     /** The system answered the current [LauncherState.widgetAsk]. */
     data class WidgetResult(val ok: Boolean) : LauncherEvent
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
@@ -331,6 +334,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.WidgetPicked -> state.copy(dialog = null)
     is LauncherEvent.WidgetBindRequested -> state.copy(widgetAsk = WidgetAsk.Bind(event.drawerId, event.id, event.provider), widgetAsks = state.widgetAsks + 1)
     is LauncherEvent.WidgetConfigureRequested -> state.copy(widgetAsk = WidgetAsk.Configure(event.drawerId, event.id, event.provider), widgetAsks = state.widgetAsks + 1)
+    LauncherEvent.WidgetAskLaunched -> state.copy(widgetLaunched = state.widgetAsks)
     is LauncherEvent.WidgetResult -> state.copy(widgetAsk = null)
     is DrawerWidgetsEvent -> state.copy(
         drawers = state.drawers.map { if (it.id == event.drawerId) it.copy(widgets = newWidgets(it.widgets, event), ) else it },
@@ -416,6 +420,10 @@ fun newWidgets(widgets: List<DrawerWidget>, event: DrawerWidgetsEvent): List<Dra
     is DrawerWidgetsEvent.SetRows -> widgets.map { if (it.id == event.id) it.copy(rows = event.rows) else it }
     is DrawerWidgetsEvent.Reorder -> event.ids.mapNotNull { id -> widgets.find { it.id == id } }
 }
+
+/** Host widget ids no drawer stores, e.g. left by a crash between allocating and storing. */
+fun orphanedWidgets(allocated: List<Int>, drawers: List<DrawerContent>): List<Int> =
+    allocated - drawers.flatMap { d -> d.widgets.map { it.id } }.toSet()
 
 /** A widget's provider label, or its package while the provider is unknown. */
 fun widgetLabel(state: LauncherState, widget: DrawerWidget) =

@@ -91,6 +91,8 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
             LaunchedEffect(state.widgetAsks) {
                 val widgets = (application as SaffApp).widgets
+                if (state.widgetLaunched == state.widgetAsks) return@LaunchedEffect
+                viewModel.send(LauncherEvent.WidgetAskLaunched)
                 when (val ask = state.widgetAsk) {
                     is WidgetAsk.Bind -> widgetResult.launch(widgets.bindIntent(ask.id, ask.provider))
                     is WidgetAsk.Configure -> widgets.configureIntent(ask.id)?.let(widgetResult::launch)
