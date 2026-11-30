@@ -29,7 +29,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
     override fun settings() = SearchSettings(
         prefs.enum("engine", WebEngine.Google), prefs.getString("custom_url", "").orEmpty(),
         prefs.getBoolean("apps", true), prefs.getBoolean("actions", true), prefs.getBoolean("web", true),
-        prefs.enum("default_tab", SearchTab.All), prefs.getBoolean("recents_on", true),
+        prefs.enum("default_tab", SearchTab.All).takeUnless { prefs.getString("default_tab", null) == "History" } ?: SearchTab.Assistant, prefs.getBoolean("recents_on", true),
         prefs.enum("app_layout", DrawerLayout.COLUMNS), prefs.enum("assistant_approval", AssistantApproval.Destructive), prefs.getString("assistant_prompt", "").orEmpty(), prefs.getBoolean("dev_mode", false),
         prefs.enum("model_stage", ModelStage.Stable), prefs.enum("model_speed", ModelSpeed.Fast),
         prefs.enum("history_limit", HistoryLimit.Hundred), prefs.getBoolean("multi_turn_only", false), prefs.enum("chat_resume", ChatResume.Always),

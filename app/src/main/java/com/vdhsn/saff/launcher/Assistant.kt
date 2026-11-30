@@ -362,7 +362,7 @@ fun applySetting(settings: SearchSettings, name: String, value: String): Result<
         "web" -> pick(flag, "true or false") { settings.copy(web = it) }
         "recents" -> pick(flag, "true or false") { settings.copy(recents = it) }
         // The assistant only runs when its tab is shown.
-        "defaulttab" -> pick(enumNamed<SearchTab>(value)?.takeIf { it in defaultTabs(true) }, "one of ${defaultTabs(true).joinToString { it.name }}") { settings.copy(defaultTab = it) }
+        "defaulttab" -> pick(enumNamed<SearchTab>(value)?.takeIf { it in visibleTabs(true) }, "one of ${visibleTabs(true).joinToString { it.name }}") { settings.copy(defaultTab = it) }
         "applayout" -> pick(enumNamed<DrawerLayout>(value), "ROWS or COLUMNS") { settings.copy(appLayout = it) }
         "historylimit" -> pick(enumNamed<HistoryLimit>(value), "one of ${HistoryLimit.entries.joinToString { it.name }}") { settings.copy(historyLimit = it) }
         "chatresume" -> pick(enumNamed<ChatResume>(value), "one of ${ChatResume.entries.joinToString { it.name }}") { settings.copy(chatResume = it) }

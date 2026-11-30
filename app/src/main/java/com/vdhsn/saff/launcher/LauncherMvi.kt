@@ -20,7 +20,7 @@ data class LauncherState(
     val chat: ChatState = ChatState(),
     /** Saved chats, newest first. */
     val history: List<ChatSummary> = emptyList(),
-    /** The saved chat open on the History tab, read-only; null shows the list. */
+    /** A saved chat open on the Assistant tab, read-only; null shows the live chat, or the saved chats while it is empty. */
     val viewed: ChatState? = null,
     /** Each app's last launch time. */
     val recents: Map<AppId, Launch> = emptyMap(),
@@ -260,11 +260,10 @@ private fun askDone(state: LauncherState) = if (state.walkThrough) ask(state, ne
 
 private fun closeSearch(state: LauncherState) = state.copy(searchOpen = false, query = "", listening = false, voiceLevel = 0f)
 
-/** [state] with [settings]; with no history kept, the History tab is gone and so is any chat open on it. */
+/** [state] with [settings]; with no history kept, any saved chat open is gone. */
 private fun withSettings(state: LauncherState, settings: SearchSettings) = state.copy(
     settings = settings,
     viewed = state.viewed.takeIf { settings.historyLimit != HistoryLimit.None },
-    searchTab = state.searchTab.takeUnless { it == SearchTab.History && settings.historyLimit == HistoryLimit.None } ?: SearchTab.All,
 )
 
 /** [event] with the time [at] it was sent put on the events that carry one. */
@@ -293,7 +292,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.OpenAppsSearch -> state.copy(searchOpen = true, searchFocus = state.settings.focusOnSwipe, searchTab = SearchTab.Apps, query = "", allAppsSeen = true)
     LauncherEvent.CloseSearch -> closeSearch(state)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
-    is LauncherEvent.OpenSearch -> (if (resumeExpired(state.chat, state.settings.chatResume, event.now)) reduce(state, LauncherEvent.Chat(ChatEvent.NewChat)) else state).copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab.takeIf { it in defaultTabs(state.assistantAvailable) } ?: SearchTab.All, query = "")
+    is LauncherEvent.OpenSearch -> (if (resumeExpired(state.chat, state.settings.chatResume, event.now)) reduce(state, LauncherEvent.Chat(ChatEvent.NewChat)) else state).copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab.takeIf { it in visibleTabs(state.assistantAvailable) } ?: SearchTab.All, query = "")
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
     is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted), micBlocked = event.blocked).let { if (event.granted) askDone(it) else ask(it, null, false) }
@@ -315,8 +314,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         is VoiceEvent.Level -> state.copy(voiceLevel = voice.level)
         VoiceEvent.Failed -> state.copy(listening = false, voiceLevel = 0f)
     }
-    // Typing on the History tab starts a new chat.
-    is LauncherEvent.QueryChanged -> if (state.searchTab == SearchTab.History) reduce(state, LauncherEvent.Chat(ChatEvent.NewChat)).copy(query = event.text) else state.copy(query = event.text)
+    is LauncherEvent.QueryChanged -> state.copy(query = event.text)
     LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1, visible = true, resumeCheck = state.permissionAsk != null)
     LauncherEvent.Paused -> state.copy(visible = false, listening = false, voiceLevel = 0f)
     // After a resume while asking: granted ends the ask (the walk-through goes on), anything else ends it all.
@@ -336,12 +334,12 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.ChatLoaded -> state.copy(viewed = ChatState(messages = event.messages))
     is LauncherEvent.ChatDeleted -> state.copy(history = state.history.filter { it.id != event.id })
     // A submitted question leaves the bar.
-    // A new chat opens on the Assistant tab; tool cards of a saved chat toggle in it.
+    // A new chat opens on the Assistant tab, and so does a question; tool cards of a saved chat toggle in it.
     is LauncherEvent.Chat -> when {
         event.event is ChatEvent.ToolToggled && state.viewed != null -> state.copy(viewed = reduceChat(state.viewed, event.event))
         else -> reduceChat(state.chat, event.event).let { chat ->
             state.copy(chat = chat, query = if (event.event is ChatEvent.Submit && accepted(state.chat, chat)) "" else state.query)
-                .let { if (event.event == ChatEvent.NewChat) it.copy(searchTab = SearchTab.Assistant, viewed = null) else it }
+                .let { if (event.event == ChatEvent.NewChat || event.event is ChatEvent.Submit && accepted(state.chat, chat)) it.copy(searchTab = SearchTab.Assistant, viewed = null) else it }
         }
     }
     LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
