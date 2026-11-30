@@ -37,6 +37,9 @@ import com.vdhsn.saff.launcher.replying
 import com.vdhsn.saff.launcher.thinking
 
 /** The assistant transcript: the question and reply texts, then a confirm or cancel chip while a tool waits, then any error. */
+/** One stable LazyColumn key for the thinking row and the live reply, so the same bubble persists across the cross-fade. */
+private const val StreamingKey = "streaming"
+
 @Composable
 fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: Modifier = Modifier) {
     val list = rememberLazyListState()
@@ -51,7 +54,7 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
     ) {
         modelStatusText(chat)?.let { status -> item { SText(status, style = Saffron.typography.caption) } }
         val items = visibleItems(chat)
-        itemsIndexed(items, contentType = { _, item -> item::class }) { index, item ->
+        itemsIndexed(items, key = { index, _ -> if (index == items.lastIndex && replying(chat)) StreamingKey else index }, contentType = { _, item -> item::class }) { index, item ->
             when (item) {
                 is ChatItem.Tools -> SToolCard(
                     humanTool(item.name) + if (item.calls.size > 1) " ×${item.calls.size}" else "", groupedArgs(item.calls), groupedResult(item.calls).let { it },
@@ -65,7 +68,7 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
                 }
             }
         }
-        if (thinking(chat)) item { SStreamingMessage(null, "Thinking", "Stop", stop) }
+        if (thinking(chat)) item(key = StreamingKey, contentType = ChatItem.Message::class) { SStreamingMessage(null, "Thinking", "Stop", stop) }
         chat.pendingConfirmation?.let { ask ->
             item { SApprovalCard(humanTool(ask.tool) + "?", confirmationLines(ask), { onEvent(LauncherEvent.Chat(ChatEvent.Confirmed)) }, { onEvent(LauncherEvent.Chat(ChatEvent.Rejected)) }) }
         }

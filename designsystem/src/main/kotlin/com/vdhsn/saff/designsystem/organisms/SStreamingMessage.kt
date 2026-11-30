@@ -1,5 +1,8 @@
 package com.vdhsn.saff.designsystem.organisms
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -18,8 +21,9 @@ import com.vdhsn.saff.designsystem.theme.Saffron
 @Composable
 fun SStreamingMessage(text: AnnotatedString?, thinking: String, stop: String, onStop: () -> Unit, modifier: Modifier = Modifier) =
     SChatBubble(fromUser = false, modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
-            if (text == null) SShimmerText(thinking) else SText(text)
+        val fade = tween<Float>(Saffron.motion.shortMillis)
+        Column(Modifier.animateContentSize(tween(Saffron.motion.shortMillis)), Arrangement.spacedBy(Saffron.spacing.sm)) {
+            Crossfade(text == null, animationSpec = fade) { waiting -> if (waiting || text == null) SShimmerText(thinking) else SText(text) }
             SChip(stop, onStop, Modifier.height(Saffron.sizes.touchTarget))
         }
     }
