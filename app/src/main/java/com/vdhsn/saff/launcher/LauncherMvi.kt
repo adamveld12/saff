@@ -240,6 +240,13 @@ private fun askDone(state: LauncherState) = if (state.walkThrough) ask(state, ne
 
 private fun closeSearch(state: LauncherState) = state.copy(searchOpen = false, query = "", listening = false, voiceLevel = 0f)
 
+/** [state] with [settings]; with no history kept, the History tab is gone and so is any chat open on it. */
+private fun withSettings(state: LauncherState, settings: SearchSettings) = state.copy(
+    settings = settings,
+    viewed = state.viewed.takeIf { settings.historyLimit != HistoryLimit.None },
+    searchTab = state.searchTab.takeUnless { it == SearchTab.History && settings.historyLimit == HistoryLimit.None } ?: SearchTab.All,
+)
+
 fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (event) {
     is LauncherEvent.AppsLoaded ->
         state.copy(apps = sortApps(event.apps, state.collator))
@@ -256,8 +263,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted), micBlocked = event.blocked).let { if (event.granted) askDone(it) else ask(it, null, false) }
     is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested, LauncherEvent.ModelCheckRequested, LauncherEvent.CatalogRequested -> state
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
-    is LauncherEvent.SearchSettingsChanged -> state.copy(settings = event.settings)
-    is LauncherEvent.SearchSettingsLoaded -> state.copy(settings = event.settings)
+    is LauncherEvent.SearchSettingsChanged -> withSettings(state, event.settings)
+    is LauncherEvent.SearchSettingsLoaded -> withSettings(state, event.settings)
     is LauncherEvent.RecentsChanged -> state.copy(recents = event.recents)
     LauncherEvent.RecentsCleared -> state.copy(recents = emptyMap())
     LauncherEvent.ResultOpened -> closeSearch(state)

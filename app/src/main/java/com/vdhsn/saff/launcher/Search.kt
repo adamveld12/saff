@@ -5,8 +5,9 @@ import java.net.URLEncoder
 /** Keep the setSearchSetting KDoc in AssistantTools in step with these. */
 enum class SearchTab { All, Apps, Actions, Assistant, History }
 
-/** The tabs to show; the assistant's and its history's only when it is [assistantAvailable]. */
-fun visibleTabs(assistantAvailable: Boolean) = SearchTab.entries.filter { (it != SearchTab.Assistant && it != SearchTab.History) || assistantAvailable }
+/** The tabs to show; the assistant's and its history's only when it is [assistantAvailable], and the history's not when [limit] keeps none. */
+fun visibleTabs(assistantAvailable: Boolean, limit: HistoryLimit = HistoryLimit.Hundred) =
+    SearchTab.entries.filter { (it != SearchTab.Assistant && it != SearchTab.History) || assistantAvailable }.filter { it != SearchTab.History || limit != HistoryLimit.None }
 
 /** The tabs search can open on: the visible ones but the history. */
 fun defaultTabs(assistantAvailable: Boolean) = visibleTabs(assistantAvailable) - SearchTab.History
@@ -38,6 +39,12 @@ enum class WebEngine(val label: String, val url: String) {
 /** Which assistant tools ask first: every change, only destructive ones, or none. */
 enum class AssistantApproval(val label: String) { All("Ask before every change"), Destructive("Ask before deleting or renaming"), Never("Never ask (YOLO)") }
 
+/** How many saved chats to keep; [max] null keeps all. */
+enum class HistoryLimit(val label: String, val max: Int?) { None("0", 0), Thirty("30", 30), Hundred("100", 100), All("All", null) }
+
+/** The newest [limit] of [chats], which are newest first. */
+fun visibleHistory(chats: List<ChatSummary>, limit: HistoryLimit) = limit.max?.let { chats.take(it) } ?: chats
+
 /** What the user chose on the Search settings page. */
 data class SearchSettings(
     val engine: WebEngine = WebEngine.Google,
@@ -59,6 +66,8 @@ data class SearchSettings(
     /** Which on-device model the assistant runs on. */
     val modelStage: ModelStage = ModelStage.Stable,
     val modelSpeed: ModelSpeed = ModelSpeed.Fast,
+    /** How many saved chats to keep. */
+    val historyLimit: HistoryLimit = HistoryLimit.Hundred,
 )
 
 /** AICore's model tracks: Stable ships with the phone; Preview needs the AICore Developer Preview. */

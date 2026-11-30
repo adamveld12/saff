@@ -244,7 +244,7 @@ class LauncherViewModel(
         }
     }
 
-    private fun saveChat(chat: ChatState) = savedChat(chat)?.let { saved -> launchSave { history.save(saved) } }
+    private fun saveChat(chat: ChatState) = savedChat(chat)?.let { saved -> launchSave { history.save(saved, _state.value.settings.historyLimit.max) } }
 
     private fun checkModel() {
         viewModelScope.launch {

@@ -19,6 +19,7 @@ import com.vdhsn.saff.launcher.ChatEvent
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.historyDetail
+import com.vdhsn.saff.launcher.visibleHistory
 import java.time.ZoneId
 
 /** The History tab: the saved chats, or one of them read-only under a note that starts a new chat. Long-press deletes a chat. */
@@ -35,8 +36,9 @@ fun HistoryView(state: LauncherState, onEvent: (LauncherEvent) -> Unit, modifier
     } else LazyColumn(
         modifier.scrollFade(historyList), historyList, PaddingValues(horizontal = Saffron.spacing.xl, vertical = Saffron.spacing.sm), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm),
     ) {
-        if (state.history.isEmpty()) item { SText("No saved chats yet", style = Saffron.typography.caption) }
-        items(state.history, key = { it.id }) { chat ->
+        val chats = visibleHistory(state.history, state.settings.historyLimit)
+        if (chats.isEmpty()) item { SText("No saved chats yet", style = Saffron.typography.caption) }
+        items(chats, key = { it.id }) { chat ->
             SHistoryItem(chat.title, historyDetail(chat, ZoneId.systemDefault()), { onEvent(LauncherEvent.ChatOpened(chat.id)) }, { onEvent(LauncherEvent.ChatDeleted(chat.id)) })
         }
     }
