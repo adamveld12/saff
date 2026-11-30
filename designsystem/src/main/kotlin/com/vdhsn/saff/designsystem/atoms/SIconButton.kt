@@ -17,7 +17,7 @@ import com.vdhsn.saff.designsystem.R
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
 import com.vdhsn.saff.designsystem.theme.Saffron
 
-/** A square glass tile; [active] lights the icon in the accent. */
+/** A square glass tile, or just the icon when [bare]; [active] lights the icon in the accent. */
 @Composable
 fun SIconButton(
     painter: Painter,
@@ -26,12 +26,13 @@ fun SIconButton(
     modifier: Modifier = Modifier,
     active: Boolean = false,
     enabled: Boolean = true,
+    bare: Boolean = false,
 ) {
     val shape = Saffron.shapes.md
     Box(
         modifier.dimWhen(!enabled).size(Saffron.sizes.touchTarget)
             .then(if (active && enabled) Modifier.glow(shape) else Modifier)
-            .glass(shape, stroke = null)
+            .then(if (bare) Modifier else Modifier.glass(shape, stroke = null))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
