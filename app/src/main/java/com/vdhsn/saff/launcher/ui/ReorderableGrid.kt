@@ -41,7 +41,7 @@ import com.vdhsn.saff.launcher.moved
 import com.vdhsn.saff.launcher.slotAfter
 import kotlin.math.roundToInt
 
-/** Grid counterpart of [ReorderableColumn]: adaptive columns of about `Saffron.sizes.gridCellWidth` that wrap, same gestures. */
+/** Grid counterpart of [ReorderableColumn]: adaptive columns of about `Saffron.sizes.gridCellWidth` that wrap, or exactly [columns] when given; same gestures. */
 @Composable
 fun <K : Any> ReorderableGrid(
     keys: List<K>,
@@ -49,6 +49,7 @@ fun <K : Any> ReorderableGrid(
     onMenu: (K) -> Unit,
     onReorder: (List<K>) -> Unit,
     showLabels: Boolean = true,
+    columns: Int? = null,
     item: @Composable (K, Modifier) -> Unit,
 ) {
     val coordsByKey = remember { HashMap<K, LayoutCoordinates>() }
@@ -77,7 +78,7 @@ fun <K : Any> ReorderableGrid(
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val cellHeight = appCellHeight(showLabels)
-        val cols = maxOf(1, (maxWidth / tokens.gridCellWidth).toInt())
+        val cols = columns ?: maxOf(1, (maxWidth / tokens.gridCellWidth).toInt())
         val cellW = maxWidth / cols
         val cellWPx = with(density) { cellW.toPx() }
         val cellHPx = with(density) { cellHeight.toPx() }
