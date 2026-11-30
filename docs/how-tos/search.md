@@ -41,7 +41,7 @@ The mic button appears once you grant the microphone permission and the phone ha
 
 Long-press the search bar (on home or in search) to open the settings page. Tap **Back** to leave.
 
-![Search settings showing Web search engine, Result types and App layout.](images/search-settings.png)
+![The full Search settings page: Web search engine, Result types, App layout, Default tab, Recents, Assistant, Developer and Permissions.](images/search-settings-full.png)
 
 1. **Web search engine**: **Google**, **DuckDuckGo**, **Bing**, **Brave**, **Perplexity** or **Custom**. Custom takes a URL with `%s` where the query goes.
 2. **Result types**: switch **Apps**, **Actions** and **Web** on or off.
@@ -52,6 +52,5 @@ Long-press the search bar (on home or in search) to open the settings page. Tap 
 7. **Developer**: **Enable dev mode** shows diagnostics.
 8. **Permissions**: **Modify system settings**, **Do Not Disturb access** and **Microphone**, each marked **Granted** or **Not granted**. Tap a missing one, or **Grant permissions**, to fix it.
 
-The screenshot shows only the first three sections. Scroll for the rest.
 
 [All How Tos](./)
