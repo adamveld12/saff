@@ -59,6 +59,7 @@ class LauncherViewModel(
         }
         viewModelScope.launch { apps.removedPackages().collect { send(LauncherEvent.PackageRemoved(it.packageName, it.userSerial)) } }
         viewModelScope.launch { drawers.drawers().collect { send(LauncherEvent.DrawersLoaded(it)) } }
+        launchIo { drawers.current()?.let { widgets.delete(orphanedWidgets(widgets.allocated(), it)) } }
         viewModelScope.launch { history.chats().collect { send(LauncherEvent.HistoryLoaded(it)) } }
         viewModelScope.launch { whileVisible { wallpaper.darkText() }.collect { send(LauncherEvent.WallpaperColorsChanged(it)) } }
         // Restarting on each resume re-reads permissions the user changed in Settings.
