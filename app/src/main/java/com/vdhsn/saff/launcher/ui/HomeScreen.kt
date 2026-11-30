@@ -101,7 +101,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             if (!state.allAppsSeen) OnWallpaper(state.darkText) { SSwipeHint("Swipe up for all apps") }
             // Swipes on the bar reach the home gesture above; only taps are handled here.
             LauncherSearchBar(
-                { onEvent(LauncherEvent.SearchSettingsRequested) }, { onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, null,
+                { onEvent(LauncherEvent.SearchSettingsRequested) }, { onEvent(LauncherEvent.MicClicked()) }.takeIf { state.voiceAvailable && state.device.canRecord }, null,
                 Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onEvent(LauncherEvent.OpenSearch()) }) },
             ) { SText("Search", color = Saffron.colors.textTertiary) }
         }

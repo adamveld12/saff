@@ -141,7 +141,7 @@ sealed interface LauncherEvent {
     data class AllAppsSeenLoaded(val seen: Boolean) : LauncherEvent
     /** The search bar was tapped. */
     /** [now] is the time it happened, stamped on as it is sent. */
-    data class OpenSearch(val now: Long? = null) : LauncherEvent
+    data class OpenSearch(val now: Long = 0) : LauncherEvent
     data class QueryChanged(val text: String) : LauncherEvent
     data class SearchTabSelected(val tab: SearchTab) : LauncherEvent
     data class Chat(val event: ChatEvent) : LauncherEvent
@@ -171,7 +171,7 @@ sealed interface LauncherEvent {
     data class RecentsChanged(val recents: Map<AppId, Launch>) : LauncherEvent
     data object RecentsCleared : LauncherEvent
     /** The bar's mic was tapped. */
-    data object MicClicked : LauncherEvent
+    data class MicClicked(val now: Long = 0) : LauncherEvent
     data class VoiceHeard(val voice: VoiceEvent) : LauncherEvent
     /** Starts walking through the missing permissions. */
     data object GrantPermissionsRequested : LauncherEvent
@@ -254,6 +254,7 @@ private fun withSettings(state: LauncherState, settings: SearchSettings) = state
 /** [event] with the time [at] it was sent put on the events that carry one. */
 fun stamped(event: LauncherEvent, at: Long) = when {
     event is LauncherEvent.OpenSearch -> event.copy(now = at)
+    event is LauncherEvent.MicClicked -> event.copy(now = at)
     event is LauncherEvent.Chat -> LauncherEvent.Chat(
         when (val chat = event.event) {
             is ChatEvent.Submit -> chat.copy(at = at)
@@ -276,7 +277,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.OpenAppsSearch -> state.copy(searchOpen = true, searchFocus = false, searchTab = SearchTab.Apps, query = "", allAppsSeen = true)
     LauncherEvent.CloseSearch -> closeSearch(state)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
-    is LauncherEvent.OpenSearch -> (if (event.now != null && resumeExpired(state.chat, state.settings.chatResume, event.now)) reduce(state, LauncherEvent.Chat(ChatEvent.NewChat)) else state).copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab.takeIf { it in defaultTabs(state.assistantAvailable) } ?: SearchTab.All, query = "")
+    is LauncherEvent.OpenSearch -> (if (resumeExpired(state.chat, state.settings.chatResume, event.now)) reduce(state, LauncherEvent.Chat(ChatEvent.NewChat)) else state).copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab.takeIf { it in defaultTabs(state.assistantAvailable) } ?: SearchTab.All, query = "")
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
     is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted), micBlocked = event.blocked).let { if (event.granted) askDone(it) else ask(it, null, false) }
@@ -288,9 +289,9 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.RecentsCleared -> state.copy(recents = emptyMap())
     LauncherEvent.ResultOpened -> closeSearch(state)
     // The mic button only shows once the microphone permission is granted.
-    LauncherEvent.MicClicked -> when {
+    is LauncherEvent.MicClicked -> when {
         state.listening -> state.copy(listening = false, voiceLevel = 0f)
-        else -> (if (state.searchOpen) state else reduce(state, LauncherEvent.OpenSearch())).copy(listening = true)
+        else -> (if (state.searchOpen) state else reduce(state, LauncherEvent.OpenSearch(event.now))).copy(listening = true)
     }
     is LauncherEvent.VoiceHeard -> when (val voice = event.voice) {
         is VoiceEvent.Partial -> state.copy(query = voice.text)
