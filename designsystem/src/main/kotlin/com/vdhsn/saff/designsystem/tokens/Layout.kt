@@ -49,4 +49,6 @@ data class SaffronSizes(
     /** The band at a scroll area's edge where a dragged item scrolls it, and the fastest it scrolls per frame. */
     val dragEdgeZone: Dp = 64.dp,
     val dragEdgeSpeed: Dp = 12.dp,
+    /** Height of one row of a drawer widget; a widget spans one or more rows. */
+    val widgetRow: Dp = 72.dp,
 )

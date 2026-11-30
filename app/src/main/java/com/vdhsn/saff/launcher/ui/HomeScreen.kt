@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -124,11 +125,13 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     val settings = { onEvent(LauncherEvent.OpenSettings(drawer.id)) }
                     // The whole drawer, label and content, reacts to touch; apps inside handle their own presses first.
                     SDrawerSection(
-                        drawer.label, drawer.pinned || drawer.id == state.expandedDrawer, apps.isEmpty(), gestures,
+                        drawer.label, drawer.pinned || drawer.id == state.expandedDrawer, apps.isEmpty() && drawer.widgets.isEmpty(), gestures,
                         Modifier
                             .pointerInput(drawer.id) { detectTapGestures(onLongPress = {}, onTap = { settings() }) }
                             .pointerInput(drawer.id) { detectDragGesturesAfterLongPress(onDragEnd = { settings() }, onDrag = { _, _ -> }) },
                     ) {
+                        val widgets: @Composable () -> Unit = { drawer.widgets.forEach { key(it.id) { WidgetView(it.id, it.rows) } } }
+                        if (drawer.widgetsAbove) widgets()
                         val tap = { app: AppId, bounds: IntRect? -> onEvent(LauncherEvent.AppClicked(app, bounds)) }
                         val menu = { app: AppId -> onEvent(LauncherEvent.ShowDialog(Dialog.DrawerAppMenu(drawer.id, app))) }
                         val reorder = { ids: List<AppId> -> onEvent(DrawerAppsEvent.Reorder(drawer.id, ids)) }
@@ -141,6 +144,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                                 AppCell(apps.getValue(app), loadIcon, cellGestures, drawer.showLabels)
                             }
                         }
+                        if (!drawer.widgetsAbove) widgets()
                     }
                 }
                 SText(
