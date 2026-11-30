@@ -1,10 +1,12 @@
 package com.vdhsn.saff.launcher
 
 import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.os.Process
 import android.os.UserManager
 import android.view.View
@@ -24,6 +26,8 @@ interface WidgetHostService {
     /** The provider's setup screen for [id], or null when it has none. */
     fun configureIntent(id: Int): Intent?
     fun view(context: Context, id: Int): View
+    /** Tells the widget in [view] how much room it has, so it can pick a layout. */
+    fun resize(view: View, widthDp: Int, heightDp: Int)
     /** Widgets update their views only between [startListening] and [stopListening]. */
     fun startListening()
     fun stopListening()
@@ -54,6 +58,9 @@ class AppWidgetHostService(private val context: Context) : WidgetHostService {
     }
 
     override fun view(context: Context, id: Int): View = host.createView(context, id, manager.getAppWidgetInfo(id))
+    override fun resize(view: View, widthDp: Int, heightDp: Int) =
+        (view as? AppWidgetHostView)?.updateAppWidgetSize(Bundle(), widthDp, heightDp, widthDp, heightDp) ?: Unit
+
     override fun startListening() = host.startListening()
     override fun stopListening() = host.stopListening()
 
