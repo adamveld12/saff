@@ -304,7 +304,14 @@ fun pinnedNote(drawer: DrawerContent) = (if (drawer.pinned) ", pinned open" else
 const val HOT_BAR_ID = -1L
 
 /** [drawers] followed by the hot bar of [settings], shown as a drawer called "<user-hot-bar>". */
-fun withHotBar(drawers: List<DrawerContent>, settings: SearchSettings) = drawers + DrawerContent(HOT_BAR_ID, "<user-hot-bar>", settings.hotBar)
+fun withHotBar(drawers: List<DrawerContent>, settings: SearchSettings) = drawers + DrawerContent(HOT_BAR_ID, HOT_BAR_LABEL, settings.hotBar)
+
+const val HOT_BAR_LABEL = "<user-hot-bar>"
+
+/** Whether [label] names the hot bar, which only takes app changes. */
+fun isHotBar(label: String) = label.trim().equals(HOT_BAR_LABEL, ignoreCase = true)
+
+const val HOT_BAR_REFUSAL = "The hot bar only supports adding, removing and reordering apps"
 
 fun describeDrawer(drawer: DrawerContent, apps: List<AppEntry>) =
     "${drawer.label} (${if (drawer.id == HOT_BAR_ID) "the home screen hot bar, up to $HOT_BAR_MAX apps" else drawer.layout.name + pinnedNote(drawer)}): ${installedApps(drawer, apps).joinToString { it.label }.ifEmpty { "no apps" }}"
