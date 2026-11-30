@@ -25,6 +25,9 @@ fun savedChat(chat: ChatState): SavedChat? = chat.id?.takeIf { chat.messages.isN
     SavedChat(id, id, chat.messages.firstOrNull { it.fromUser }?.text.orEmpty(), chat.messages)
 }
 
+/** Whether to save a chat of [messages]: with [SearchSettings.multiTurnOnly], only when the user asked at least twice. */
+fun shouldSave(messages: List<ChatMessage>, settings: SearchSettings) = !settings.multiTurnOnly || messages.count { it.fromUser && it.tool == null } >= 2
+
 /** How many messages the history list counts: questions and replies, not tool cards. */
 fun messageCount(messages: List<ChatMessage>) = messages.count { it.tool == null }
 

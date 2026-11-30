@@ -32,7 +32,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         prefs.enum("default_tab", SearchTab.All), prefs.getBoolean("recents_on", true),
         prefs.enum("app_layout", DrawerLayout.COLUMNS), prefs.enum("assistant_approval", AssistantApproval.Destructive), prefs.getString("assistant_prompt", "").orEmpty(), prefs.getBoolean("dev_mode", false),
         prefs.enum("model_stage", ModelStage.Stable), prefs.enum("model_speed", ModelSpeed.Fast),
-        prefs.enum("history_limit", HistoryLimit.Hundred),
+        prefs.enum("history_limit", HistoryLimit.Hundred), prefs.getBoolean("multi_turn_only", false),
     )
 
     // Read when collected, not when notified, so a stale value can't overwrite a newer save; recents writes are ignored.
@@ -47,7 +47,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         .putBoolean("apps", settings.apps).putBoolean("actions", settings.actions).putBoolean("web", settings.web)
         .putString("default_tab", settings.defaultTab.name).putBoolean("recents_on", settings.recents).putString("app_layout", settings.appLayout.name)
         .putString("assistant_approval", settings.assistantApproval.name).putString("assistant_prompt", settings.assistantPrompt).putBoolean("dev_mode", settings.devMode)
-        .putString("model_stage", settings.modelStage.name).putString("model_speed", settings.modelSpeed.name).putString("history_limit", settings.historyLimit.name)
+        .putString("model_stage", settings.modelStage.name).putString("model_speed", settings.modelSpeed.name).putString("history_limit", settings.historyLimit.name).putBoolean("multi_turn_only", settings.multiTurnOnly)
         .apply()
 
     // One "component|userSerial|time|count" entry per app; entries without a count are dropped.
