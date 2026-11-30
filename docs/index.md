@@ -37,7 +37,7 @@ Every successful trunk release is published on GitHub, initially as a prerelease
 
 ## How Tos
 
-New to Saffron? Read the [How Tos](how-tos/), starting with [setting Saffron as your default home app](how-tos/set-default-home-app).
+New to Saffron? Read the [How Tos](how-tos/), starting with [setting Saffron as your default home app](how-tos/set-default-home-app). More guides cover the [on-device assistant](how-tos/assistant), [search](how-tos/search) and [setting up your drawers](how-tos/drawers-setup).
 
 ## Open source
 

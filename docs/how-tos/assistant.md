@@ -1,0 +1,70 @@
+# Use the on-device assistant
+
+The assistant is a chat inside Saffron's search. It runs Gemini Nano on your phone through Google's ML Kit agent API. You ask in plain words and it uses Saffron's own tools to do the work.
+
+## Requirements
+
+- Android 16 or later.
+- A supported Gemini Nano model. It may need to download the first time.
+- The device's account must join the [AICore Developer Preview](https://developers.google.com/ml-kit/genai/aicore-dev-preview). The API is still in preview.
+
+If the model isn't available, the Assistant tab and the Assistant settings don't appear.
+
+## Open the assistant
+
+1. Tap the **Search** bar on the home screen.
+2. Tap the **Assistant** tab. While the model downloads, the tab reads **Preparing assistant** with a percentage.
+3. Type your question under **Ask the assistant** and press Go.
+
+You can also type in the **All** tab and tap **Ask the assistant: "..."** at the end of the results.
+
+![The assistant chat: a request to put Mail, Calendar and Docs in a Work drawer, a tool card for "Add app to drawer", and the assistant's reply.](images/assistant-chat.png)
+
+## What it can do
+
+- Open an installed app.
+- Search the web in your browser, using your chosen search engine.
+- Look up apps and device actions, like the search bar does.
+- List, create, rename, delete, reorder and pin drawers, set their layout and show or hide app names.
+- Add, remove and reorder apps in a drawer.
+- Show how often you launch apps.
+- Show or change search settings. It can't change the custom search URL or its own approval setting.
+
+Each change shows as a tool card in the chat. Tap **Show more** on a card to read a long result.
+
+## Approvals
+
+Saffron can ask before the assistant changes something. An approval card lists what it is about to do, with a button to confirm or cancel. Pick the mode in **Search settings** → **Assistant** → **Approvals**:
+
+- **Ask before every change**
+- **Ask before deleting or renaming** (the default)
+- **Never ask (YOLO)**
+
+The assistant can make mistakes, so review its changes.
+
+## Chat controls
+
+- **New chat** (button in the search bar) starts a fresh conversation.
+- **Stop** ends a reply that is still streaming.
+- If a reply stops after too many steps, tap **Continue**.
+- The assistant only runs while Saffron is on screen. If you leave, the reply stops and **Retry** appears.
+- The **History** tab lists saved chats. Tap one to read it, or long-press it to delete it.
+
+## Assistant settings
+
+Open **Search settings** by long-pressing the search bar. The **Assistant** card has:
+
+1. **Approvals**: the three modes above.
+2. **System prompt**: extra instructions for the assistant. They apply to new chats.
+3. **Chat history**: how many saved chats to keep: **0**, **30**, **100** or **All**.
+4. **Resume chat**: when opening search resumes the last chat. Choose **Always**, **New chat after 30s**, **New chat after 1 min**, **New chat after 5 min** or **New chat always**.
+5. **Retain multi-turn chats only**: saves only chats with at least two questions.
+6. **Wipe history**: deletes all saved chats and the current chat, after you confirm.
+
+There is no screenshot of this card yet.
+
+## Privacy
+
+Your prompts and the model's processing stay on your device. Saffron has no internet permission. Web searches hand your query to your browser and search engine. See the [privacy policy](../privacy).
+
+[All How Tos](./)
