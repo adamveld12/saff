@@ -1,5 +1,8 @@
 package com.vdhsn.saff.launcher.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,16 +16,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.molecules.SAppCell
 import com.vdhsn.saff.designsystem.molecules.SAppRow
 import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.AppEntry
 import com.vdhsn.saff.launcher.AppId
+import com.vdhsn.saff.launcher.WidgetProvider
 
 /** The app's icon: the cached one at once if there is one, otherwise loaded and shown when ready. */
 @Composable
@@ -37,6 +43,19 @@ private fun rememberIcon(id: AppId, loadIcon: suspend (AppId) -> ImageBitmap?): 
 fun AppRow(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier, showLabel: Boolean = true) {
     val icon = rememberIcon(app.id, loadIcon)
     SAppRow(icon, app.label, modifier, showLabel)
+}
+
+/** A widget provider's label with its [app]'s icon and, when the name differs, the app's name below; the caller supplies gestures through [modifier]. */
+@Composable
+fun WidgetProviderRow(provider: WidgetProvider, app: AppEntry?, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: Modifier = Modifier) {
+    val icon = app?.let { rememberIcon(it.id, loadIcon) }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        SAppRow(icon, "", showLabel = false)
+        Column(Modifier.padding(start = Saffron.spacing.lg)) {
+            SText(provider.label)
+            if (app != null && !app.label.equals(provider.label, ignoreCase = true)) SText(app.label, style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
+        }
+    }
 }
 
 /** Icon with its name below, up to two lines; the caller supplies gestures and size through [modifier]. */
