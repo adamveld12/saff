@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.BasicTextField
@@ -123,12 +123,14 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             val ordered = remember(results, columns, state.searchTab, cols, blank) {
                 (if (columns) columnsOrder(results, state.searchTab, cols, blank) else results).distinctBy(::resultKey)
             }
+            // Apps sit as far below the pills as actions do; only the first row of apps gets the gap.
+            val firstApp = ordered.indexOfFirst { it is SearchResult.App }
             if (state.searchTab == SearchTab.Assistant) AssistantChat(state.chat, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
             else if (state.searchTab == SearchTab.History) HistoryView(state, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
             else LazyVerticalGrid(
                 GridCells.Fixed(if (columns) cols else 1), Modifier.fillMaxSize().nestedScroll(closeOnPull).scrollFade(grid).padding(horizontal = edge), grid,
             ) {
-                items(ordered, key = ::resultKey, contentType = ::resultType, span = { GridItemSpan(if (columns && it is SearchResult.App) 1 else maxLineSpan) }) { result ->
+                itemsIndexed(ordered, key = { _, it -> resultKey(it) }, contentType = { _, it -> resultType(it) }, span = { _, it -> GridItemSpan(if (columns && it is SearchResult.App) 1 else maxLineSpan) }) { index, result ->
                     when (result) {
                         is SearchResult.App -> {
                             val gestures = Modifier
@@ -137,8 +139,9 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                     onLongClick = { onEvent(LauncherEvent.ShowDialog(Dialog.AppMenu(result.app.id))) },
                                     onClick = { onEvent(LauncherEvent.AppClicked(result.app.id, boundsOf(result.app.id))) },
                                 )
-                            if (columns) AppCell(result.app, loadIcon, Modifier.height(cellHeight).then(gestures))
-                            else AppRow(result.app, loadIcon, Modifier.fillMaxWidth().then(gestures).padding(horizontal = Saffron.spacing.xl, vertical = Saffron.spacing.sm))
+                            val top = if (index - firstApp < (if (columns) cols else 1)) Saffron.spacing.md else 0.dp
+                            if (columns) AppCell(result.app, loadIcon, Modifier.padding(top = top).height(cellHeight).then(gestures))
+                            else AppRow(result.app, loadIcon, Modifier.fillMaxWidth().then(gestures).padding(start = Saffron.spacing.xl, end = Saffron.spacing.xl, top = top.takeIf { it > 0.dp } ?: Saffron.spacing.sm, bottom = Saffron.spacing.sm))
                         }
                         is SearchResult.Action -> Column(
                             Modifier.fillMaxWidth()
