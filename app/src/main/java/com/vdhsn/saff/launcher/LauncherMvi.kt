@@ -427,6 +427,12 @@ fun newWidgets(widgets: List<DrawerWidget>, event: DrawerWidgetsEvent): List<Dra
 fun orphanedWidgets(allocated: List<Int>, drawers: List<DrawerContent>): List<Int> =
     allocated - drawers.flatMap { d -> d.widgets.map { it.id } }.toSet()
 
+/** The widget picker's rows: each provider with its app when that has a launcher entry, grouped by app name. */
+fun pickerProviders(state: LauncherState): List<Pair<WidgetProvider, AppEntry?>> =
+    state.widgetProviders
+        .map { provider -> provider to state.apps.find { it.id.component.packageName == provider.component.packageName } }
+        .sortedWith(compareBy({ (provider, app) -> (app?.label ?: provider.component.packageName).lowercase() }, { it.first.label.lowercase() }))
+
 /** A widget's provider label, or its package while the provider is unknown. */
 fun widgetLabel(state: LauncherState, widget: DrawerWidget) =
     state.widgetProviders.find { it.component == widget.provider }?.label ?: widget.provider.packageName

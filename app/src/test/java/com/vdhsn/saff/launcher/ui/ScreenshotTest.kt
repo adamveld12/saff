@@ -127,7 +127,8 @@ class ScreenshotTest {
     }
 
     @Test fun widgetPicker() = capture("widget-picker") {
-        SaffronTheme { WidgetPickerScreen(1, state(emptyList()).copy(widgetProviders = widgetProviders), {}) }
+        val widgetApps = listOf(AppEntry(AppId(ComponentName("com.example.clock", "Main"), 0), "Clock app"), AppEntry(AppId(ComponentName("com.example.weather", "Main"), 0), "Weather"))
+        SaffronTheme { WidgetPickerScreen(1, state(emptyList()).copy(apps = widgetApps, widgetProviders = widgetProviders), {}, { icon }) }
     }
 
     @Test fun picker() = capture("picker") {
