@@ -40,7 +40,6 @@ data class SaffronSizes(
     val toggleHeight: Dp = 32.dp,
     val sliderTrack: Dp = 6.dp,
     val sliderKnob: Dp = 20.dp,
-    val progressStroke: Dp = 3.dp,
     /** Width a grid cell is laid out near; the grid fits as many columns as that allows. */
     val gridCellWidth: Dp = 72.dp,
     /** How far a drag must travel, and how fast per second, to count as a swipe. */
