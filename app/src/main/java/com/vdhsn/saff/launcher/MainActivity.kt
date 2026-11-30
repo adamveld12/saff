@@ -34,7 +34,7 @@ import com.vdhsn.saff.launcher.ui.DrawerSettingsScreen
 import com.vdhsn.saff.launcher.ui.Dialogs
 import com.vdhsn.saff.launcher.ui.HomeScreen
 import com.vdhsn.saff.launcher.ui.LocalCachedIcon
-import com.vdhsn.saff.launcher.ui.LocalWidgetView
+import com.vdhsn.saff.launcher.ui.LocalWidgetHost
 import com.vdhsn.saff.launcher.ui.SearchScreen
 import com.vdhsn.saff.launcher.ui.SearchSettingsScreen
 import java.text.Collator
@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
             }
             val overlay = overlayOpen(state)
             SaffronTheme {
-                CompositionLocalProvider(LocalCachedIcon provides cachedIcon, LocalWidgetView provides remember { viewModel::widgetView }) {
+                CompositionLocalProvider(LocalCachedIcon provides cachedIcon, LocalWidgetHost provides (application as SaffApp).widgets) {
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) { now.value } }
                     if (overlay) Box(

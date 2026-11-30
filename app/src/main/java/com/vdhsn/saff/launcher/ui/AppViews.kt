@@ -6,7 +6,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
@@ -50,9 +56,14 @@ fun appCellHeight(showLabel: Boolean = true): Dp = with(LocalDensity.current) {
 @Composable
 fun iconInset(width: Dp, cols: Int): Dp = (width / cols - Saffron.sizes.appIcon) / 2
 
-/** A widget's host view, [rows] rows tall and as wide as its drawer. */
+/** A widget's host view, [rows] rows tall and as wide as its drawer; the widget is told its size once laid out. */
 @Composable
 fun WidgetView(id: Int, rows: Int) {
-    val create = LocalWidgetView.current
-    AndroidView({ create(it, id) }, Modifier.fillMaxWidth().height(Saffron.sizes.widgetRow * rows))
+    val host = LocalWidgetHost.current
+    val density = LocalDensity.current
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    AndroidView(
+        { host.view(it, id) }, Modifier.fillMaxWidth().height(Saffron.sizes.widgetRow * rows).onSizeChanged { size = it },
+        update = { with(density) { host.resize(it, size.width.toDp().value.toInt(), size.height.toDp().value.toInt()) } },
+    )
 }
