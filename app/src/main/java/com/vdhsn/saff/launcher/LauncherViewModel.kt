@@ -159,6 +159,7 @@ class LauncherViewModel(
             is LauncherEvent.PackageRemoved -> {
                 if (widgets.ownsProfile(event.userSerial)) launchIo { drawers.removeWidgetsOf(event.packageName)?.let(widgets::delete) }
                 launchSave { drawers.removePackage(event.packageName, event.userSerial) }
+                if (before.settings.hotBar != state.settings.hotBar) searchSettings.save(state.settings)
             }
             LauncherEvent.OpenAppsSearch -> hints.markAllAppsOpened()
             is LauncherEvent.WebSearchRequested -> webSearchUrl(state.settings, event.query)?.let {

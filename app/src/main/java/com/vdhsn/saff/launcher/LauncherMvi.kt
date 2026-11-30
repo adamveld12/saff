@@ -425,7 +425,9 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.DrawersReordered ->
         state.copy(drawers = event.ids.mapNotNull { id -> state.drawers.find { it.id == id } })
     // Drawers update through DrawersLoaded once stored.
-    is LauncherEvent.PackageRemoved -> state
+    is LauncherEvent.PackageRemoved -> state.copy(
+        settings = state.settings.copy(hotBar = state.settings.hotBar.filterNot { it.component.packageName == event.packageName && it.userSerial == event.userSerial }),
+    )
     is LauncherEvent.AppInfoRequested -> state.copy(dialog = null, input = "")
     is HotBarEvent -> state.copy(
         settings = state.settings.copy(hotBar = newHotBar(state.settings.hotBar, event), hotBarAdd = (event as? HotBarEvent.ShowAddChanged)?.show ?: state.settings.hotBarAdd),
