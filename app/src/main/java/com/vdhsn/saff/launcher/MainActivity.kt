@@ -1,6 +1,7 @@
 package com.vdhsn.saff.launcher
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
@@ -93,10 +94,14 @@ class MainActivity : ComponentActivity() {
                 val widgets = (application as SaffApp).widgets
                 if (state.widgetLaunched == state.widgetAsks) return@LaunchedEffect
                 viewModel.send(LauncherEvent.WidgetAskLaunched)
-                when (val ask = state.widgetAsk) {
-                    is WidgetAsk.Bind -> widgetResult.launch(widgets.bindIntent(ask.id, ask.provider))
-                    is WidgetAsk.Configure -> widgets.configureIntent(ask.id)?.let(widgetResult::launch)
-                    null -> Unit
+                try {
+                    when (val ask = state.widgetAsk) {
+                        is WidgetAsk.Bind -> widgetResult.launch(widgets.bindIntent(ask.id, ask.provider))
+                        is WidgetAsk.Configure -> widgets.configureIntent(ask.id)?.let(widgetResult::launch)
+                        null -> Unit
+                    }
+                } catch (_: ActivityNotFoundException) {
+                    viewModel.send(LauncherEvent.WidgetResult(false))
                 }
             }
             val overlay = overlayOpen(state)

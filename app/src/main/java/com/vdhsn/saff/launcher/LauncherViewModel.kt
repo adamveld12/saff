@@ -135,11 +135,15 @@ class LauncherViewModel(
             is LauncherEvent.OpenSettings -> launchIo { send(LauncherEvent.WidgetProvidersLoaded(widgets.providers())) }
             is LauncherEvent.WidgetPicked -> launchIo {
                 val id = widgets.allocate()
-                if (widgets.bind(id, event.provider)) widgetBound(event.drawerId, id, event.provider) else send(LauncherEvent.WidgetBindRequested(event.drawerId, id, event.provider))
+                if (id == null) send(LauncherEvent.ActionFailed("Couldn't add widget"))
+                else if (widgets.bind(id, event.provider)) widgetBound(event.drawerId, id, event.provider) else send(LauncherEvent.WidgetBindRequested(event.drawerId, id, event.provider))
             }
             is LauncherEvent.WidgetResult -> before.widgetAsk?.let { ask ->
                 when {
-                    !event.ok -> widgets.delete(listOf(ask.id))
+                    !event.ok -> {
+                        widgets.delete(listOf(ask.id))
+                        send(LauncherEvent.ActionFailed("Widget not added"))
+                    }
                     ask is WidgetAsk.Bind -> widgetBound(ask.drawerId, ask.id, ask.provider)
                     else -> send(DrawerWidgetsEvent.Add(ask.drawerId, ask.id, ask.provider))
                 }
