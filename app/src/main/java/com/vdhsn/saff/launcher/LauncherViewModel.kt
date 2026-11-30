@@ -97,7 +97,8 @@ class LauncherViewModel(
 
     override fun onCleared() = assistant.close()
 
-    fun send(event: LauncherEvent) {
+    fun send(sent: LauncherEvent) {
+        val event = stamped(sent, clock.nowMillis())
         var before = _state.value
         val state = _state.updateAndGet { before = it; reduce(it, event) }
         persist(event, before, state)
@@ -199,7 +200,7 @@ class LauncherViewModel(
             is LauncherEvent.ChatOpened -> launchIo { history.load(event.id)?.let { send(LauncherEvent.ChatLoaded(it)) } }
             is LauncherEvent.ChatDeleted -> launchSave { history.delete(event.id) }
             LauncherEvent.HistoryWiped -> launchSave { history.clear() }
-            LauncherEvent.OpenSearch -> {
+            is LauncherEvent.OpenSearch -> {
                 if (state.chat.model == ModelStatus.Unavailable) checkModel()
                 ensureModel(state)
             }
