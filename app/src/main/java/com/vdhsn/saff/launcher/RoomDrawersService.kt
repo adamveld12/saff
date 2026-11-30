@@ -140,6 +140,7 @@ abstract class ChatDao {
     @Query("SELECT messages FROM chat WHERE id = :id") abstract suspend fun messages(id: Long): String?
     @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun upsert(chat: ChatEntity)
     @Query("DELETE FROM chat WHERE id = :id") abstract suspend fun delete(id: Long)
+    @Query("DELETE FROM chat") abstract suspend fun deleteAll()
     @Query("DELETE FROM chat WHERE id NOT IN (SELECT id FROM chat ORDER BY startedAt DESC LIMIT :keep)") abstract suspend fun keepNewest(keep: Int)
 
     @Transaction
@@ -280,6 +281,7 @@ class RoomChatHistoryService(database: SaffDatabase) : ChatHistoryService {
     override suspend fun load(id: Long) = try { dao.messages(id)?.let(::messagesOf) } catch (_: SQLiteException) { null } catch (_: org.json.JSONException) { null }
     override suspend fun save(chat: SavedChat, limit: Int?) = write { dao.save(ChatEntity(chat.id, chat.startedAt, chat.title, messageCount(chat.messages), messagesJson(chat.messages)), limit) }
     override suspend fun delete(id: Long) = write { dao.delete(id) }
+    override suspend fun clear() = write { dao.deleteAll() }
 
     private suspend fun write(block: suspend () -> Unit) = try { block(); true } catch (_: SQLiteException) { false }
 }

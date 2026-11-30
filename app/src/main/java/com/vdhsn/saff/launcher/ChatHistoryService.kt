@@ -18,6 +18,8 @@ interface ChatHistoryService {
     /** Stores the chat, replacing the one with its id, and then drops all but the newest [limit] chats; null drops none. Writes never throw; false on failure. */
     suspend fun save(chat: SavedChat, limit: Int?): Boolean
     suspend fun delete(id: Long): Boolean
+    /** Deletes every saved chat. */
+    suspend fun clear(): Boolean
 }
 
 /** The chat to store for [chat]; null while it has no messages or has not started. */

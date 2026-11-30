@@ -30,6 +30,10 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
                 dismissText = "Cancel", confirmVariant = SButtonVariant.Danger,
             ) { SText("\"${drawer.label}\" will be deleted. Its apps stay installed.", color = Saffron.colors.textSecondary) }
         }
+        Dialog.ConfirmWipeHistory -> SDialog(
+            "Wipe history?", "Wipe", { onEvent(LauncherEvent.HistoryWiped) }, { onEvent(LauncherEvent.DialogDismissed) },
+            dismissText = "Cancel", confirmVariant = SButtonVariant.Danger,
+        ) { SText("All saved chats and the current chat will be deleted.", color = Saffron.colors.textSecondary) }
         is Dialog.DrawerAppMenu -> MenuDialog(
             listOf(
                 "Remove from drawer" to DrawerAppsEvent.Remove(dialog.drawerId, dialog.app),
