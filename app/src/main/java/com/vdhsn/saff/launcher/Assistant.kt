@@ -87,15 +87,18 @@ data class ChatState(
     val rawCounts: Map<RawKind, Int> = emptyMap(),
     /** The question whose reply stopped because the launcher left the screen, offered for retry. */
     val interrupted: String? = null,
+    /** When a message was last added, in epoch millis; null while the chat is empty. */
+    val lastMessageAt: Long? = null,
 )
 
 sealed interface ChatEvent {
-    data class Submit(val text: String) : ChatEvent
-    data class Token(val text: String) : ChatEvent
+    /** [at] is when it happened, stamped on as it is sent. */
+    data class Submit(val text: String, val at: Long? = null) : ChatEvent
+    data class Token(val text: String, val at: Long? = null) : ChatEvent
     /** The model's complete reply, replacing the text streamed since the last question or tool card. */
-    data class FinalText(val text: String) : ChatEvent
+    data class FinalText(val text: String, val at: Long? = null) : ChatEvent
     data class ToolsDiscovered(val tools: String) : ChatEvent
-    data class ToolCalled(val name: String, val args: Map<String, String>) : ChatEvent
+    data class ToolCalled(val name: String, val args: Map<String, String>, val at: Long? = null) : ChatEvent
     data class ToolReturned(val name: String, val result: String) : ChatEvent
     /** The chat got its [id] as its first question went out. */
     data class Started(val id: Long) : ChatEvent
@@ -121,28 +124,28 @@ sealed interface ChatEvent {
 }
 
 fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
-    ChatEvent.NewChat -> state.copy(id = null, messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet(), stoppedAfter = null, interrupted = null)
+    ChatEvent.NewChat -> state.copy(id = null, messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet(), stoppedAfter = null, interrupted = null, lastMessageAt = null)
     is ChatEvent.ToolToggled -> state.copy(expanded = if (event.index in state.expanded) state.expanded - event.index else state.expanded + event.index)
     // One question at a time.
     is ChatEvent.Submit ->
         if (event.text.isBlank() || state.streaming || state.model != ModelStatus.Available) state
-        else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()), streaming = true, error = null, stoppedAfter = null, rawCounts = emptyMap(), interrupted = null)
+        else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()), streaming = true, error = null, stoppedAfter = null, rawCounts = emptyMap(), interrupted = null, lastMessageAt = event.at ?: state.lastMessageAt)
     // Streamed text is deltas; it continues the last reply, or starts a new one after a question or a tool card.
     // Raw tool-call text stays in the message, since later tokens continue it; the chat shows it stripped.
     is ChatEvent.Token -> state.messages.lastOrNull()?.takeIf { !it.fromUser && it.tool == null }.let { last ->
         val text = (last?.text.orEmpty()) + event.text
         state.copy(
-            messages = state.messages.dropLast(if (last == null) 0 else 1) + ChatMessage(false, text),
+            messages = state.messages.dropLast(if (last == null) 0 else 1) + ChatMessage(false, text), lastMessageAt = event.at ?: state.lastMessageAt,
         )
     }
     // The final text is the clean, complete reply: it replaces the streamed pieces, or starts the reply if none came.
     is ChatEvent.FinalText -> if (event.text.isBlank()) state else state.messages.lastOrNull()?.takeIf { !it.fromUser && it.tool == null }.let { last ->
-        state.copy(messages = state.messages.dropLast(if (last == null) 0 else 1) + ChatMessage(false, event.text))
+        state.copy(messages = state.messages.dropLast(if (last == null) 0 else 1) + ChatMessage(false, event.text), lastMessageAt = event.at ?: state.lastMessageAt)
     }
     // The agent can report one call twice; a repeat of a call that is still running is the same call.
     is ChatEvent.ToolCalled ->
         if (state.messages.any { it.tool?.name == event.name && it.tool.args == event.args && it.tool.result == null }) state
-        else state.copy(messages = state.messages + ChatMessage(false, "", ToolCall(event.name, event.args)))
+        else state.copy(messages = state.messages + ChatMessage(false, "", ToolCall(event.name, event.args)), lastMessageAt = event.at ?: state.lastMessageAt)
     // The oldest call of this name still running gets the result.
     is ChatEvent.ToolReturned -> state.copy(messages = state.messages.indexOfFirst { it.tool?.name == event.name && it.tool.result == null }.let { i ->
         state.messages.mapIndexed { n, m -> if (n == i) m.copy(tool = m.tool?.copy(result = event.result)) else m }
@@ -271,6 +274,10 @@ fun accepted(before: ChatState, after: ChatState) = !before.streaming && after.s
 fun startedChat(before: ChatState, after: ChatState) = accepted(before, after) && after.id == null
 
 /** A new chat cleared the transcript. */
+/** Whether opening search at [now] starts a new chat: the chat has messages, is not streaming, and [resume] says it is stale. */
+fun resumeExpired(chat: ChatState, resume: ChatResume, now: Long) =
+    chat.messages.isNotEmpty() && !chat.streaming && (resume == ChatResume.Never || resume.timeoutMillis != null && chat.lastMessageAt != null && now - chat.lastMessageAt > resume.timeoutMillis)
+
 fun chatEnded(before: ChatState, after: ChatState) = before.messages.isNotEmpty() && after.messages.isEmpty()
 
 private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer", "setSearchSetting", "renameDrawer", "renameDrawers")

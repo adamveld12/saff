@@ -39,6 +39,11 @@ enum class WebEngine(val label: String, val url: String) {
 /** Which assistant tools ask first: every change, only destructive ones, or none. */
 enum class AssistantApproval(val label: String) { All("Ask before every change"), Destructive("Ask before deleting or renaming"), Never("Never ask (YOLO)") }
 
+/** When opening search starts a new chat instead of resuming the last one: [timeoutMillis] after its last message; Never always does. */
+enum class ChatResume(val label: String, val timeoutMillis: Long?) {
+    Always("Always", null), After30s("New chat after 30s", 30_000), After1m("New chat after 1 min", 60_000), After5m("New chat after 5 min", 300_000), Never("New chat always", null)
+}
+
 /** How many saved chats to keep; [max] null keeps all. */
 enum class HistoryLimit(val label: String, val max: Int?) { None("0", 0), Thirty("30", 30), Hundred("100", 100), All("All", null) }
 
@@ -70,6 +75,8 @@ data class SearchSettings(
     val historyLimit: HistoryLimit = HistoryLimit.Hundred,
     /** Saves only chats with at least two questions. */
     val multiTurnOnly: Boolean = false,
+    /** Whether opening search resumes the last chat. */
+    val chatResume: ChatResume = ChatResume.Always,
 )
 
 /** AICore's model tracks: Stable ships with the phone; Preview needs the AICore Developer Preview. */

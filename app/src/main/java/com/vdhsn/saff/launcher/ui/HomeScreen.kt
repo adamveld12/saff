@@ -102,7 +102,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             // Swipes on the bar reach the home gesture above; only taps are handled here.
             LauncherSearchBar(
                 { onEvent(LauncherEvent.SearchSettingsRequested) }, { onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, null,
-                Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onEvent(LauncherEvent.OpenSearch) }) },
+                Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onEvent(LauncherEvent.OpenSearch()) }) },
             ) { SText("Search", color = Saffron.colors.textTertiary) }
         }
         // Stops above the search bar: drawers scroll up to it and fade out there instead of passing under it.

@@ -26,6 +26,7 @@ import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.ActionPermission
 import com.vdhsn.saff.launcher.AssistantApproval
 import com.vdhsn.saff.launcher.BuildConfig
+import com.vdhsn.saff.launcher.ChatResume
 import com.vdhsn.saff.launcher.Dialog
 import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.HistoryLimit
@@ -94,6 +95,8 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     SText("Applies to new chats", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                     SText("Chat history", style = Saffron.typography.label)
                     HistoryLimit.entries.forEach { radio(it.label, s.historyLimit == it) { change(s.copy(historyLimit = it)) } }
+                    SText("Resume chat", style = Saffron.typography.label)
+                    ChatResume.entries.forEach { radio(it.label, s.chatResume == it) { change(s.copy(chatResume = it)) } }
                     toggle("Retain multi-turn chats only", s.multiTurnOnly) { change(s.copy(multiTurnOnly = it)) }
                     SButton("Wipe history", { onEvent(LauncherEvent.ShowDialog(Dialog.ConfirmWipeHistory)) }, variant = SButtonVariant.Danger)
                 }
