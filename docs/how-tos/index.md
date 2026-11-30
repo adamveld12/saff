@@ -6,5 +6,6 @@ Step-by-step guides for getting the most out of Saffron Launcher.
 - [Use the on-device assistant](assistant)
 - [Search apps, actions and the web](search)
 - [Set up your drawers](drawers-setup)
+- [Use the hot bar](hot-bar)
 
 [Back to home](../)

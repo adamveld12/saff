@@ -11,6 +11,7 @@
 - Commit early and often. Every commit must build and run.
 - Merge PRs with rebase merge, so every Conventional Commit lands on trunk and shows in the release changelog.
 - Eagerly delete dead code without asking.
+- Keep the how-to guides in `docs/how-tos/` accurate: when a change affects a feature a guide covers (UI labels, steps, settings, limits), update that guide in the same PR. Add a guide, and link it from `docs/how-tos/index.md`, for new user-facing features.
 - Always prefer reusing existing functions over writing new ones.
 - Never write migration code (database, settings, data formats) unless explicitly asked; call it out and ask for guidance first.
 - Update branches by rebasing onto trunk, never by merging trunk in, so rebase merges stay clean.
