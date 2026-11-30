@@ -14,18 +14,18 @@ import com.airbnb.android.showkase.annotation.ShowkaseComposable
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
 import com.vdhsn.saff.designsystem.theme.Saffron
 
-/** A small glass pill; [selected] lights its stroke in the accent. Digits line up (tabular) so a changing count does not jiggle. */
+/** A small glass pill; [selected] lights its text in the accent. Digits line up (tabular) so a changing count does not jiggle. */
 @Composable
 fun SChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false) {
     val c = Saffron.colors
     Row(
-        modifier.glass(Saffron.shapes.pill, fill = if (selected) c.surfaceGlassStrong else c.surfaceGlass, stroke = if (selected) c.accent else c.stroke)
+        modifier.glass(Saffron.shapes.pill, fill = if (selected) c.surfaceGlassStrong else c.surfaceGlass, stroke = null)
             .selectable(selected, role = Role.Tab, onClick = onClick)
             .defaultMinSize(minHeight = Saffron.sizes.touchTarget - Saffron.spacing.md)
             .padding(horizontal = Saffron.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SText(text, style = Saffron.typography.caption.copy(fontFeatureSettings = "tnum"), color = if (selected) c.textPrimary else c.textSecondary)
+        SText(text, style = Saffron.typography.caption.copy(fontFeatureSettings = "tnum"), color = if (selected) c.accent else c.textSecondary)
     }
 }
 
