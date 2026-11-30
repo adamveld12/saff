@@ -30,6 +30,7 @@ abstract class AssistantTools : AppFunctionService() {
 
     /** For callers that already hold [drawerWrites]. */
     private suspend fun drawerUnlocked(label: String, hotBar: Boolean = false, then: suspend (DrawerContent) -> String): String {
+        if (!hotBar && isHotBar(label)) return HOT_BAR_REFUSAL
         val all = app.drawers.current().orEmpty()
         return drawerNamed(if (hotBar) withHotBar(all, app.searchSettings.settings()) else all, label)?.let { then(it) } ?: "No drawer named $label"
     }
@@ -42,7 +43,7 @@ abstract class AssistantTools : AppFunctionService() {
     private suspend fun renamed(d: DrawerContent, name: String) = if (alreadyNamed(d, name)) "Already named ${d.label}" else named(name) { describeSave(app.drawers.rename(d.id, it)) }
 
     private suspend fun named(name: String, then: suspend (String) -> String) =
-        name.trim().take(MAX_LABEL).ifEmpty { null }?.let { then(it) } ?: "Name can't be empty"
+        if (isHotBar(name)) "$HOT_BAR_LABEL is reserved for the hot bar" else name.trim().take(MAX_LABEL).ifEmpty { null }?.let { then(it) } ?: "Name can't be empty"
 
     private suspend fun drawerApp(label: String, name: String, then: suspend (DrawerContent, AppEntry) -> String) =
         drawer(label, hotBar = true) { d -> appNamed(app.apps.cached(), name)?.let { then(d, it) } ?: "No installed app named $name" }
