@@ -20,6 +20,8 @@ data class SaffronTypography(
     val body: TextStyle = style(18, 24),
     val label: TextStyle = style(16, 22, FontWeight.Medium),
     val caption: TextStyle = style(14, 18),
+    /** App names under grid icons; small enough that most fit in two lines. */
+    val appLabel: TextStyle = style(12, 16),
     /** Tiny state labels, like the ON and OFF of a toggle. */
     val micro: TextStyle = style(11, 14, FontWeight.Bold),
 )

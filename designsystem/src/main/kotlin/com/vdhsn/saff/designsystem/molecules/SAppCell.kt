@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.airbnb.android.showkase.annotation.ShowkaseComposable
@@ -29,9 +30,9 @@ private fun AppIcon(icon: ImageBitmap?) {
 /** An icon with its name below, up to two lines; a null [icon] (still loading) leaves its space empty. */
 @Composable
 fun SAppCell(icon: ImageBitmap?, label: String, modifier: Modifier = Modifier, showLabel: Boolean = true) =
-    Column(modifier.padding(Saffron.spacing.xs), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(modifier.padding(Saffron.spacing.xs), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Top) {
         AppIcon(icon)
-        if (showLabel) SText(label, Modifier.padding(top = Saffron.spacing.xs), style = Saffron.typography.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (showLabel) SText(label, Modifier.padding(top = Saffron.spacing.xs), style = Saffron.typography.appLabel.copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 
 /** An icon with its name beside it on one line. */

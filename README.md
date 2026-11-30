@@ -44,7 +44,7 @@ Download the latest APK from [GitHub Releases](https://github.com/adamveld12/saf
 ```sh
 ./bootstrap.sh        # once: installs mise, JDK 21 and the Android SDK
 mise run build        # debug APK
-mise run check        # debug and release builds, Android lint, architecture tests and workflow lint
+mise run check        # debug build, Android lint, architecture tests and workflow lint
 mise run install      # install the debug APK on a connected device
 ```
 
@@ -55,7 +55,7 @@ mise run install      # install the debug APK on a connected device
 | `build:share` | Build a debug-signed APK with the release package name for Play internal app sharing |
 | `build:release`, `bundle:release` | Build the release APK or AAB |
 | `check` | Build debug and release; run Android lint, Konsist architecture tests and workflow lint |
-| `check:fast` | Build debug and run Android lint |
+| `check:full` | `check` plus the release build (R8); run by CI |
 | `lint:ci` | Lint the GitHub workflows with actionlint |
 | `screenshot:record`, `screenshot:verify` | Record or verify app and design-system screenshot goldens |
 | `install` | Build and install the debug APK on a connected device |
