@@ -35,6 +35,10 @@ Every successful trunk release is published on GitHub, initially as a prerelease
 
 <script src="{{ '/latest-release.js' | relative_url }}" defer></script>
 
+## How Tos
+
+New to Saffron? Read the [How Tos](how-tos/), starting with [setting Saffron as your default home app](how-tos/set-default-home-app).
+
 ## Open source
 
 Explore the [source code](https://github.com/adamveld12/saff) or [report an issue](https://github.com/adamveld12/saff/issues).
