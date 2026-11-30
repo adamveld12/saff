@@ -68,7 +68,7 @@ fun AppCell(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, modifier: 
 /** Height of an [AppCell], as [SAppCell] lays it out: icon plus two label lines (none without labels), so it grows with the system font scale and all cells match. */
 @Composable
 fun appCellHeight(showLabel: Boolean = true): Dp = with(LocalDensity.current) {
-    Saffron.spacing.xs * 2 + Saffron.sizes.appIcon + if (showLabel) Saffron.spacing.xs + Saffron.typography.caption.lineHeight.toDp() * 2 else 0.dp
+    Saffron.spacing.xs * 2 + Saffron.sizes.appIcon + if (showLabel) Saffron.spacing.xs + Saffron.typography.appLabel.lineHeight.toDp() * 2 else 0.dp
 }
 
 /** Distance from the grid's outer edge to the first (and last) column's icon, which is centred in a cell of width / [cols]. */
