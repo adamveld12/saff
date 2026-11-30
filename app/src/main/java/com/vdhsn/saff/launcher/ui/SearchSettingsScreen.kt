@@ -81,6 +81,10 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                 tabs.forEach { radio(it.name, (s.defaultTab.takeIf { tab -> tab in tabs } ?: SearchTab.All) == it) { change(s.copy(defaultTab = it)) } }
             }
             SCard {
+                SSectionHeader("Keyboard")
+                toggle("Show keyboard when opened by swiping", s.focusOnSwipe) { change(s.copy(focusOnSwipe = it)) }
+            }
+            SCard {
                 SSectionHeader("Recents")
                 toggle("Track recent apps", s.recents) { change(s.copy(recents = it)) }
                 SButton("Clear recent apps", { onEvent(LauncherEvent.RecentsCleared) }, variant = SButtonVariant.Ghost, enabled = state.recents.isNotEmpty())

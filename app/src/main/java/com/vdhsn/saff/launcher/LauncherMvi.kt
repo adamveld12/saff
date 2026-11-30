@@ -290,7 +290,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         state.copy(collator = event.order, apps = sortApps(state.apps, event.order), reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.WallpaperColorsChanged -> state.copy(darkText = event.darkText)
     is LauncherEvent.Tick -> state.copy(now = event.now)
-    LauncherEvent.OpenAppsSearch -> state.copy(searchOpen = true, searchFocus = false, searchTab = SearchTab.Apps, query = "", allAppsSeen = true)
+    LauncherEvent.OpenAppsSearch -> state.copy(searchOpen = true, searchFocus = state.settings.focusOnSwipe, searchTab = SearchTab.Apps, query = "", allAppsSeen = true)
     LauncherEvent.CloseSearch -> closeSearch(state)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     is LauncherEvent.OpenSearch -> (if (resumeExpired(state.chat, state.settings.chatResume, event.now)) reduce(state, LauncherEvent.Chat(ChatEvent.NewChat)) else state).copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab.takeIf { it in defaultTabs(state.assistantAvailable) } ?: SearchTab.All, query = "")

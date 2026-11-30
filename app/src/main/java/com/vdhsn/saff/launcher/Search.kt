@@ -81,6 +81,8 @@ data class SearchSettings(
     val hotBar: List<AppId> = emptyList(),
     /** Shows the hot bar's "+" and, while empty, its hint. */
     val hotBarAdd: Boolean = true,
+    /** Focus the text field and show the keyboard when search is opened by a swipe, as a tap on the bar does. */
+    val focusOnSwipe: Boolean = true,
 )
 
 /** AICore's model tracks: Stable ships with the phone; Preview needs the AICore Developer Preview. */

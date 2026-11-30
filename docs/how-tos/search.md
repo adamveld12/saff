@@ -39,18 +39,19 @@ The mic button appears once you grant the microphone permission and the phone ha
 
 ## Search settings
 
-Long-press the search bar (on home or in search) to open the settings page. Tap **Back** to leave.
+Long-press the search bar on home to open the settings page. Tap **Back** to leave.
 
-![The full Search settings page: Web search engine, Result types, App layout, Default tab, Recents, Assistant, Developer and Permissions.](images/search-settings-full.png)
+![The full Search settings page: Web search engine, Result types, App layout, Default tab, Keyboard, Recents, Assistant, Developer and Permissions.](images/search-settings-full.png)
 
 1. **Web search engine**: **Google**, **DuckDuckGo**, **Bing**, **Brave**, **Perplexity** or **Custom**. Custom takes a URL with `%s` where the query goes.
 2. **Result types**: switch **Apps**, **Actions** and **Web** on or off.
 3. **App layout**: **Rows** or **Columns** for app results.
 4. **Default tab**: the tab search opens on.
-5. **Recents**: **Track recent apps** remembers launches for suggestions and ranking. **Clear recent apps** forgets them.
-6. **Assistant**: only shown when the assistant is available. See [Use the on-device assistant](assistant).
-7. **Developer**: **Enable dev mode** shows diagnostics.
-8. **Permissions**: **Modify system settings**, **Do Not Disturb access** and **Microphone**, each marked **Granted** or **Not granted**. Tap a missing one, or **Grant permissions**, to fix it.
+5. **Keyboard**: **Show keyboard when opened by swiping** (on by default) focuses the search field when you swipe up to open search, as a tap does.
+6. **Recents**: **Track recent apps** remembers launches for suggestions and ranking. **Clear recent apps** forgets them.
+7. **Assistant**: only shown when the assistant is available. See [Use the on-device assistant](assistant).
+8. **Developer**: **Enable dev mode** shows diagnostics.
+9. **Permissions**: **Modify system settings**, **Do Not Disturb access** and **Microphone**, each marked **Granted** or **Not granted**. Tap a missing one, or **Grant permissions**, to fix it.
 
 
 [All How Tos](./)
