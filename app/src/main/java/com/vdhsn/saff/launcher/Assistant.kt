@@ -305,7 +305,8 @@ fun describeDrawer(drawer: DrawerContent, apps: List<AppEntry>) =
 
 fun describeSettings(settings: SearchSettings) = with(settings) {
     "Web engine: ${engine.label}${if (engine == WebEngine.Custom) " ($customUrl)" else ""}. Show apps: $apps, actions: $actions, web: $web. " +
-        "App results layout: ${appLayout.name}. Default tab: ${defaultTab.name}. Track recents: $recents."
+        "App results layout: ${appLayout.name}. Default tab: ${defaultTab.name}. Track recents: $recents. " +
+        "History limit: ${historyLimit.name}. Chat resume: ${chatResume.name}. Multi-turn only: $multiTurnOnly."
 }
 
 fun describeUsage(recents: Map<AppId, Launch>, apps: List<AppEntry>) =
@@ -350,6 +351,9 @@ fun applySetting(settings: SearchSettings, name: String, value: String): Result<
         // The assistant only runs when its tab is shown.
         "defaulttab" -> pick(enumNamed<SearchTab>(value)?.takeIf { it in defaultTabs(true) }, "one of ${defaultTabs(true).joinToString { it.name }}") { settings.copy(defaultTab = it) }
         "applayout" -> pick(enumNamed<DrawerLayout>(value), "ROWS or COLUMNS") { settings.copy(appLayout = it) }
+        "historylimit" -> pick(enumNamed<HistoryLimit>(value), "one of ${HistoryLimit.entries.joinToString { it.name }}") { settings.copy(historyLimit = it) }
+        "chatresume" -> pick(enumNamed<ChatResume>(value), "one of ${ChatResume.entries.joinToString { it.name }}") { settings.copy(chatResume = it) }
+        "multiturnonly" -> pick(flag, "true or false") { settings.copy(multiTurnOnly = it) }
         "customurl", "assistantapproval" -> Result.failure(IllegalArgumentException("$name can only be changed by the user in Search settings"))
         else -> Result.failure(IllegalArgumentException("Unknown setting $name"))
     }
