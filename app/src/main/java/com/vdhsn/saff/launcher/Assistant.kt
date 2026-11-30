@@ -303,11 +303,11 @@ fun pinnedNote(drawer: DrawerContent) = (if (drawer.pinned) ", pinned open" else
 /** Id of the home hot bar, which the assistant sees as a drawer; real drawers never have it. */
 const val HOT_BAR_ID = -1L
 
-/** [drawers] followed by the hot bar of [settings], shown as a drawer called "Hot bar". */
-fun withHotBar(drawers: List<DrawerContent>, settings: SearchSettings) = drawers + DrawerContent(HOT_BAR_ID, "Hot bar", settings.hotBar)
+/** [drawers] followed by the hot bar of [settings], shown as a drawer called "<user-hot-bar>". */
+fun withHotBar(drawers: List<DrawerContent>, settings: SearchSettings) = drawers + DrawerContent(HOT_BAR_ID, "<user-hot-bar>", settings.hotBar)
 
 fun describeDrawer(drawer: DrawerContent, apps: List<AppEntry>) =
-    "${drawer.label} (${if (drawer.id == HOT_BAR_ID) "up to $HOT_BAR_MAX apps" else drawer.layout.name + pinnedNote(drawer)}): ${installedApps(drawer, apps).joinToString { it.label }.ifEmpty { "no apps" }}"
+    "${drawer.label} (${if (drawer.id == HOT_BAR_ID) "the home screen hot bar, up to $HOT_BAR_MAX apps" else drawer.layout.name + pinnedNote(drawer)}): ${installedApps(drawer, apps).joinToString { it.label }.ifEmpty { "no apps" }}"
 
 fun describeSettings(settings: SearchSettings) = with(settings) {
     "Web engine: ${engine.label}${if (engine == WebEngine.Custom) " ($customUrl)" else ""}. Show apps: $apps, actions: $actions, web: $web. " +
