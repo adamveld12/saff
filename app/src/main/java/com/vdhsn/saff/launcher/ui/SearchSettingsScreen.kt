@@ -99,7 +99,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     SText(rawCountsText(state.chat))
                     state.chat.error?.let { SText("Last error: $it") }
                     SButton("Check again", { onEvent(LauncherEvent.ModelCheckRequested) }, variant = SButtonVariant.Ghost)
-                    if (state.catalogAvailable) SButton("Component catalog", { onEvent(LauncherEvent.CatalogRequested) }, variant = SButtonVariant.Ghost)
+                    SButton("Component catalog", { onEvent(LauncherEvent.CatalogRequested) }, variant = SButtonVariant.Ghost)
                     // Shown even when the assistant is unavailable, so a model that doesn't work here can be swapped out.
                     SText("Assistant model", style = Saffron.typography.label)
                     SSegmentedControl(ModelStage.entries.map { it.name }, ModelStage.entries.indexOf(s.modelStage), { change(s.copy(modelStage = ModelStage.entries[it])) })
