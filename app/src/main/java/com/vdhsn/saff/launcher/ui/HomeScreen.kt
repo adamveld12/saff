@@ -30,7 +30,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.zIndex
 import com.vdhsn.saff.designsystem.atoms.SText
@@ -113,7 +112,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
         OnWallpaper(state.darkText) {
         Column(Modifier.padding(bottom = sizes.searchBarHeight + Saffron.spacing.sm)) {
             Clock(now, onEvent)
-            Spacer(Modifier.height(with(LocalDensity.current) { (Saffron.typography.title.lineHeight * 2).toDp() }))
+            Spacer(Modifier.height(Saffron.spacing.md))
             val hotApps = remember(state.apps, state.settings.hotBar) { state.settings.hotBar.mapNotNull { id -> state.apps.find { it.id == id } } }
             SHotBar(
                 hotApps.size, state.settings.hotBarAdd && state.settings.hotBar.size < HOT_BAR_MAX, { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarPicker)) },
