@@ -15,7 +15,7 @@ Swipe down on the results to close search.
 - **All**: apps, actions, then a web row.
 - **Apps**: only apps.
 - **Actions**: only device actions.
-- **Assistant** and **History**: shown only when the [assistant](assistant) is available.
+- **Assistant**: shown only when the [assistant](assistant) is available. It lists your saved chats until you start one.
 
 ![Search for "app" showing the All, Apps and Actions tabs, app results and a "Search the web" row.](images/search.png)
 

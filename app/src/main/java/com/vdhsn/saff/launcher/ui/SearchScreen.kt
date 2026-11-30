@@ -89,7 +89,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
         search(state.query, state.searchTab, state.apps, actions, state.recents, state.settings, state.assistantAvailable)
     }
     val ask = { query: String -> onEvent(LauncherEvent.SearchTabSelected(SearchTab.Assistant)); onEvent(LauncherEvent.Chat(ChatEvent.Submit(query))) }
-    val chatTab = state.searchTab == SearchTab.Assistant || state.searchTab == SearchTab.History
+    val chatTab = state.searchTab == SearchTab.Assistant
     val focus = remember { FocusRequester() }
     val cells = remember { HashMap<AppId, LayoutCoordinates>() }
     // Null when the row is scrolled out of view.
@@ -114,7 +114,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
         val inset = if (columns) iconInset(maxWidth - edge * 2, cols) else Saffron.spacing.xl
         Column(Modifier.fillMaxSize().imePadding().graphicsLayer { alpha = t; clip = t < 1f }.padding(top = Saffron.sizes.searchBarHeight + Saffron.spacing.xl)) {
             Row(Modifier.padding(horizontal = Saffron.spacing.xl, vertical = Saffron.spacing.sm), Arrangement.spacedBy(Saffron.spacing.xs)) {
-                visibleTabs(state.assistantAvailable, state.settings.historyLimit).forEach { tab ->
+                visibleTabs(state.assistantAvailable).forEach { tab ->
                     SChip(if (tab == SearchTab.Assistant) assistantPillLabel(state.chat) else tab.name, { onEvent(LauncherEvent.SearchTabSelected(tab)) }, selected = tab == state.searchTab)
                 }
             }
@@ -125,9 +125,10 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             }
             // Apps sit as far below the pills as actions do; only the first row of apps gets the gap.
             val firstApp = ordered.indexOfFirst { it is SearchResult.App }
-            if (state.searchTab == SearchTab.Assistant) AssistantChat(state.chat, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
-            else if (state.searchTab == SearchTab.History) HistoryView(state, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
-            else LazyVerticalGrid(
+            if (state.searchTab == SearchTab.Assistant) {
+                if (state.chat.messages.isEmpty()) AssistantHome(state, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
+                else AssistantChat(state.chat, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
+            } else LazyVerticalGrid(
                 GridCells.Fixed(if (columns) cols else 1), Modifier.fillMaxSize().nestedScroll(closeOnPull).scrollFade(grid).padding(horizontal = edge), grid,
             ) {
                 itemsIndexed(ordered, key = { _, it -> resultKey(it) }, contentType = { _, it -> resultType(it) }, span = { _, it -> GridItemSpan(if (columns && it is SearchResult.App) 1 else maxLineSpan) }) { index, result ->

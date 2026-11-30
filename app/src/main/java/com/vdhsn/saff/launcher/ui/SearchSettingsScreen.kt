@@ -37,7 +37,7 @@ import com.vdhsn.saff.launcher.ModelStage
 import com.vdhsn.saff.launcher.SearchSettings
 import com.vdhsn.saff.launcher.SearchTab
 import com.vdhsn.saff.launcher.WebEngine
-import com.vdhsn.saff.launcher.defaultTabs
+import com.vdhsn.saff.launcher.visibleTabs
 import com.vdhsn.saff.launcher.granted
 import com.vdhsn.saff.launcher.nextPermission
 import com.vdhsn.saff.launcher.permissionLabel
@@ -77,7 +77,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
             }
             SCard {
                 SSectionHeader("Default tab")
-                val tabs = defaultTabs(state.assistantAvailable)
+                val tabs = visibleTabs(state.assistantAvailable)
                 tabs.forEach { radio(it.name, (s.defaultTab.takeIf { tab -> tab in tabs } ?: SearchTab.All) == it) { change(s.copy(defaultTab = it)) } }
             }
             SCard {
