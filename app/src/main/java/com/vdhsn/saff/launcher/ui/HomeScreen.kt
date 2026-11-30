@@ -17,15 +17,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.roundToIntRect
 import com.vdhsn.saff.designsystem.molecules.SHotBar
 import com.vdhsn.saff.launcher.AppEntry
 import com.vdhsn.saff.launcher.HOT_BAR_MAX
+import com.vdhsn.saff.launcher.HotBarEvent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -67,18 +63,6 @@ private fun Clock(now: () -> LocalDateTime?, onEvent: (LauncherEvent) -> Unit) {
         SText(it.format(timeFormat), Modifier.clickable { onEvent(LauncherEvent.ClockClicked) }, style = Saffron.typography.display)
         SText(it.format(dateFormat), Modifier.clickable { onEvent(LauncherEvent.DateClicked) })
     }
-}
-
-/** A hot bar app: tap launches it, long press opens its menu. */
-@Composable
-private fun HotBarApp(app: AppEntry, loadIcon: suspend (AppId) -> ImageBitmap?, onEvent: (LauncherEvent) -> Unit) {
-    var bounds by remember { mutableStateOf<IntRect?>(null) }
-    AppCell(
-        app, loadIcon,
-        Modifier.size(Saffron.sizes.appIcon + Saffron.spacing.xs * 2).onGloballyPositioned { bounds = it.boundsInWindow().roundToIntRect() }
-            .pointerInput(app.id) { detectTapGestures(onLongPress = { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarMenu(app.id))) }, onTap = { onEvent(LauncherEvent.AppClicked(app.id, bounds)) }) },
-        showLabel = false,
-    )
 }
 
 /** Text straight on the wallpaper turns dark when the wallpaper is light. */
@@ -135,7 +119,16 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 hotApps.size, state.settings.hotBarAdd && state.settings.hotBar.size < HOT_BAR_MAX, { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarPicker)) },
                 // Consumes its own long press, so the wallpaper picker behind it stays closed.
                 Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarSettings)) }) },
-            ) { HotBarApp(hotApps[it], loadIcon, onEvent) }
+            ) {
+                ReorderableGrid(
+                    hotApps.map { it.id },
+                    onTap = { id, bounds -> onEvent(LauncherEvent.AppClicked(id, bounds)) },
+                    onMenu = { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarMenu(it))) },
+                    onReorder = { onEvent(HotBarEvent.Reorder(it)) },
+                    showLabels = false,
+                    columns = hotApps.size,
+                ) { id, gestures -> AppCell(hotApps.first { it.id == id }, loadIcon, gestures, showLabel = false) }
+            }
             Spacer(Modifier.height(Saffron.spacing.lg))
             val autoScroll = remember { AutoScroll(scrollState) }
             CompositionLocalProvider(LocalAutoScroll provides autoScroll) {

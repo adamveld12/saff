@@ -138,6 +138,7 @@ sealed interface HotBarEvent : LauncherEvent {
     data class Add(val app: AppId) : HotBarEvent
     data class Remove(val app: AppId) : HotBarEvent
     data class Toggle(val app: AppId) : HotBarEvent
+    data class Reorder(val apps: List<AppId>) : HotBarEvent
     data class ShowAddChanged(val show: Boolean) : HotBarEvent
 }
 
@@ -467,6 +468,8 @@ fun newHotBar(apps: List<AppId>, event: HotBarEvent): List<AppId> = when (event)
     is HotBarEvent.Add -> if (event.app in apps || apps.size >= HOT_BAR_MAX) apps else apps + event.app
     is HotBarEvent.Remove -> apps - event.app
     is HotBarEvent.Toggle -> if (event.app in apps) apps - event.app else newHotBar(apps, HotBarEvent.Add(event.app))
+    // Reorders the installed apps only; the rest keep their place after them.
+    is HotBarEvent.Reorder -> reordered(event.apps, apps)
     is HotBarEvent.ShowAddChanged -> apps
 }
 
