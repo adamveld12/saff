@@ -39,10 +39,11 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
         is Dialog.DrawerAppMenu -> MenuDialog(
             buildList {
                 add("Remove from drawer" to DrawerAppsEvent.Remove(dialog.drawerId, dialog.app))
-                if (dialog.app !in state.settings.hotBar && state.settings.hotBar.size < HOT_BAR_MAX) add("Add to hot bar" to HotBarEvent.Add(dialog.app))
+                if (dialog.app !in state.settings.hotBar) add("Add to hot bar" to HotBarEvent.Add(dialog.app))
                 add("App info" to LauncherEvent.AppInfoRequested(dialog.app))
             },
             onEvent,
+            disabled = state.settings.hotBar.size >= HOT_BAR_MAX,
         )
         is Dialog.HotBarMenu -> MenuDialog(
             listOf("Remove from hot bar" to HotBarEvent.Remove(dialog.app), "App info" to LauncherEvent.AppInfoRequested(dialog.app)),
@@ -62,7 +63,7 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
         is Dialog.Picker -> state.drawers.find { it.id == dialog.drawerId }?.let { drawer ->
             PickerScreen(drawer.apps.toSet(), { DrawerAppsEvent.Toggle(drawer.id, it) }, state, onEvent, loadIcon)
         }
-        Dialog.HotBarPicker -> PickerScreen(state.settings.hotBar.toSet(), { HotBarEvent.Toggle(it) }, state, onEvent, loadIcon)
+        Dialog.HotBarPicker -> PickerScreen(state.settings.hotBar.toSet(), { HotBarEvent.Toggle(it) }, state, onEvent, loadIcon, state.settings.hotBar.size < HOT_BAR_MAX)
         Dialog.HotBarSettings -> HotBarSettingsScreen(state, onEvent)
         is Dialog.WidgetPicker -> WidgetPickerScreen(dialog.drawerId, state, onEvent, loadIcon)
         else -> Unit
@@ -70,8 +71,8 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
 }
 
 @Composable
-private fun MenuDialog(items: List<Pair<String, LauncherEvent>>, onEvent: (LauncherEvent) -> Unit) =
-    SMenu(items.map { (label, event) -> SMenuItem(label, { onEvent(event) }) }, { onEvent(LauncherEvent.DialogDismissed) })
+private fun MenuDialog(items: List<Pair<String, LauncherEvent>>, onEvent: (LauncherEvent) -> Unit, disabled: Boolean = false) =
+    SMenu(items.map { (label, event) -> SMenuItem(label, { onEvent(event) }, enabled = !disabled || event !is HotBarEvent.Add) }, { onEvent(LauncherEvent.DialogDismissed) })
 
 @Composable
 private fun LabelDialog(title: String, state: LauncherState, onConfirm: (String) -> Unit, onEvent: (LauncherEvent) -> Unit) {
