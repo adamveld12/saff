@@ -1,5 +1,7 @@
 package com.vdhsn.saff.launcher
 
+import android.content.ComponentName
+import android.content.Context
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,6 +31,7 @@ import java.time.LocalDateTime
 class LauncherViewModel(
     private val apps: AppsService,
     private val drawers: DrawersService,
+    private val widgets: WidgetHostService,
     private val clock: ClockService,
     private val systemApps: SystemAppsService,
     private val hints: HintService,
@@ -124,10 +127,33 @@ class LauncherViewModel(
                     SaveResult.Failed -> send(LauncherEvent.SettingsLabelSaveFailed)
                 }
             }
-            is LauncherEvent.DrawerDeleted -> launchSave { drawers.delete(event.id) }
+            is LauncherEvent.DrawerDeleted -> {
+                before.drawers.find { it.id == event.id }?.let { widgets.delete(it.widgets.map { w -> w.id }) }
+                launchSave { drawers.delete(event.id) }
+            }
+            is LauncherEvent.WidgetsAboveChanged -> launchSave { drawers.setWidgetsAbove(event.id, event.above) }
+            is LauncherEvent.OpenSettings -> launchIo { send(LauncherEvent.WidgetProvidersLoaded(widgets.providers())) }
+            is LauncherEvent.WidgetPicked -> launchIo {
+                val id = widgets.allocate()
+                if (widgets.bind(id, event.provider)) widgetBound(event.drawerId, id, event.provider) else send(LauncherEvent.WidgetBindRequested(event.drawerId, id, event.provider))
+            }
+            is LauncherEvent.WidgetResult -> before.widgetAsk?.let { ask ->
+                when {
+                    !event.ok -> widgets.delete(listOf(ask.id))
+                    ask is WidgetAsk.Bind -> widgetBound(ask.drawerId, ask.id, ask.provider)
+                    else -> send(DrawerWidgetsEvent.Add(ask.drawerId, ask.id, ask.provider))
+                }
+            }
+            is DrawerWidgetsEvent -> {
+                if (event is DrawerWidgetsEvent.Remove) widgets.delete(listOf(event.id))
+                state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setWidgets(d.id, d.widgets) } }
+            }
             is LauncherEvent.DrawersReordered -> launchSave { drawers.setOrder(event.ids) }
             is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) } }
-            is LauncherEvent.PackageRemoved -> launchSave { drawers.removePackage(event.packageName, event.userSerial) }
+            is LauncherEvent.PackageRemoved -> {
+                if (widgets.ownsProfile(event.userSerial)) launchIo { drawers.removeWidgetsOf(event.packageName)?.let(widgets::delete) }
+                launchSave { drawers.removePackage(event.packageName, event.userSerial) }
+            }
             LauncherEvent.OpenAppsSearch -> hints.markAllAppsOpened()
             is LauncherEvent.WebSearchRequested -> webSearchUrl(state.settings, event.query)?.let {
                 if (systemApps.openUrl(it)) send(LauncherEvent.ResultOpened) else send(LauncherEvent.ActionFailed("No browser found"))
@@ -256,11 +282,17 @@ class LauncherViewModel(
     }
 
     /** Runs a write; its failure shows the save-failed notice. */
+    /** A bound widget goes on to its setup screen if it has one, else into the drawer. */
+    private fun widgetBound(drawerId: Long, id: Int, provider: ComponentName) =
+        send(if (widgets.configureIntent(id) != null) LauncherEvent.WidgetConfigureRequested(drawerId, id, provider) else DrawerWidgetsEvent.Add(drawerId, id, provider))
+
     private fun launchSave(block: suspend () -> Boolean) = launchIo { if (!block()) send(LauncherEvent.SaveFailed) }
 
     private fun launchIo(block: suspend () -> Unit) { viewModelScope.launch { block() } }
 
     suspend fun icon(id: AppId): ImageBitmap? = apps.icon(id)
+
+    fun widgetView(context: Context, id: Int) = widgets.view(context, id)
 
     fun cachedIcon(id: AppId): ImageBitmap? = apps.cachedIcon(id)
 }
