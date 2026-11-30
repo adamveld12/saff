@@ -11,10 +11,10 @@ import androidx.compose.ui.graphics.Shape
 import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.designsystem.tokens.Glow
 
-/** A translucent surface with a hairline stroke. */
+/** A translucent surface, with a hairline stroke unless [stroke] is null. */
 @Composable
-internal fun Modifier.glass(shape: Shape, fill: Color = Saffron.colors.surfaceGlass, stroke: Color = Saffron.colors.stroke) =
-    background(fill, shape).border(Saffron.sizes.strokeWidth, stroke, shape)
+internal fun Modifier.glass(shape: Shape, fill: Color = Saffron.colors.surfaceGlass, stroke: Color? = Saffron.colors.stroke): Modifier =
+    background(fill, shape).then(if (stroke != null) Modifier.border(Saffron.sizes.strokeWidth, stroke, shape) else Modifier)
 
 /** A soft light spreading outside [shape]. */
 @Composable
