@@ -233,8 +233,8 @@ abstract class AssistantTools : AppFunctionService() {
     /**
      * Changes one search setting.
      *
-     * @param name One of engine, apps, actions, web, defaultTab, recents, appLayout, historyLimit, chatResume or multiTurnOnly
-     * @param value For engine: Google, DuckDuckGo, Bing, Brave or Perplexity. For apps, actions, web and recents: true or false. For defaultTab: All, Apps, Actions or Assistant. For appLayout: ROWS or COLUMNS. For historyLimit: None, Thirty, Hundred or All (how many past chats to keep; None hides History). For chatResume: Always, After30s, After1m, After5m or Never (when reopening search starts a new chat). For multiTurnOnly: true or false (only keep chats with at least two questions)
+     * @param name One of engine, apps, actions, web, defaultTab, recents, appLayout, historyLimit, chatResume, multiTurnOnly or focusOnSwipe
+     * @param value For engine: Google, DuckDuckGo, Bing, Brave or Perplexity. For apps, actions, web and recents: true or false. For defaultTab: All, Apps, Actions or Assistant. For appLayout: ROWS or COLUMNS. For historyLimit: None, Thirty, Hundred or All (how many past chats to keep; None hides History). For chatResume: Always, After30s, After1m, After5m or Never (when reopening search starts a new chat). For multiTurnOnly: true or false (only keep chats with at least two questions). For focusOnSwipe: true or false (show the keyboard when search is opened by swiping up)
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)

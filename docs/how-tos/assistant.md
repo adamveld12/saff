@@ -52,7 +52,7 @@ The assistant can make mistakes, so review its changes.
 
 ## Assistant settings
 
-Open **Search settings** by long-pressing the search bar. The **Assistant** card has:
+Open **Search settings** by long-pressing the search bar on home. The **Assistant** card has:
 
 1. **Approvals**: the three modes above.
 2. **System prompt**: extra instructions for the assistant. They apply to new chats.
