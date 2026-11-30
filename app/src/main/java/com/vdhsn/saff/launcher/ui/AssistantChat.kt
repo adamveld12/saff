@@ -16,7 +16,7 @@ import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.scrollFade
 import com.vdhsn.saff.designsystem.organisms.SApprovalCard
 import com.vdhsn.saff.designsystem.organisms.SChatMessage
-import com.vdhsn.saff.designsystem.organisms.SThinkingMessage
+import com.vdhsn.saff.designsystem.organisms.SStreamingMessage
 import com.vdhsn.saff.designsystem.organisms.SToolCard
 import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.ChatEvent
@@ -33,7 +33,8 @@ import com.vdhsn.saff.launcher.markdown
 import com.vdhsn.saff.launcher.modelStatusText
 import com.vdhsn.saff.launcher.stoppedText
 import com.vdhsn.saff.launcher.visibleItems
-import com.vdhsn.saff.launcher.working
+import com.vdhsn.saff.launcher.replying
+import com.vdhsn.saff.launcher.thinking
 
 /** The assistant transcript: the question and reply texts, then a confirm or cancel chip while a tool waits, then any error. */
 @Composable
@@ -44,23 +45,27 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
     LaunchedEffect(rows) { if (rows > 0) list.animateScrollToItem(rows - 1) }
     val replyLength = chat.messages.lastOrNull()?.text?.length ?: 0
     LaunchedEffect(replyLength) { if (rows > 0 && !list.isScrollInProgress) list.scrollToItem(rows - 1) }
+    val stop = { onEvent(LauncherEvent.Chat(ChatEvent.Stop)) }
     LazyColumn(
         modifier.scrollFade(list), list, PaddingValues(horizontal = Saffron.spacing.xl, vertical = Saffron.spacing.sm), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm),
     ) {
         modelStatusText(chat)?.let { status -> item { SText(status, style = Saffron.typography.caption) } }
-        itemsIndexed(visibleItems(chat), contentType = { _, item -> item::class }) { index, item ->
+        val items = visibleItems(chat)
+        itemsIndexed(items, contentType = { _, item -> item::class }) { index, item ->
             when (item) {
                 is ChatItem.Tools -> SToolCard(
                     humanTool(item.name) + if (item.calls.size > 1) " ×${item.calls.size}" else "", groupedArgs(item.calls), groupedResult(item.calls).let { it },
                     collapsible(groupedResult(item.calls)), index in chat.expanded, { onEvent(LauncherEvent.Chat(ChatEvent.ToolToggled(index))) },
                 )
-                is ChatItem.Message -> SChatMessage(
+                is ChatItem.Message -> {
                     // Parsed once per text, not again for every message each time a token arrives.
-                    remember(item.text, item.fromUser) { if (item.fromUser) AnnotatedString(item.text) else markdown(item.text) }, item.fromUser,
-                )
+                    val text = remember(item.text, item.fromUser) { if (item.fromUser) AnnotatedString(item.text) else markdown(item.text) }
+                    if (index == items.lastIndex && replying(chat)) SStreamingMessage(text, "Thinking", "Stop", stop)
+                    else SChatMessage(text, item.fromUser)
+                }
             }
         }
-        if (working(chat)) item { SThinkingMessage("Thinking", "Stop", { onEvent(LauncherEvent.Chat(ChatEvent.Stop)) }) }
+        if (thinking(chat)) item { SStreamingMessage(null, "Thinking", "Stop", stop) }
         chat.pendingConfirmation?.let { ask ->
             item { SApprovalCard(humanTool(ask.tool) + "?", confirmationLines(ask), { onEvent(LauncherEvent.Chat(ChatEvent.Confirmed)) }, { onEvent(LauncherEvent.Chat(ChatEvent.Rejected)) }) }
         }

@@ -199,8 +199,11 @@ fun rawCountsText(chat: ChatState) = "Last reply: " + listOf(
     "text" to RawKind.Text, "call" to RawKind.Call, "response" to RawKind.Response,
 ).joinToString { (word, kind) -> chat.rawCounts[kind].let { n -> "${n ?: 0} $word" + if (kind != RawKind.Text && n != 1) "s" else "" } }
 
-/** The spinner shows for the whole reply while the model streams. */
-fun working(chat: ChatState) = chat.streaming
+/** The newest row is the reply being streamed (shown, not held back), so the Stop chip sits under it. */
+fun replying(chat: ChatState) = chat.streaming && visibleItems(chat).lastOrNull().let { it is ChatItem.Message && !it.fromUser }
+
+/** The shimmering "Thinking" shows while the model streams but no reply text is shown yet. */
+fun thinking(chat: ChatState) = chat.streaming && !replying(chat)
 
 /** A transcript row: a question or reply, or one card for a run of calls to the same tool. */
 sealed interface ChatItem {
@@ -255,8 +258,8 @@ fun visibleItems(chat: ChatState): List<ChatItem> {
     }
 }
 
-/** How many rows the transcript shows: the model status, each item, the spinner, a pending confirmation, an error and the stopped notice. */
-fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error, stoppedText(chat)).count { it != null } + visibleItems(chat).size + if (working(chat)) 1 else 0
+/** How many rows the transcript shows: the model status, each item, the thinking row, a pending confirmation, an error and the stopped notice. */
+fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error, stoppedText(chat)).count { it != null } + visibleItems(chat).size + if (thinking(chat)) 1 else 0
 
 /** The chosen on-device model differs between [before] and [after]. */
 fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelStage != after.modelStage || before.modelSpeed != after.modelSpeed
