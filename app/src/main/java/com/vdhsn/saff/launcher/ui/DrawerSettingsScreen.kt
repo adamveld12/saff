@@ -38,6 +38,10 @@ import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.Dialog
 import com.vdhsn.saff.launcher.DrawerAppsEvent
 import com.vdhsn.saff.launcher.DrawerContent
+import com.vdhsn.saff.launcher.DrawerWidgetsEvent
+import com.vdhsn.saff.launcher.WIDGET_ROW_OPTIONS
+import com.vdhsn.saff.launcher.widgetLabel
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
@@ -94,6 +98,28 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
                         }
                     }
                     SButton("Add apps", { onEvent(LauncherEvent.ShowDialog(Dialog.Picker(drawer.id))) }, variant = SButtonVariant.Ghost)
+                }
+                SCard {
+                    SSectionHeader("Widgets")
+                    SSettingRow("Above apps", SSettingControl.Toggle(drawer.widgetsAbove) { onEvent(LauncherEvent.WidgetsAboveChanged(drawer.id, it)) })
+                    ReorderableColumn(drawer.widgets.map { it.id }, { _, _ -> }, {}, { onEvent(DrawerWidgetsEvent.Reorder(drawer.id, it)) }) { id, gestures ->
+                        val widget = drawer.widgets.first { it.id == id }
+                        Column(gestures.fillMaxWidth().padding(vertical = Saffron.spacing.sm), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                SText(widgetLabel(state, widget), Modifier.weight(1f))
+                                SIcon(
+                                    painterResource(R.drawable.saffron_ic_close), "Remove widget",
+                                    Modifier.clickable { onEvent(DrawerWidgetsEvent.Remove(drawer.id, id)) }.padding(Saffron.spacing.xs),
+                                    size = Saffron.sizes.iconSm,
+                                )
+                            }
+                            SSegmentedControl(
+                                WIDGET_ROW_OPTIONS.map { "$it" }, WIDGET_ROW_OPTIONS.indexOf(widget.rows),
+                                { onEvent(DrawerWidgetsEvent.SetRows(drawer.id, id, WIDGET_ROW_OPTIONS[it])) },
+                            )
+                        }
+                    }
+                    SButton("Add widget", { onEvent(LauncherEvent.ShowDialog(Dialog.WidgetPicker(drawer.id))) }, variant = SButtonVariant.Ghost)
                 }
                 SButton("Delete drawer", { onEvent(LauncherEvent.ShowDialog(Dialog.ConfirmDelete(drawer.id))) }, variant = SButtonVariant.Danger)
             }
