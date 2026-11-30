@@ -1,7 +1,9 @@
 package com.vdhsn.saff.launcher.ui
 
 import com.vdhsn.saff.designsystem.atoms.scrollFade
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -115,7 +117,10 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                 }
                 SButton("Grant permissions", { onEvent(LauncherEvent.GrantPermissionsRequested) }, variant = SButtonVariant.Ghost, enabled = nextPermission(state.device) != null)
             }
-            SText("Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = Saffron.typography.caption, color = Saffron.colors.textTertiary)
+            Row(horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
+                SText("Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = Saffron.typography.caption, color = Saffron.colors.textTertiary)
+                SText("Website", Modifier.clickable { onEvent(LauncherEvent.WebsiteRequested) }, style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
+            }
         }
     }
 }

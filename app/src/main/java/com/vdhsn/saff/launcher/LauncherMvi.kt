@@ -163,6 +163,7 @@ sealed interface LauncherEvent {
     /** Dev mode: look at the assistant model again. */
     data object ModelCheckRequested : LauncherEvent
     data object CatalogRequested : LauncherEvent
+    data object WebsiteRequested : LauncherEvent
     data class SearchSettingsChanged(val settings: SearchSettings) : LauncherEvent
     /** The stored settings changed elsewhere, e.g. by the assistant; nothing to store. */
     data class SearchSettingsLoaded(val settings: SearchSettings) : LauncherEvent
@@ -254,7 +255,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
     is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted), micBlocked = event.blocked).let { if (event.granted) askDone(it) else ask(it, null, false) }
-    is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested, LauncherEvent.ModelCheckRequested, LauncherEvent.CatalogRequested -> state
+    is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested, LauncherEvent.ModelCheckRequested, LauncherEvent.CatalogRequested, LauncherEvent.WebsiteRequested -> state
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     is LauncherEvent.SearchSettingsChanged -> state.copy(settings = event.settings)
     is LauncherEvent.SearchSettingsLoaded -> state.copy(settings = event.settings)
