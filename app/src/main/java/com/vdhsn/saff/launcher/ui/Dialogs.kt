@@ -14,6 +14,8 @@ import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.Dialog
 import com.vdhsn.saff.launcher.DrawerAppsEvent
+import com.vdhsn.saff.launcher.HOT_BAR_MAX
+import com.vdhsn.saff.launcher.HotBarEvent
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.MAX_LABEL
@@ -35,10 +37,15 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
             dismissText = "Cancel", confirmVariant = SButtonVariant.Danger,
         ) { SText("All saved chats and the current chat will be deleted.", color = Saffron.colors.textSecondary) }
         is Dialog.DrawerAppMenu -> MenuDialog(
-            listOf(
-                "Remove from drawer" to DrawerAppsEvent.Remove(dialog.drawerId, dialog.app),
-                "App info" to LauncherEvent.AppInfoRequested(dialog.app),
-            ),
+            buildList {
+                add("Remove from drawer" to DrawerAppsEvent.Remove(dialog.drawerId, dialog.app))
+                if (dialog.app !in state.settings.hotBar && state.settings.hotBar.size < HOT_BAR_MAX) add("Add to hot bar" to HotBarEvent.Add(dialog.app))
+                add("App info" to LauncherEvent.AppInfoRequested(dialog.app))
+            },
+            onEvent,
+        )
+        is Dialog.HotBarMenu -> MenuDialog(
+            listOf("Remove from hot bar" to HotBarEvent.Remove(dialog.app), "App info" to LauncherEvent.AppInfoRequested(dialog.app)),
             onEvent,
         )
         is Dialog.AppMenu -> MenuDialog(
@@ -52,7 +59,11 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
             state.drawers.map { it.label to DrawerAppsEvent.Add(it.id, dialog.app) },
             onEvent,
         )
-        is Dialog.Picker -> state.drawers.find { it.id == dialog.drawerId }?.let { PickerScreen(it, state, onEvent, loadIcon) }
+        is Dialog.Picker -> state.drawers.find { it.id == dialog.drawerId }?.let { drawer ->
+            PickerScreen(drawer.apps.toSet(), { DrawerAppsEvent.Toggle(drawer.id, it) }, state, onEvent, loadIcon)
+        }
+        Dialog.HotBarPicker -> PickerScreen(state.settings.hotBar.toSet(), { HotBarEvent.Toggle(it) }, state, onEvent, loadIcon)
+        Dialog.HotBarSettings -> HotBarSettingsScreen(state, onEvent)
         is Dialog.WidgetPicker -> WidgetPickerScreen(dialog.drawerId, state, onEvent, loadIcon)
         else -> Unit
     }

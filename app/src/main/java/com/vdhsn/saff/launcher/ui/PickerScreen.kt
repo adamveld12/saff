@@ -32,16 +32,13 @@ import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.molecules.SSearchBar
 import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.AppId
-import com.vdhsn.saff.launcher.DrawerAppsEvent
-import com.vdhsn.saff.launcher.DrawerContent
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.filterApps
 
-/** Full-screen app picker for [drawer], built only from design system components: Done and the search bar stay pinned above a scrolling grid; tapping a cell toggles it. */
+/** Full-screen app picker, built only from design system components: Done and the search bar stay pinned above a scrolling grid; tapping a cell sends its [toggle] event, and [selected] cells show a check. */
 @Composable
-fun PickerScreen(drawer: DrawerContent, state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
-    val selected = drawer.apps.toSet()
+fun PickerScreen(selected: Set<AppId>, toggle: (AppId) -> LauncherEvent, state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?) {
     Column(Modifier.fillMaxSize().background(Saffron.colors.surfaceGlassStrong).systemBarsPadding().imePadding().padding(horizontal = Saffron.spacing.xl)) {
         SButton("Done", { onEvent(LauncherEvent.DialogDismissed) }, variant = SButtonVariant.Ghost)
         SSearchBar {
@@ -64,7 +61,7 @@ fun PickerScreen(drawer: DrawerContent, state: LauncherState, onEvent: (Launcher
         val grid = rememberLazyGridState()
         LazyVerticalGrid(GridCells.Adaptive(Saffron.sizes.appIcon * 3 / 2), Modifier.padding(top = Saffron.spacing.sm).scrollFade(grid), grid) {
             items(matches, key = { it.id.toString() }) { app ->
-                Box(Modifier.height(appCellHeight()).clickable { onEvent(DrawerAppsEvent.Toggle(drawer.id, app.id)) }) {
+                Box(Modifier.height(appCellHeight()).clickable { onEvent(toggle(app.id)) }) {
                     AppCell(app, loadIcon, Modifier)
                     if (app.id in selected) SIcon(
                         painterResource(R.drawable.saffron_ic_check), null,

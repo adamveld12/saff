@@ -100,6 +100,10 @@ sealed interface Dialog {
     data class Picker(val drawerId: Long) : Dialog
     /** Full-screen widget picker for the drawer. */
     data class WidgetPicker(val drawerId: Long) : Dialog
+    data class HotBarMenu(val app: AppId) : Dialog
+    /** Full-screen app picker for the hot bar. */
+    data object HotBarPicker : Dialog
+    data object HotBarSettings : Dialog
 }
 
 /** A step of adding a widget that the system answers: allowing the bind, then the provider's setup screen. */
@@ -127,6 +131,14 @@ sealed interface DrawerAppsEvent : LauncherEvent {
     data class Remove(override val drawerId: Long, val app: AppId) : DrawerAppsEvent
     data class Toggle(override val drawerId: Long, val app: AppId) : DrawerAppsEvent
     data class Reorder(override val drawerId: Long, val apps: List<AppId>) : DrawerAppsEvent
+}
+
+/** Events that change the hot bar. */
+sealed interface HotBarEvent : LauncherEvent {
+    data class Add(val app: AppId) : HotBarEvent
+    data class Remove(val app: AppId) : HotBarEvent
+    data class Toggle(val app: AppId) : HotBarEvent
+    data class ShowAddChanged(val show: Boolean) : HotBarEvent
 }
 
 sealed interface LauncherEvent {
@@ -231,6 +243,8 @@ sealed interface LauncherEvent {
 
 const val MAX_LABEL = 40
 
+const val HOT_BAR_MAX = 5
+
 /** All apps and drawer settings cover home, so they keep light content. */
 fun overlayOpen(state: LauncherState) = state.searchOpen || state.searchSettingsOpen || state.settingsDrawer != null
 
@@ -331,7 +345,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     }
     LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
-        state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker -> state.copy(dialog = null, input = "")
+        state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker || state.dialog is Dialog.HotBarPicker || state.dialog is Dialog.HotBarSettings -> state.copy(dialog = null, input = "")
         state.searchSettingsOpen -> state.copy(searchSettingsOpen = false)
         state.viewed != null -> state.copy(viewed = null)
         state.settingsDrawer != null -> state.copy(settingsDrawer = null)
@@ -413,6 +427,10 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     // Drawers update through DrawersLoaded once stored.
     is LauncherEvent.PackageRemoved -> state
     is LauncherEvent.AppInfoRequested -> state.copy(dialog = null, input = "")
+    is HotBarEvent -> state.copy(
+        settings = state.settings.copy(hotBar = newHotBar(state.settings.hotBar, event), hotBarAdd = (event as? HotBarEvent.ShowAddChanged)?.show ?: state.settings.hotBarAdd),
+        dialog = if (event is HotBarEvent.Add || event is HotBarEvent.Remove) null else state.dialog,
+    )
     is DrawerAppsEvent -> state.copy(
         drawers = state.drawers.map { if (it.id == event.drawerId) it.copy(apps = newApps(it.apps, event)) else it },
         dialog = if (event is DrawerAppsEvent.Toggle || event is DrawerAppsEvent.Reorder) state.dialog else null,
@@ -441,6 +459,13 @@ fun newApps(apps: List<AppId>, event: DrawerAppsEvent): List<AppId> = when (even
     is DrawerAppsEvent.Toggle -> if (event.app in apps) apps - event.app else apps + event.app
     // Reorders the installed apps only; the rest keep their place after them.
     is DrawerAppsEvent.Reorder -> reordered(event.apps, apps)
+}
+
+fun newHotBar(apps: List<AppId>, event: HotBarEvent): List<AppId> = when (event) {
+    is HotBarEvent.Add -> if (event.app in apps || apps.size >= HOT_BAR_MAX) apps else apps + event.app
+    is HotBarEvent.Remove -> apps - event.app
+    is HotBarEvent.Toggle -> if (event.app in apps) apps - event.app else newHotBar(apps, HotBarEvent.Add(event.app))
+    is HotBarEvent.ShowAddChanged -> apps
 }
 
 fun newWidgets(widgets: List<DrawerWidget>, event: DrawerWidgetsEvent): List<DrawerWidget> = when (event) {

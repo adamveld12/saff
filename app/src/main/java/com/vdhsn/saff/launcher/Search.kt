@@ -77,6 +77,10 @@ data class SearchSettings(
     val multiTurnOnly: Boolean = false,
     /** Whether opening search resumes the last chat. */
     val chatResume: ChatResume = ChatResume.Always,
+    /** The apps on home's hot bar, in order; at most [HOT_BAR_MAX]. */
+    val hotBar: List<AppId> = emptyList(),
+    /** Shows the hot bar's "+" and, while empty, its hint. */
+    val hotBarAdd: Boolean = true,
 )
 
 /** AICore's model tracks: Stable ships with the phone; Preview needs the AICore Developer Preview. */

@@ -33,6 +33,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         prefs.enum("app_layout", DrawerLayout.COLUMNS), prefs.enum("assistant_approval", AssistantApproval.Destructive), prefs.getString("assistant_prompt", "").orEmpty(), prefs.getBoolean("dev_mode", false),
         prefs.enum("model_stage", ModelStage.Stable), prefs.enum("model_speed", ModelSpeed.Fast),
         prefs.enum("history_limit", HistoryLimit.Hundred), prefs.getBoolean("multi_turn_only", false), prefs.enum("chat_resume", ChatResume.Always),
+        prefs.getString("hot_bar", "").orEmpty().split(",").mapNotNull(::parseAppId), prefs.getBoolean("hot_bar_add", true),
     )
 
     // Read when collected, not when notified, so a stale value can't overwrite a newer save; recents writes are ignored.
@@ -48,6 +49,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         .putString("default_tab", settings.defaultTab.name).putBoolean("recents_on", settings.recents).putString("app_layout", settings.appLayout.name)
         .putString("assistant_approval", settings.assistantApproval.name).putString("assistant_prompt", settings.assistantPrompt).putBoolean("dev_mode", settings.devMode)
         .putString("model_stage", settings.modelStage.name).putString("model_speed", settings.modelSpeed.name).putString("history_limit", settings.historyLimit.name).putBoolean("multi_turn_only", settings.multiTurnOnly).putString("chat_resume", settings.chatResume.name)
+        .putString("hot_bar", settings.hotBar.joinToString(",") { "${it.component.flattenToString()}|${it.userSerial}" }).putBoolean("hot_bar_add", settings.hotBarAdd)
         .apply()
 
     // One "component|userSerial|time|count" entry per app; entries without a count are dropped.
@@ -65,6 +67,14 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
     }
 
     override fun clearRecents() = prefs.edit().remove(RECENTS).apply()
+
+    // "component|userSerial"; malformed entries are dropped.
+    private fun parseAppId(entry: String): AppId? {
+        val parts = entry.split('|')
+        val component = ComponentName.unflattenFromString(parts[0])
+        val serial = parts.getOrNull(1)?.toLongOrNull()
+        return if (component == null || serial == null) null else AppId(component, serial)
+    }
 
     private companion object { const val RECENTS = "recents" }
 

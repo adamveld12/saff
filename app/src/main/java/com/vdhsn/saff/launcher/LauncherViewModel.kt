@@ -154,6 +154,7 @@ class LauncherViewModel(
                 state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setWidgets(d.id, d.widgets) } }
             }
             is LauncherEvent.DrawersReordered -> launchSave { drawers.setOrder(event.ids) }
+            is HotBarEvent -> searchSettings.save(state.settings)
             is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) } }
             is LauncherEvent.PackageRemoved -> {
                 if (widgets.ownsProfile(event.userSerial)) launchIo { drawers.removeWidgetsOf(event.packageName)?.let(widgets::delete) }
