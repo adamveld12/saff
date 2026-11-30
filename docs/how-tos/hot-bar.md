@@ -1,0 +1,35 @@
+# Use the hot bar
+
+The hot bar is a single row of up to 5 favorite apps on the home screen, above your drawers. App names are hidden to keep it compact.
+
+## Add apps
+
+- Tap the **+** in the hot bar. While it is empty it reads **Add apps**. Tap apps to check them, then go back.
+- Or long-press an app inside a drawer and choose **Add to hot bar**.
+
+Once the hot bar holds 5 apps, the **+** goes away and no more can be added.
+
+## Use and arrange it
+
+- Tap an app to open it.
+- Drag an app to move it along the bar.
+- Long-press an app for **Remove from hot bar** or **App info**. Removing it doesn't uninstall it.
+
+## Hot bar settings
+
+Long-press an empty spot on the hot bar to open its settings:
+
+1. **Show add button & hint**: turn off to hide the **+** and the **Add apps** hint.
+2. **Edit apps**: opens the app picker to add or remove apps.
+
+Tap **Back** to leave.
+
+## By asking the assistant
+
+If the [assistant](assistant) is available, it can manage the hot bar the same way it manages a drawer's apps. Example prompts:
+
+- "Add Maps to my hot bar."
+- "Remove Camera from the hot bar."
+- "Put Phone first in the hot bar."
+
+[All How Tos](./)

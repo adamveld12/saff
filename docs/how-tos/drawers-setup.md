@@ -1,6 +1,6 @@
 # Set up your drawers
 
-Drawers are named groups of apps on your home screen. This guide sets up your first drawers by hand, or with the [assistant](assistant).
+Drawers are named groups of apps on your home screen. For a single row of favorites, see the [hot bar](hot-bar). This guide sets up your first drawers by hand, or with the [assistant](assistant).
 
 ![The home screen with two drawers, one with app names and one without, and a "+ New drawer" link above the search bar.](images/home-labels.png)
 
