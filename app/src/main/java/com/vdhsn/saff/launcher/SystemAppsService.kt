@@ -18,8 +18,15 @@ interface SystemAppsService {
 }
 
 class IntentSystemAppsService(private val context: Context) : SystemAppsService {
-    override fun openClock() = start(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-    override fun openCalendar() = start(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR))
+    override fun openClock() = resume(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+    override fun openCalendar() = resume(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR))
+
+    /** Brings the app handling [intent] to front like its launcher icon would, keeping its state; falls back to [intent]. */
+    private fun resume(intent: Intent): Boolean {
+        val pkg = intent.resolveActivity(context.packageManager)?.packageName
+        val launch = pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
+        return start(launch ?: intent)
+    }
 
     override fun openWallpaperPicker(): Boolean {
         val intent = Intent(Intent.ACTION_SET_WALLPAPER)
