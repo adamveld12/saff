@@ -20,15 +20,16 @@ import com.vdhsn.saff.designsystem.atoms.glass
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
 import com.vdhsn.saff.designsystem.theme.Saffron
 
-/** One chat message: the user's in a glass bubble at the end, the assistant's as plain text across the width. */
+/** One chat message in a glass bubble: the user's at the end in strong glass, the assistant's at the start in lighter, borderless glass. */
 @Composable
 fun SChatMessage(text: AnnotatedString, fromUser: Boolean, modifier: Modifier = Modifier) {
-    if (fromUser) Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+    Box(modifier.fillMaxWidth(), contentAlignment = if (fromUser) Alignment.CenterEnd else Alignment.CenterStart) {
         SText(
             text,
-            Modifier.padding(start = Saffron.spacing.xxl).glass(Saffron.shapes.lg, fill = Saffron.colors.surfaceGlassStrong).padding(Saffron.spacing.md),
+            (if (fromUser) Modifier.padding(start = Saffron.spacing.xxl).glass(Saffron.shapes.lg, fill = Saffron.colors.surfaceGlassStrong)
+            else Modifier.padding(end = Saffron.spacing.xxl).glass(Saffron.shapes.lg, stroke = null)).padding(Saffron.spacing.md),
         )
-    } else SText(text, modifier.fillMaxWidth())
+    }
 }
 
 @ShowkaseComposable(name = "SChatMessage", group = "Organisms")
