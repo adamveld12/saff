@@ -107,9 +107,11 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
     // Only the results make room for the keyboard: the bar's start position, taken from this box, must not move while the keyboard rises.
     val glass = Saffron.colors.surfaceGlassStrong
     BoxWithConstraints(Modifier.fillMaxSize().drawBehind { drawRect(glass.copy(alpha = glass.alpha * t)) }.systemBarsPadding()) {
-        val cols = maxOf(1, (maxWidth / Saffron.sizes.gridCellWidth).toInt())
+        // Columns keep clear of the screen edge.
+        val edge = if (columns) Saffron.spacing.lg else 0.dp
+        val cols = maxOf(1, ((maxWidth - edge * 2) / Saffron.sizes.gridCellWidth).toInt())
         // Rows without an icon start and end where the app icons do.
-        val inset = if (columns) iconInset(maxWidth, cols) else Saffron.spacing.xl
+        val inset = if (columns) iconInset(maxWidth - edge * 2, cols) else Saffron.spacing.xl
         Column(Modifier.fillMaxSize().imePadding().graphicsLayer { alpha = t; clip = t < 1f }.padding(top = Saffron.sizes.searchBarHeight + Saffron.spacing.xl)) {
             Row(Modifier.padding(horizontal = Saffron.spacing.xl, vertical = Saffron.spacing.sm), Arrangement.spacedBy(Saffron.spacing.xs)) {
                 visibleTabs(state.assistantAvailable).forEach { tab ->
@@ -124,7 +126,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             if (state.searchTab == SearchTab.Assistant) AssistantChat(state.chat, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
             else if (state.searchTab == SearchTab.History) HistoryView(state, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
             else LazyVerticalGrid(
-                GridCells.Fixed(if (columns) cols else 1), Modifier.fillMaxSize().nestedScroll(closeOnPull).scrollFade(grid), grid,
+                GridCells.Fixed(if (columns) cols else 1), Modifier.fillMaxSize().nestedScroll(closeOnPull).scrollFade(grid).padding(horizontal = edge), grid,
             ) {
                 items(ordered, key = ::resultKey, contentType = ::resultType, span = { GridItemSpan(if (columns && it is SearchResult.App) 1 else maxLineSpan) }) { result ->
                     when (result) {
