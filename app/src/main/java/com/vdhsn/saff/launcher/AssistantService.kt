@@ -69,6 +69,9 @@ private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to 
     "even if you think you know them, and use those names in later calls. " +
     "Always reuse an existing drawer whose name is similar (for example finance, Finance Apps, Money); " +
     "create a new drawer only when the user explicitly asks for a new one. " +
+    "The drawer named <user-hot-bar> is special: it is the hot bar of favorite apps on the home screen and holds at most 5 apps. " +
+    "Use it when the user mentions the hot bar, favorites or the dock; you can add, remove and reorder its apps, but never rename, delete, pin or change its layout, " +
+    "and call it \"hot bar\" when talking to the user. " +
     "Refer to drawers and apps by name. Be brief. Never claim a change was made unless the tool said Done. " +
     "When asked to add apps of a kind (finance, travel, ...), pick the matching installed apps yourself and add them; don't ask the user to choose. " +
     "For several renames or several apps to add, use renameDrawers or addAppsToDrawer once instead of repeating the single-item tools. " +
