@@ -15,3 +15,8 @@
 -keep class com.vdhsn.saff.launcher.*AppFunctionInventory* { *; }
 -keep class com.vdhsn.saff.launcher.SaffAppFunctionService { *; }
 -keep class com.vdhsn.saff.launcher.AssistantTools { *; }
+
+# Showkase loads its generated provider by name when opening the catalog.
+-keep class com.vdhsn.saff.designsystem.SaffronShowkaseRootCodegen {
+    public <init>();
+}
