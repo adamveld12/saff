@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher
 
+import android.content.ComponentName
 import android.content.Intent
 import androidx.compose.ui.unit.IntRect
 import java.text.Normalizer
@@ -65,6 +66,12 @@ data class LauncherState(
     val settingsStored: String = "",
     /** The next [LauncherEvent.DrawersLoaded] resets the field to the stored label. */
     val settingsResync: Boolean = false,
+    /** Widgets the personal profile's apps offer, for the widget picker and labels. */
+    val widgetProviders: List<WidgetProvider> = emptyList(),
+    /** The bind or setup screen being asked for now; shown outside the reducer, null when none. */
+    val widgetAsk: WidgetAsk? = null,
+    /** Bumped on every ask, so a second ask still fires. */
+    val widgetAsks: Int = 0,
     /** The wallpaper wants dark text on home. */
     val darkText: Boolean = false,
     val dialog: Dialog? = null,
@@ -90,6 +97,26 @@ sealed interface Dialog {
     data class ChooseDrawer(val app: AppId) : Dialog
     /** Full-screen app picker for the drawer. */
     data class Picker(val drawerId: Long) : Dialog
+    /** Full-screen widget picker for the drawer. */
+    data class WidgetPicker(val drawerId: Long) : Dialog
+}
+
+/** A step of adding a widget that the system answers: allowing the bind, then the provider's setup screen. */
+sealed interface WidgetAsk {
+    val drawerId: Long
+    val id: Int
+    val provider: ComponentName
+    data class Bind(override val drawerId: Long, override val id: Int, override val provider: ComponentName) : WidgetAsk
+    data class Configure(override val drawerId: Long, override val id: Int, override val provider: ComponentName) : WidgetAsk
+}
+
+/** Events that change one drawer's widget list. */
+sealed interface DrawerWidgetsEvent : LauncherEvent {
+    val drawerId: Long
+    data class Add(override val drawerId: Long, val id: Int, val provider: ComponentName) : DrawerWidgetsEvent
+    data class Remove(override val drawerId: Long, val id: Int) : DrawerWidgetsEvent
+    data class SetRows(override val drawerId: Long, val id: Int, val rows: Int) : DrawerWidgetsEvent
+    data class Reorder(override val drawerId: Long, val ids: List<Int>) : DrawerWidgetsEvent
 }
 
 /** Events that change one drawer's app list. */
@@ -168,6 +195,14 @@ sealed interface LauncherEvent {
     data class LayoutChanged(val id: Long, val layout: DrawerLayout) : LauncherEvent
     data class PinnedChanged(val id: Long, val pinned: Boolean) : LauncherEvent
     data class ShowLabelsChanged(val id: Long, val show: Boolean) : LauncherEvent
+    data class WidgetsAboveChanged(val id: Long, val above: Boolean) : LauncherEvent
+    data class WidgetProvidersLoaded(val providers: List<WidgetProvider>) : LauncherEvent
+    /** A provider was chosen in the widget picker. */
+    data class WidgetPicked(val drawerId: Long, val provider: ComponentName) : LauncherEvent
+    data class WidgetBindRequested(val drawerId: Long, val id: Int, val provider: ComponentName) : LauncherEvent
+    data class WidgetConfigureRequested(val drawerId: Long, val id: Int, val provider: ComponentName) : LauncherEvent
+    /** The system answered the current [LauncherState.widgetAsk]. */
+    data class WidgetResult(val ok: Boolean) : LauncherEvent
     data class ShowDialog(val dialog: Dialog) : LauncherEvent
     data object SaveFailed : LauncherEvent
     data class WallpaperColorsChanged(val darkText: Boolean) : LauncherEvent
@@ -267,7 +302,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     }
     LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
-        state.dialog is Dialog.Picker -> state.copy(dialog = null, input = "")
+        state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker -> state.copy(dialog = null, input = "")
         state.searchSettingsOpen -> state.copy(searchSettingsOpen = false)
         state.viewed != null -> state.copy(viewed = null)
         state.settingsDrawer != null -> state.copy(settingsDrawer = null)
@@ -292,6 +327,17 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(pinned = event.pinned) else it })
     is LauncherEvent.ShowLabelsChanged ->
         state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(showLabels = event.show) else it })
+    is LauncherEvent.WidgetsAboveChanged ->
+        state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(widgetsAbove = event.above) else it })
+    is LauncherEvent.WidgetProvidersLoaded -> state.copy(widgetProviders = event.providers)
+    is LauncherEvent.WidgetPicked -> state.copy(dialog = null)
+    is LauncherEvent.WidgetBindRequested -> state.copy(widgetAsk = WidgetAsk.Bind(event.drawerId, event.id, event.provider), widgetAsks = state.widgetAsks + 1)
+    is LauncherEvent.WidgetConfigureRequested -> state.copy(widgetAsk = WidgetAsk.Configure(event.drawerId, event.id, event.provider), widgetAsks = state.widgetAsks + 1)
+    is LauncherEvent.WidgetResult -> state.copy(widgetAsk = null)
+    is DrawerWidgetsEvent -> state.copy(
+        drawers = state.drawers.map { if (it.id == event.drawerId) it.copy(widgets = newWidgets(it.widgets, event), ) else it },
+        widgetAsk = null,
+    )
     is LauncherEvent.AppClicked -> state
     LauncherEvent.LaunchSucceeded -> closeSearch(state)
     is LauncherEvent.LaunchFailed ->
@@ -365,6 +411,17 @@ fun newApps(apps: List<AppId>, event: DrawerAppsEvent): List<AppId> = when (even
     // Reorders the installed apps only; the rest keep their place after them.
     is DrawerAppsEvent.Reorder -> reordered(event.apps, apps)
 }
+
+fun newWidgets(widgets: List<DrawerWidget>, event: DrawerWidgetsEvent): List<DrawerWidget> = when (event) {
+    is DrawerWidgetsEvent.Add -> widgets + DrawerWidget(event.id, event.provider)
+    is DrawerWidgetsEvent.Remove -> widgets.filterNot { it.id == event.id }
+    is DrawerWidgetsEvent.SetRows -> widgets.map { if (it.id == event.id) it.copy(rows = event.rows) else it }
+    is DrawerWidgetsEvent.Reorder -> event.ids.mapNotNull { id -> widgets.find { it.id == id } }
+}
+
+/** A widget's provider label, or its package while the provider is unknown. */
+fun widgetLabel(state: LauncherState, widget: DrawerWidget) =
+    state.widgetProviders.find { it.component == widget.provider }?.label ?: widget.provider.packageName
 
 /** [state] without the fields that change many times a minute (the clock and mic loudness), so screens that don't show them skip those updates. */
 fun withoutTicking(state: LauncherState): LauncherState =

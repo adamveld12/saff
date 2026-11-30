@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
                 with(application as SaffApp) { LauncherViewModel(
                     apps,
                     drawers,
+                    widgets,
                     clock,
                     systemApps,
                     PrefsHintService(applicationContext),
@@ -66,6 +67,8 @@ class MainActivity : ComponentActivity() {
         override fun requestMicrophone() = microphonePrompt.launch(Manifest.permission.RECORD_AUDIO)
     }
 
+    private val widgetResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { viewModel.send(LauncherEvent.WidgetResult(it.resultCode == RESULT_OK)) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -85,6 +88,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
             LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
+            LaunchedEffect(state.widgetAsks) {
+                val widgets = (application as SaffApp).widgets
+                when (val ask = state.widgetAsk) {
+                    is WidgetAsk.Bind -> widgetResult.launch(widgets.bindIntent(ask.id, ask.provider))
+                    is WidgetAsk.Configure -> widgets.configureIntent(ask.id)?.let(widgetResult::launch)
+                    null -> Unit
+                }
+            }
             val overlay = overlayOpen(state)
             SaffronTheme {
                 CompositionLocalProvider(LocalCachedIcon provides cachedIcon) {
@@ -96,7 +107,7 @@ class MainActivity : ComponentActivity() {
                             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
                     )
                     // Hidden, not removed, behind the app picker so its scroll position survives.
-                    state.drawers.find { it.id == state.settingsDrawer }?.let { Box(Modifier.alpha(if (state.dialog is Dialog.Picker) 0f else 1f)) { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) } }
+                    state.drawers.find { it.id == state.settingsDrawer }?.let { Box(Modifier.alpha(if (state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker) 0f else 1f)) { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) } }
                     // Search settings, opened from the mic, hides it so the keyboard goes away.
                     if (state.searchOpen && !state.searchSettingsOpen) SearchScreen(state, viewModel::send, viewModel::icon) { voiceLevel.value }
                     if (state.searchSettingsOpen) SearchSettingsScreen(state, viewModel::send)
