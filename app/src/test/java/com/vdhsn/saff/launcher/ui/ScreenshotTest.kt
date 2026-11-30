@@ -99,7 +99,9 @@ class ScreenshotTest {
     private val widgetProviders = listOf(WidgetProvider(clock, "Clock"), WidgetProvider(weather, "Weather"))
     private fun widgetDrawer() = drawer(1, DrawerLayout.COLUMNS).copy(widgets = listOf(DrawerWidget(1, clock, 2), DrawerWidget(2, weather, 1)))
 
-    /** Robolectric can't render real widgets, so each one is a plain colored view. */
+    private val placeholderColors = listOf(0xCCFFC857.toInt(), 0xCC4ECDC4.toInt(), 0xCCFF6B6B.toInt())
+
+    /** Robolectric can't render real widgets, so each one is a plain view, colored by its id. */
     private val placeholderHost = object : WidgetHostService {
         override fun providers() = widgetProviders
         override fun allocate() = null
@@ -108,7 +110,7 @@ class ScreenshotTest {
         override fun bind(id: Int, provider: ComponentName) = false
         override fun bindIntent(id: Int, provider: ComponentName) = Intent()
         override fun configureIntent(id: Int): Intent? = null
-        override fun view(context: Context, id: Int) = View(context).apply { setBackgroundColor(0x80FFC857.toInt()) }
+        override fun view(context: Context, id: Int) = View(context).apply { setBackgroundColor(placeholderColors[id % placeholderColors.size]) }
         override fun resize(view: View, widthDp: Int, heightDp: Int) = Unit
         override fun startListening() = Unit
         override fun stopListening() = Unit
