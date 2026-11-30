@@ -9,7 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.vdhsn.saff.designsystem.theme.SaffronTheme
 import com.vdhsn.saff.launcher.AppEntry
@@ -59,8 +61,9 @@ class ScreenshotTest {
         SaffronTheme(content = content)
     }
 
-    private fun capture(name: String, content: @Composable () -> Unit) {
+    private fun capture(name: String, scrollTo: String? = null, content: @Composable () -> Unit) {
         rule.setContent { Backdrop(content) }
+        scrollTo?.let { rule.onNodeWithText(it).performScrollTo() }
         rule.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
@@ -92,6 +95,16 @@ class ScreenshotTest {
 
     @Test fun searchSettings() = capture("search-settings") {
         SaffronTheme { SearchSettingsScreen(state(emptyList()).copy(chat = ChatState(model = ModelStatus.Available)), {}) }
+    }
+
+    private val availableState get() = state(emptyList()).copy(chat = ChatState(model = ModelStatus.Available))
+
+    @Test @Config(qualifiers = "w411dp-h3100dp-xxhdpi") fun searchSettingsFull() = capture("search-settings-full") {
+        SaffronTheme { SearchSettingsScreen(availableState, {}) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1300dp-xxhdpi") fun assistantSettings() = capture("assistant-settings", scrollTo = "Developer") {
+        SaffronTheme { SearchSettingsScreen(availableState, {}) }
     }
 
     private val clock = ComponentName("com.example.clock", "ClockWidget")
