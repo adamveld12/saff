@@ -91,6 +91,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     SText("Applies to new chats", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                     SText("Chat history", style = Saffron.typography.label)
                     HistoryLimit.entries.forEach { radio(it.label, s.historyLimit == it) { change(s.copy(historyLimit = it)) } }
+                    toggle("Retain multi-turn chats only", s.multiTurnOnly) { change(s.copy(multiTurnOnly = it)) }
                 }
             }
             SCard {

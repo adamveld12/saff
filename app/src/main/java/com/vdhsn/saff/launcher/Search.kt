@@ -68,6 +68,8 @@ data class SearchSettings(
     val modelSpeed: ModelSpeed = ModelSpeed.Fast,
     /** How many saved chats to keep. */
     val historyLimit: HistoryLimit = HistoryLimit.Hundred,
+    /** Saves only chats with at least two questions. */
+    val multiTurnOnly: Boolean = false,
 )
 
 /** AICore's model tracks: Stable ships with the phone; Preview needs the AICore Developer Preview. */
