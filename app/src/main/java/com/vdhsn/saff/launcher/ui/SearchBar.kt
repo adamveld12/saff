@@ -33,9 +33,9 @@ private fun Modifier.longPressAnywhere(onLongPress: () -> Unit) = pointerInput(U
 
 /** The mic button; while listening it lights up and a disc behind the icon swells with the voice [level]. */
 @Composable
-private fun MicButton(onClick: () -> Unit, level: (() -> Float)?, modifier: Modifier) {
+private fun MicButton(onClick: () -> Unit, level: (() -> Float)?, flat: Boolean, modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        SIconButton(painterResource(R.drawable.saffron_ic_mic), "Voice search", onClick, active = level != null)
+        SIconButton(painterResource(R.drawable.saffron_ic_mic), "Voice search", onClick, active = level != null, bare = flat)
         if (level != null) MicPulse(level)
     }
 }
@@ -52,7 +52,7 @@ private fun MicPulse(level: () -> Float) {
 
 /**
  * Search icon (a brain when [assistant]), then [middle] filling the width, then the new chat and mic buttons, each left out without its callback.
- * [level] reads the loudness while listening, else null; only the mic pulse reads it, so loudness changes redraw just that. A long press anywhere on the bar calls [onLongPress].
+ * [level] reads the loudness while listening, else null; only the mic pulse reads it, so loudness changes redraw just that. A long press anywhere on the bar calls [onLongPress]. [flat] draws the see-through underlined style.
  */
 @Composable
 fun LauncherSearchBar(
@@ -62,13 +62,15 @@ fun LauncherSearchBar(
     modifier: Modifier = Modifier,
     assistant: Boolean = false,
     onNewChat: (() -> Unit)? = null,
+    flat: Boolean = false,
     middle: @Composable () -> Unit,
 ) = SSearchBar(
     modifier.longPressAnywhere(onLongPress),
     leading = { SIcon(painterResource(if (assistant) R.drawable.saffron_ic_brain else R.drawable.saffron_ic_search), if (assistant) "Assistant" else null) },
     trailing = {
-        if (onNewChat != null) SIconButton(painterResource(R.drawable.saffron_ic_new_chat), "New chat", onNewChat, Modifier.padding(start = Saffron.spacing.xs))
-        if (onMic != null) MicButton(onMic, level, Modifier.padding(start = Saffron.spacing.xs))
+        if (onNewChat != null) SIconButton(painterResource(R.drawable.saffron_ic_new_chat), "New chat", onNewChat, Modifier.padding(start = Saffron.spacing.xs), bare = flat)
+        if (onMic != null) MicButton(onMic, level, flat, Modifier.padding(start = Saffron.spacing.xs))
     },
+    flat = flat,
     middle = middle,
 )

@@ -166,8 +166,8 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
         val barEnd = Saffron.spacing.sm
         LauncherSearchBar(
             { onEvent(LauncherEvent.SearchSettingsRequested) }, { onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, voiceLevel.takeIf { state.listening },
-            Modifier.padding(horizontal = Saffron.spacing.xl).offset { IntOffset(0, lerp(barStart, barEnd, t).roundToPx()) },
-            chatTab, { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { chatTab },
+            Modifier.offset { IntOffset(0, lerp(barStart, barEnd, t).roundToPx()) },
+            chatTab, { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { chatTab }, flat = true,
         ) {
             BasicTextField(
                 state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
