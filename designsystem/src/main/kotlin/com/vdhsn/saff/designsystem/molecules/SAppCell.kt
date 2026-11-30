@@ -32,7 +32,7 @@ private fun AppIcon(icon: ImageBitmap?) {
 fun SAppCell(icon: ImageBitmap?, label: String, modifier: Modifier = Modifier, showLabel: Boolean = true) =
     Column(modifier.padding(Saffron.spacing.xs), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Top) {
         AppIcon(icon)
-        if (showLabel) SText(label, Modifier.padding(top = Saffron.spacing.xs), style = Saffron.typography.caption.copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (showLabel) SText(label, Modifier.padding(top = Saffron.spacing.xs), style = Saffron.typography.appLabel.copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 
 /** An icon with its name beside it on one line. */
