@@ -198,6 +198,7 @@ class LauncherViewModel(
             is LauncherEvent.SearchTabSelected -> ensureModel(state)
             is LauncherEvent.ChatOpened -> launchIo { history.load(event.id)?.let { send(LauncherEvent.ChatLoaded(it)) } }
             is LauncherEvent.ChatDeleted -> launchSave { history.delete(event.id) }
+            LauncherEvent.HistoryWiped -> launchSave { history.clear() }
             LauncherEvent.OpenSearch -> {
                 if (state.chat.model == ModelStatus.Unavailable) checkModel()
                 ensureModel(state)
@@ -241,7 +242,8 @@ class LauncherViewModel(
         if (chatEnded(before.chat, state.chat)) {
             chatJob?.cancel()
             assistant.newChat()
-            saveChat(before.chat)
+            // A wipe resets the chat without keeping it.
+            if (event != LauncherEvent.HistoryWiped) saveChat(before.chat)
         }
     }
 

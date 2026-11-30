@@ -92,6 +92,7 @@ sealed interface Dialog {
     /** Label prompt for a new drawer, optionally seeded with [app]. */
     data class NewDrawer(val app: AppId?) : Dialog
     data class ConfirmDelete(val id: Long) : Dialog
+    data object ConfirmWipeHistory : Dialog
     data class DrawerAppMenu(val drawerId: Long, val app: AppId) : Dialog
     data class AppMenu(val app: AppId) : Dialog
     data class ChooseDrawer(val app: AppId) : Dialog
@@ -220,6 +221,8 @@ sealed interface LauncherEvent {
     data object DialogDismissed : LauncherEvent
     data class NewDrawerConfirmed(val label: String, val app: AppId?) : LauncherEvent
     data class DrawerDeleted(val id: Long) : LauncherEvent
+    /** Every saved chat is deleted, and the live chat is reset. */
+    data object HistoryWiped : LauncherEvent
     data class DrawersReordered(val ids: List<Long>) : LauncherEvent
     data class PackageRemoved(val packageName: String, val userSerial: Long) : LauncherEvent
     data class AppInfoRequested(val id: AppId) : LauncherEvent
@@ -380,6 +383,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.DialogDismissed -> state.copy(dialog = null, input = "", rejectedLabel = null)
     // The new drawer arrives through DrawersLoaded once stored.
     is LauncherEvent.NewDrawerConfirmed -> state.copy(dialog = null, input = "")
+    LauncherEvent.HistoryWiped -> state.copy(dialog = null, history = emptyList(), viewed = null, chat = reduceChat(state.chat, ChatEvent.NewChat))
     is LauncherEvent.DrawerDeleted -> state.copy(
         drawers = state.drawers.filterNot { it.id == event.id },
         expandedDrawer = state.expandedDrawer.takeUnless { it == event.id },
