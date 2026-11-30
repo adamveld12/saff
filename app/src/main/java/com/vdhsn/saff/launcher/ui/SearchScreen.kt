@@ -54,7 +54,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.roundToIntRect
 import com.vdhsn.saff.designsystem.R
 import com.vdhsn.saff.designsystem.atoms.SChip
@@ -163,10 +162,9 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             }
         }
         val barStart = maxHeight - Saffron.sizes.searchBarHeight - Saffron.spacing.xl
-        val barEnd = Saffron.spacing.sm
         LauncherSearchBar(
             { onEvent(LauncherEvent.SearchSettingsRequested) }, { onEvent(LauncherEvent.MicClicked) }.takeIf { state.voiceAvailable && state.device.canRecord }, voiceLevel.takeIf { state.listening },
-            Modifier.offset { IntOffset(0, lerp(barStart, barEnd, t).roundToPx()) },
+            Modifier.offset { IntOffset(0, (barStart * (1f - t)).roundToPx()) },
             chatTab, { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { chatTab }, flat = true,
         ) {
             BasicTextField(
