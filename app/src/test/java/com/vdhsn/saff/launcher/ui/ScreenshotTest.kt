@@ -18,6 +18,13 @@ import com.vdhsn.saff.launcher.ChatMessage
 import com.vdhsn.saff.launcher.ChatState
 import com.vdhsn.saff.launcher.DrawerContent
 import com.vdhsn.saff.launcher.DrawerLayout
+import com.vdhsn.saff.launcher.DrawerWidget
+import com.vdhsn.saff.launcher.WidgetHostService
+import com.vdhsn.saff.launcher.WidgetProvider
+import android.content.Context
+import android.content.Intent
+import android.view.View
+import androidx.compose.runtime.CompositionLocalProvider
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.ModelStatus
 import com.vdhsn.saff.launcher.ToolCall
@@ -87,9 +94,40 @@ class ScreenshotTest {
         SaffronTheme { SearchSettingsScreen(state(emptyList()).copy(chat = ChatState(model = ModelStatus.Available)), {}) }
     }
 
-    @Test fun drawerSettings() = capture("drawer-settings") {
-        val drawer = drawer(1, DrawerLayout.COLUMNS)
-        SaffronTheme { DrawerSettingsScreen(drawer, state(listOf(drawer)).copy(settingsDrawer = drawer.id, settingsLabel = drawer.label), {}, { icon }) }
+    private val clock = ComponentName("com.example.clock", "ClockWidget")
+    private val weather = ComponentName("com.example.weather", "WeatherWidget")
+    private val widgetProviders = listOf(WidgetProvider(clock, "Clock"), WidgetProvider(weather, "Weather"))
+    private fun widgetDrawer() = drawer(1, DrawerLayout.COLUMNS).copy(widgets = listOf(DrawerWidget(1, clock, 2), DrawerWidget(2, weather, 1)))
+
+    /** Robolectric can't render real widgets, so each one is a plain colored view. */
+    private val placeholderHost = object : WidgetHostService {
+        override fun providers() = widgetProviders
+        override fun allocate() = null
+        override fun delete(ids: List<Int>) = Unit
+        override fun allocated() = emptyList<Int>()
+        override fun bind(id: Int, provider: ComponentName) = false
+        override fun bindIntent(id: Int, provider: ComponentName) = Intent()
+        override fun configureIntent(id: Int): Intent? = null
+        override fun view(context: Context, id: Int) = View(context).apply { setBackgroundColor(0x80FFC857.toInt()) }
+        override fun resize(view: View, widthDp: Int, heightDp: Int) = Unit
+        override fun startListening() = Unit
+        override fun stopListening() = Unit
+        override fun ownsProfile(userSerial: Long) = true
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun drawerSettings() = capture("drawer-settings") {
+        val drawer = widgetDrawer()
+        SaffronTheme { DrawerSettingsScreen(drawer, state(listOf(drawer)).copy(settingsDrawer = drawer.id, settingsLabel = drawer.label, widgetProviders = widgetProviders), {}, { icon }) }
+    }
+
+    @Test fun homeWidgets() = capture("home-widgets") {
+        CompositionLocalProvider(LocalWidgetHost provides placeholderHost) {
+            HomeScreen(state(listOf(widgetDrawer().copy(apps = apps.take(4).map { it.id }))), {}, { icon })
+        }
+    }
+
+    @Test fun widgetPicker() = capture("widget-picker") {
+        SaffronTheme { WidgetPickerScreen(1, state(emptyList()).copy(widgetProviders = widgetProviders), {}) }
     }
 
     @Test fun picker() = capture("picker") {
