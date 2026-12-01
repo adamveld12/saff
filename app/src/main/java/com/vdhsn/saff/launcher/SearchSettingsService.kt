@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlin.math.roundToInt
 
 interface SearchSettingsService {
     /** The stored settings; defaults for anything missing. */
@@ -16,10 +17,10 @@ interface SearchSettingsService {
     fun save(settings: SearchSettings)
     /** Emits the stored settings whenever something else changes them. */
     fun changes(): Flow<SearchSettings>
-    /** Each app's usage score and last launch time. */
-    fun recents(): Map<AppId, Launch>
+    /** Each app's latest launch times, oldest first. */
+    fun recents(): Map<AppId, List<Long>>
     /** Counts [id] as launched at [now]; returns the updated [recents]. */
-    fun recordLaunch(id: AppId, now: Long, halfLife: HalfLife): Map<AppId, Launch>
+    fun recordLaunch(id: AppId, now: Long): Map<AppId, List<Long>>
     fun clearRecents()
 }
 
@@ -53,18 +54,18 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         .putString("hot_bar", settings.hotBar.joinToString(",") { "${it.component.flattenToString()}|${it.userSerial}" }).putBoolean("hot_bar_add", settings.hotBarAdd).putBoolean("focus_on_swipe", settings.focusOnSwipe)
         .apply()
 
-    // One "component|userSerial|time|score" entry per app; an old entry's count reads as its score. Entries without one are dropped.
+    // One "component|userSerial|t1,t2,..." entry per app. An old "component|userSerial|time|count" entry becomes that many launches at its time.
     override fun recents() = prefs.getStringSet(RECENTS, emptySet()).orEmpty().mapNotNull { entry ->
         val parts = entry.split('|')
         val component = ComponentName.unflattenFromString(parts[0])
         val serial = parts.getOrNull(1)?.toLongOrNull()
-        val at = parts.getOrNull(2)?.toLongOrNull()
-        val score = parts.getOrNull(3)?.toDoubleOrNull()
-        if (component == null || serial == null || at == null || score == null) null else AppId(component, serial) to Launch(score, at)
+        val times = if (parts.size > 3) parts[3].toDoubleOrNull()?.let { count -> parts[2].toLongOrNull()?.let { at -> List(count.roundToInt().coerceIn(1, LAUNCH_HISTORY)) { at } } }
+        else parts.getOrNull(2)?.split(',')?.map { it.toLongOrNull() }?.takeIf { null !in it }?.filterNotNull()
+        if (component == null || serial == null || times.isNullOrEmpty()) null else AppId(component, serial) to times
     }.toMap()
 
-    override fun recordLaunch(id: AppId, now: Long, halfLife: HalfLife) = recents().let { it + (id to launchedAt(it[id], now, halfLife)) }.also { all ->
-        prefs.edit().putStringSet(RECENTS, all.map { (app, launch) -> "${app.component.flattenToString()}|${app.userSerial}|${launch.at}|${launch.score}" }.toSet()).apply()
+    override fun recordLaunch(id: AppId, now: Long) = recents().let { it + (id to launchedAt(it[id], now)) }.also { all ->
+        prefs.edit().putStringSet(RECENTS, all.map { (app, times) -> "${app.component.flattenToString()}|${app.userSerial}|${times.joinToString(",")}" }.toSet()).apply()
     }
 
     override fun clearRecents() = prefs.edit().remove(RECENTS).apply()
