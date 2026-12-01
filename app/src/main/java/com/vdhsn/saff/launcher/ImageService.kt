@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher
 
+import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -8,6 +9,8 @@ import android.os.Build
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -16,7 +19,7 @@ interface ImageService {
     suspend fun load(uri: String): Bitmap?
     /** The uri of a new empty app-owned file for the camera to write a photo to; null when it can't be made. */
     fun newCameraUri(): String?
-    /** Copies the photo at [uri] into the app's own storage, so it can be read again later; null when it can't be read. */
+    /** Copies the photo at [uri] into the app's own storage, so it can be read again later; null when it isn't a content uri, is over [MAX_IMPORT_BYTES] or can't be read. */
     suspend fun import(uri: String): String?
     /** Deletes the app-owned photo at [uri]; any other uri is left alone. */
     fun discard(uri: String)
@@ -25,6 +28,8 @@ interface ImageService {
 }
 
 private const val STALE_PHOTO_MS = 60 * 60 * 1000L
+
+private const val MAX_IMPORT_BYTES = 20 * 1024 * 1024
 
 /** Reads photos through the content resolver; [ImageDecoder] applies the EXIF orientation. Photos it owns live in the cache's photos folder. */
 class ContentImageService(private val context: Context) : ImageService {
@@ -52,9 +57,10 @@ class ContentImageService(private val context: Context) : ImageService {
     }
 
     override suspend fun import(uri: String): String? = withContext(Dispatchers.IO) {
+        if (Uri.parse(uri).scheme != ContentResolver.SCHEME_CONTENT) return@withContext null
         val file = try { File.createTempFile("shared", ".jpg", dir) } catch (_: IOException) { return@withContext null }
         try {
-            context.contentResolver.openInputStream(Uri.parse(uri))!!.use { input -> file.outputStream().use(input::copyTo) }
+            context.contentResolver.openInputStream(Uri.parse(uri))!!.use { input -> file.outputStream().use { out -> input.copyUpTo(out, MAX_IMPORT_BYTES) } }
             FileProvider.getUriForFile(context, authority, file).toString()
         } catch (_: Exception) {
             file.delete()
@@ -68,5 +74,17 @@ class ContentImageService(private val context: Context) : ImageService {
 
     override fun sweep() {
         dir.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - STALE_PHOTO_MS }?.forEach(File::delete)
+    }
+}
+
+/** Copies at most [max] bytes; a longer stream throws. */
+private fun InputStream.copyUpTo(out: OutputStream, max: Int) {
+    val buffer = ByteArray(8192)
+    var total = 0
+    while (true) {
+        val read = read(buffer).takeIf { it >= 0 } ?: return
+        total += read
+        check(total <= max)
+        out.write(buffer, 0, read)
     }
 }

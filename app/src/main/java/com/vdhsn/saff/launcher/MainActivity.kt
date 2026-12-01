@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
         cameraUri?.let { if (taken) attach(Uri.parse(it)) else images.discard(it) }
         cameraUri = null
     }
-    private val galleryResult = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(::attach) }
+    private val galleryResult = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { uri -> viewModel.send(LauncherEvent.PhotoShared(uri.toString())) } }
     private val photos = object : PhotoRequester {
         override fun camera() {
             val uri = images.newCameraUri() ?: return viewModel.send(LauncherEvent.ActionFailed("Couldn't open the camera"))
