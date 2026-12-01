@@ -196,17 +196,26 @@ fun actionEffect(action: SearchAction, args: Map<String, String>, device: Device
     return if (missing.isNotEmpty()) Result.failure(IllegalArgumentException("Missing ${missing.joinToString { it.name }}")) else action.build(args, device)
 }
 
-/** What the assistant is told after running [action] as [effect]: honest when it only opened a page because the permission it needs is missing. */
-fun actionOutcome(action: SearchAction, effect: ActionEffect, device: DeviceState, done: Boolean) = when {
+/** What the assistant is told after running [action] with [args] as [effect]: honest when it only opened a page because the permission that change needs is missing. A slider asked for nothing just opens its page. */
+fun actionOutcome(action: SearchAction, args: Map<String, String>, effect: ActionEffect, device: DeviceState, done: Boolean) = when {
     !done -> "Couldn't run ${action.label}"
-    effect is ActionEffect.Open && action.permission != null && !granted(action.permission, device) ->
+    effect is ActionEffect.Open && action.permission != null && !granted(action.permission, device) && (action.kind == ActionKind.Toggle || args.isNotEmpty()) ->
         "Saffron needs ${permissionLabel(action.permission)}; opened its settings page for the user to allow it, then ask again"
+    effect is ActionEffect.Open -> "Opened ${action.label} settings"
     else -> "Done"
 }
 
-/** One line per action for the assistant: id, label and its parameters, required ones starred. */
-fun describeActions(actions: List<SearchAction>) = actions.joinToString("\n") { action ->
-    "${action.id}: ${action.label}" + action.params.joinToString("") { "; ${it.name}${if (it.required) "*" else ""}: ${it.description}" }
+/** The state of a toggle or slider, e.g. "on" or "40%, auto off"; null for other actions. */
+private fun stateOf(action: SearchAction, device: DeviceState) = when (action.id) {
+    "flashlight" -> if (device.torchOn) "on" else "off"
+    "dnd" -> if (device.dndOn) "on" else "off"
+    "brightness" -> "${(device.brightness * 100).roundToInt()}%, auto ${if (device.autoBrightness) "on" else "off"}"
+    else -> null
+}
+
+/** One line per action for the assistant: id, label with the current state of toggles and sliders, and its parameters, required ones starred. */
+fun describeActions(actions: List<SearchAction>, device: DeviceState) = actions.joinToString("\n") { action ->
+    "${action.id}: ${action.label}" + (stateOf(action, device)?.let { " (now $it)" } ?: "") + action.params.joinToString("") { "; ${it.name}${if (it.required) "*" else ""}: ${it.description}" }
 }.ifEmpty { "No matching actions" }
 
 /** The args of a runAction call: a JSON object of string values; null when it is not one. */

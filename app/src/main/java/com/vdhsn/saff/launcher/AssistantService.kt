@@ -78,7 +78,7 @@ private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to 
     "Don't make changes that wouldn't change anything. " +
     "Format replies with only **bold**, *italic*, '- ' bullet lines and the → arrow. Never use LaTeX, tables, headings or code blocks. " +
     "To open an app, use openApp. To search the web, use openWebSearch; search only looks things up inside the launcher. " +
-    "For device actions (torch, brightness, Do Not Disturb, maps, navigation, calling, texting, email, sharing text, music) call findActions with the request in a few words (such as navigate home), " +
+    "For device actions (torch, brightness, Do Not Disturb, maps, navigation, calling, texting, email, sharing text, music) call findActions with the request in a few words (such as navigate home); it also shows the current state of the torch, brightness and Do Not Disturb, so use it to answer \"is Do Not Disturb on?\", " +
     "then runAction with the id and the parameters as JSON, such as {\"query\": \"coffee\"}; never guess an id or parameter. " +
     "If a required parameter is missing, ask the user for it. " +
     "Timers and alarms can be set but not listed or cancelled: use showTimers or showAlarms to open the clock app."
