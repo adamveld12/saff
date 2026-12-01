@@ -31,6 +31,7 @@ import com.vdhsn.saff.launcher.Dialog
 import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.HalfLife
 import com.vdhsn.saff.launcher.HistoryLimit
+import com.vdhsn.saff.launcher.HotBarEvent
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.ModelSpeed
@@ -91,6 +92,12 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                 val halfLives = HalfLife.entries
                 SSegmentedControl(halfLives.map { it.label }, halfLives.indexOf(s.halfLife), { change(s.copy(halfLife = halfLives[it])) })
                 SButton("Clear recent apps", { onEvent(LauncherEvent.RecentsCleared) }, variant = SButtonVariant.Ghost, enabled = state.recents.isNotEmpty())
+            }
+            SCard {
+                SSectionHeader("Hot bar")
+                toggle("Show add button & hint", state.settings.hotBarAdd) { onEvent(HotBarEvent.ShowAddChanged(it)) }
+                toggle("Most used", state.settings.hotBarMostUsed) { onEvent(HotBarEvent.MostUsedChanged(it)) }
+                SButton("Edit apps", { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarPicker)) }, variant = SButtonVariant.Ghost, enabled = !state.settings.hotBarMostUsed)
             }
             if (state.assistantAvailable) {
                 SCard {

@@ -65,7 +65,6 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
             PickerScreen(drawer.apps.toSet(), { DrawerAppsEvent.Toggle(drawer.id, it) }, state, onEvent, loadIcon)
         }
         Dialog.HotBarPicker -> PickerScreen(state.settings.hotBar.toSet(), { HotBarEvent.Toggle(it) }, state, onEvent, loadIcon, state.settings.hotBar.size < HOT_BAR_MAX)
-        Dialog.HotBarSettings -> HotBarSettingsScreen(state, onEvent)
         Dialog.PhotoMenu -> PhotoMenu(onEvent)
         is Dialog.WidgetPicker -> WidgetPickerScreen(dialog.drawerId, state, onEvent, loadIcon)
         else -> Unit

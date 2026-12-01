@@ -105,7 +105,6 @@ sealed interface Dialog {
     data class HotBarMenu(val app: AppId) : Dialog
     /** Full-screen app picker for the hot bar. */
     data object HotBarPicker : Dialog
-    data object HotBarSettings : Dialog
     /** Camera or gallery, for the chat's photo. */
     data object PhotoMenu : Dialog
 }
@@ -358,7 +357,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     }
     LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
-        state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker || state.dialog is Dialog.HotBarPicker || state.dialog is Dialog.HotBarSettings -> state.copy(dialog = null, input = "")
+        state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker || state.dialog is Dialog.HotBarPicker -> state.copy(dialog = null, input = "")
         state.searchSettingsOpen -> state.copy(searchSettingsOpen = false)
         state.viewed != null -> state.copy(viewed = null)
         state.settingsDrawer != null -> state.copy(settingsDrawer = null)
