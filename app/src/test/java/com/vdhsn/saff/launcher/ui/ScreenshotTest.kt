@@ -17,6 +17,10 @@ import com.vdhsn.saff.designsystem.theme.SaffronTheme
 import com.vdhsn.saff.launcher.AppEntry
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.ChatMessage
+import com.vdhsn.saff.launcher.ChatSummary
+import com.vdhsn.saff.launcher.HistoryLimit
+import com.vdhsn.saff.launcher.SearchSettings
+import com.vdhsn.saff.launcher.SearchTab
 import com.vdhsn.saff.launcher.ChatState
 import com.vdhsn.saff.launcher.DrawerAppsEvent
 import com.vdhsn.saff.launcher.DrawerContent
@@ -89,6 +93,17 @@ class ScreenshotTest {
             {},
         )
     }
+
+    private val chats = listOf(ChatSummary(3, 1764424000000, "Put Mail in my Work drawer", 4), ChatSummary(2, 1764330000000, "Turn on the torch", 2), ChatSummary(1, 1764250000000, "Which apps did I open today", 6))
+
+    private fun assistantHome(name: String, chat: ChatState = ChatState(model = ModelStatus.Available), query: String = "", limit: HistoryLimit = HistoryLimit.Hundred) = capture(name) {
+        SaffronTheme { SearchScreen(state(emptyList()).copy(searchOpen = true, searchFocus = false, searchTab = SearchTab.Assistant, chat = chat, history = chats, query = query, settings = SearchSettings(historyLimit = limit)), {}, { icon }) }
+    }
+
+    @Test fun assistantHistory() = assistantHome("assistant-history")
+    @Test fun assistantNoMatches() = assistantHome("assistant-no-matches", query = "zebra")
+    @Test fun assistantHistoryOff() = assistantHome("assistant-history-off", limit = HistoryLimit.None)
+    @Test fun assistantDownloadNotice() = assistantHome("assistant-download-notice", chat = ChatState(model = ModelStatus.Downloadable))
 
     @Test fun search() = capture("search") {
         SaffronTheme { SearchScreen(state(emptyList()).copy(searchOpen = true, searchFocus = false, query = "app"), {}, { icon }) }
