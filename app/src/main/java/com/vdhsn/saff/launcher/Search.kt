@@ -131,10 +131,19 @@ private fun foldedRank(folded: String, needle: String): Int? {
 
 private const val SUGGESTIONS = 4
 
-/** The [actions] whose label or keywords match [query], best match first, with their rank (see [matchRank]). */
+private val stopWords = setOf("to", "the", "a", "an", "my", "me", "of", "for")
+
+/**
+ * The [actions] whose label or keywords match any word of [query] (short stop words ignored), best first: more matched words, then the better [matchRank].
+ * The returned rank is the best word's [matchRank].
+ */
 fun rankedActions(actions: List<SearchAction>, query: String): List<Pair<Int, SearchAction>> {
     val needle = fold(query.trim())
-    return actions.mapNotNull { action -> (listOf(action.label) + action.keywords).mapNotNull { matchRank(it, needle) }.minOrNull()?.let { it to action } }.sortedBy { it.first }
+    val words = needle.split(nonWord).filter { it.isNotEmpty() && it !in stopWords }.ifEmpty { listOf(needle) }
+    return actions.mapNotNull { action ->
+        val ranks = words.mapNotNull { word -> (listOf(action.label) + action.keywords).mapNotNull { matchRank(it, word) }.minOrNull() }
+        if (ranks.isEmpty()) null else Triple(action, ranks.size, ranks)
+    }.sortedWith(compareBy({ -it.second }, { it.third.sum() })).map { it.third.min() to it.first }
 }
 
 /** A match: lower [rank] is better; among equals the app with the higher decayed [usage], then the more recent launch, comes first. */

@@ -27,6 +27,8 @@ Tap an app to open it. Long-press an app for **New drawer with this app** or **A
 
 ## Device actions
 
+Actions match word by word, so typing `navigate to home` finds Navigate. Short filler words such as "to", "the" and "my" are ignored, and results that match more of your words come first.
+
 Actions: Flashlight, Brightness, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb, Location, Maps, Navigate, Dial, Text message, Email, Share text and the music controls Play, Pause, Next track and Previous track. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. Brightness has a slider in the result row once you grant **Modify system settings**.
 
 - **Dial**, **Text message**, **Email**, **Maps** and **Navigate** open your phone, messages, email or maps app. They only appear when an app on your phone can handle them. Saffron never places a call or sends a message itself.

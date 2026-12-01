@@ -254,9 +254,9 @@ abstract class AssistantTools : AppFunctionService() {
     suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.cached(), availableActions(app.actions.deviceState().first(), withInput = true), app.searchSettings.recents(), app.clock.nowMillis(), app.searchSettings.settings())
 
     /**
-     * Finds device actions by keyword, like the search bar does, such as torch, brightness, map, call, text or music. Gives up to 5 as "id: label; parameter: description", required parameters starred. Run one with runAction.
+     * Finds device actions by keywords, like the search bar does, such as torch, brightness, map, call, text or music. Gives up to 5 as "id: label; parameter: description", required parameters starred. Run one with runAction.
      *
-     * @param query A short keyword, such as torch or map
+     * @param query A few words, such as torch or navigate home
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
