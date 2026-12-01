@@ -10,13 +10,16 @@ You can attach one photo to a message in the assistant chat. Gemini Nano reads i
 4. The photo shows as a **Photo** chip under the tabs. Tap its **x** to remove it.
 5. Type a question and press Go. With no text, the assistant describes the photo.
 
-You can also share a photo from another app to Saffron. The assistant chat opens with the photo attached; add your question and send.
+You can also share a photo from another app to Saffron. Saffron copies it, then the assistant chat opens with the photo attached; add your question and send. If the assistant isn't available, or your device's model can't read photos, Saffron shows a message and doesn't attach it.
 
 ## Good to know
 
 - One photo per message. Attaching another replaces the first.
 - The photo is sent once, scaled down to at most 768 pixels on its long side. It isn't saved: the chat history keeps only a **Photo** marker next to your question.
+- Photos from the camera and shared photos are kept in a temporary folder only until the answer is done, you remove the photo, or the capture is cancelled. Saffron also clears leftovers when it starts.
 - If a photo can't be read, the chat shows an error and nothing else changes.
-- If the model refuses photos, the **+** button disappears.
+- If there is no camera app, Saffron shows "No camera app found".
+- If the model refuses photos, the **+** button disappears and stays hidden after restarts.
+- If a reply is interrupted, **Retry** asks the same question again. It isn't offered for a photo question in a chat you reopened from history, because the photo is gone.
 
 [All How Tos](./)
