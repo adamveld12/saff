@@ -23,7 +23,7 @@ data class LauncherState(
     /** A saved chat open on the Assistant tab, read-only; null shows the live chat, or the saved chats while it is empty. */
     val viewed: ChatState? = null,
     /** Each app's usage score and last launch time. */
-    val recents: Map<AppId, Launch> = emptyMap(),
+    val recents: Map<AppId, List<Long>> = emptyMap(),
     /** The time (epoch ms) [recents] are ranked at; moves on when they change. */
     val recentsAt: Long = 0,
     /** The microphone is listening; partial text fills [query] and [voiceLevel] is its loudness, 0..1. */
@@ -185,7 +185,7 @@ sealed interface LauncherEvent {
     data class SearchSettingsChanged(val settings: SearchSettings) : LauncherEvent
     /** The stored settings changed elsewhere, e.g. by the assistant; nothing to store. */
     data class SearchSettingsLoaded(val settings: SearchSettings) : LauncherEvent
-    data class RecentsChanged(val recents: Map<AppId, Launch>, val at: Long) : LauncherEvent
+    data class RecentsChanged(val recents: Map<AppId, List<Long>>, val at: Long) : LauncherEvent
     data object RecentsCleared : LauncherEvent
     /** The bar's mic was tapped. */
     data class MicClicked(val now: Long = 0) : LauncherEvent

@@ -105,7 +105,7 @@ class LauncherViewModel(
         if (event is LauncherEvent.AppClicked) {
             if (apps.launch(event.id, event.bounds)) {
                 send(LauncherEvent.LaunchSucceeded)
-                clock.nowMillis().let { send(LauncherEvent.RecentsChanged(searchSettings.recordLaunch(event.id, it, state.settings.halfLife), it)) }
+                clock.nowMillis().let { send(LauncherEvent.RecentsChanged(searchSettings.recordLaunch(event.id, it), it)) }
             } else {
                 send(LauncherEvent.LaunchFailed(event.id))
             }

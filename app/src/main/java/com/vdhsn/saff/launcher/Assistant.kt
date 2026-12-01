@@ -311,6 +311,7 @@ const val HOT_BAR_LABEL = "<user-hot-bar>"
 /** Whether [label] names the hot bar, which only takes app changes. */
 fun isHotBar(label: String) = label.trim().equals(HOT_BAR_LABEL, ignoreCase = true)
 
+const val HOT_BAR_MOST_USED_REFUSAL = "The hot bar is in Most used mode, so it can't be edited until Most used is turned off in Search settings"
 const val HOT_BAR_REFUSAL = "The hot bar only supports adding, removing and reordering apps"
 
 fun describeDrawer(drawer: DrawerContent, apps: List<AppEntry>) =
@@ -322,11 +323,11 @@ fun describeSettings(settings: SearchSettings) = with(settings) {
         "History limit: ${historyLimit.name}. Chat resume: ${chatResume.name}. Multi-turn only: $multiTurnOnly. Show keyboard when opened by swiping: $focusOnSwipe."
 }
 
-fun describeUsage(recents: Map<AppId, Launch>, apps: List<AppEntry>, now: Long, halfLife: HalfLife) =
-    mostUsed(apps, recents, now, halfLife).joinToString("\n") { "${it.label}: score ${"%.1f".format(decayed(recents.getValue(it.id), now, halfLife))}, last ${java.time.Instant.ofEpochMilli(recents.getValue(it.id).at)}" }.ifEmpty { "No app usage recorded" }
+fun describeUsage(recents: Map<AppId, List<Long>>, apps: List<AppEntry>, now: Long, halfLife: HalfLife) =
+    mostUsed(apps, recents, now, halfLife).joinToString("\n") { "${it.label}: score ${"%.1f".format(score(recents.getValue(it.id), now, halfLife))}, last ${java.time.Instant.ofEpochMilli(recents.getValue(it.id).last())}" }.ifEmpty { "No app usage recorded" }
 
 /** What [search] finds for [query], one result per line; the web row shows its URL. */
-fun describeSearch(query: String, tab: String, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, Launch>, now: Long, settings: SearchSettings) =
+fun describeSearch(query: String, tab: String, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, List<Long>>, now: Long, settings: SearchSettings) =
     search(query, enumNamed<SearchTab>(tab) ?: SearchTab.All, apps, actions, recents, now, settings).take(20).joinToString("\n") {
         when (it) {
             is SearchResult.App -> "App: ${it.app.label}"

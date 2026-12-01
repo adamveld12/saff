@@ -37,7 +37,8 @@ abstract class AssistantTools : AppFunctionService() {
 
     /** Stores [apps] as the apps of [d]: the hot bar lives in the search settings, a drawer in its own store. */
     private suspend fun saveApps(d: DrawerContent, apps: List<AppId>) =
-        if (d.id == HOT_BAR_ID) { app.searchSettings.save(app.searchSettings.settings().copy(hotBar = apps)); describeWrite(true) }
+        if (d.id == HOT_BAR_ID && app.searchSettings.settings().hotBarMostUsed) HOT_BAR_MOST_USED_REFUSAL
+        else if (d.id == HOT_BAR_ID) { app.searchSettings.save(app.searchSettings.settings().copy(hotBar = apps)); describeWrite(true) }
         else describeWrite(app.drawers.setApps(d.id, apps))
 
     private suspend fun renamed(d: DrawerContent, name: String) = if (alreadyNamed(d, name)) "Already named ${d.label}" else named(name) { describeSave(app.drawers.rename(d.id, it)) }
@@ -262,7 +263,7 @@ abstract class AssistantTools : AppFunctionService() {
     suspend fun openApp(app: String): String {
         val entry = appNamed(this.app.apps.cached(), app) ?: return "No installed app named $app"
         if (!this.app.apps.launch(entry.id, null)) return "Couldn't open ${entry.label}"
-        this.app.searchSettings.recordLaunch(entry.id, this.app.clock.nowMillis(), this.app.searchSettings.settings().halfLife)
+        this.app.searchSettings.recordLaunch(entry.id, this.app.clock.nowMillis())
         return "Opened ${entry.label}"
     }
 
