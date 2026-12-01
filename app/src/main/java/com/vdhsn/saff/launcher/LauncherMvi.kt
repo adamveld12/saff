@@ -600,6 +600,6 @@ fun classifySwipe(dx: Float, dy: Float, vy: Float, minDistance: Float, minVeloci
 /** A refusal turns photos off for the model version that refused; a new version turns them back on. */
 private fun photoSettings(state: LauncherState, event: ChatEvent) = when {
     event == ChatEvent.ImagesUnsupported -> state.settings.copy(imagesSupported = false, imagesModel = state.chat.modelVersion)
-    event is ChatEvent.ModelChecked && event.check.version != null && event.check.version != state.settings.imagesModel -> state.settings.copy(imagesSupported = true)
+    event is ChatEvent.ModelChecked && event.check.version != null && state.settings.imagesModel != null && event.check.version != state.settings.imagesModel -> state.settings.copy(imagesSupported = true)
     else -> state.settings
 }
