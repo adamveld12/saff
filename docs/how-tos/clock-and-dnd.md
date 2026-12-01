@@ -6,6 +6,7 @@ The [assistant](assistant) can set timers and alarms in your default clock app a
 
 - **Set a timer** sends a countdown of 1 second to 24 hours, with an optional label, to the clock app without opening it.
 - **Set an alarm** takes a time in 24 hour form, an optional label and optional days to repeat on: full names (Monday), 3 letter abbreviations (Mon), or `weekdays`, `weekends` and `daily`. Without days it rings once.
+- Asking for the exact same timer or alarm again within one reply is refused ("Already sent that this turn"), so a confused assistant can't set it twice.
 - The assistant says it "sent" the timer or alarm to the clock app: Android can silently block the clock app from starting in the background, so check the clock app if it matters.
 - **Show timers** and **Show alarms** open the clock app. The assistant can't list or cancel timers and alarms itself, so cancel them there.
 

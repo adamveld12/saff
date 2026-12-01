@@ -157,6 +157,7 @@ class MlKitAgentAssistantService(
     ).also { runner = it }
 
     override fun ask(text: String) = flow {
+        app.turnLog.begin()
         val dev = app.searchSettings.settings().devMode
         emitAll(runner().getOrCreateSession("chat").runAsync(Content.builder().text(withContext(context(), text)).build()).transform { raw ->
             if (dev) Log.d(TAG, rawEventLog(raw))

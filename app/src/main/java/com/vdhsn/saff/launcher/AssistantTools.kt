@@ -309,6 +309,9 @@ abstract class AssistantTools : AppFunctionService() {
     private suspend fun clock(request: Result<ClockRequest>, done: String) =
         request.fold({ if (app.systemApps.clock(it)) done else "No clock app can handle this" }, { it.message.orEmpty() })
 
+    /** Refuses a call identical to one already sent this turn; [call] is its tool and arguments. */
+    private suspend fun oncePerTurn(call: String, action: suspend () -> String) = if (app.turnLog.seen(call)) "Already sent that this turn" else action()
+
     /**
      * Starts a countdown timer in the clock app, without opening it.
      *
@@ -318,7 +321,9 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun setTimer(seconds: Int, label: String): String =
-        confirmed("setTimer", mapOf("seconds" to seconds.toString(), "label" to label)) { clock(timerRequest(seconds, label), "Sent the $seconds second timer to the clock app") }
+        oncePerTurn("setTimer $seconds $label") {
+            confirmed("setTimer", mapOf("seconds" to seconds.toString(), "label" to label)) { clock(timerRequest(seconds, label), "Sent the $seconds second timer to the clock app").also { app.turnLog.record("setTimer $seconds $label") } }
+        }
 
     /**
      * Sets an alarm in the clock app, without opening it.
@@ -331,7 +336,9 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun setAlarm(hour: Int, minute: Int, label: String, days: String): String =
-        confirmed("setAlarm", mapOf("time" to "%02d:%02d".format(hour, minute), "label" to label, "days" to days)) { clock(alarmRequest(hour, minute, label, days), "Sent the %02d:%02d alarm to the clock app".format(hour, minute)) }
+        oncePerTurn("setAlarm $hour $minute $label $days") {
+            confirmed("setAlarm", mapOf("time" to "%02d:%02d".format(hour, minute), "label" to label, "days" to days)) { clock(alarmRequest(hour, minute, label, days), "Sent the %02d:%02d alarm to the clock app".format(hour, minute)).also { app.turnLog.record("setAlarm $hour $minute $label $days") } }
+        }
 
     /** Opens the clock app on its timers, to see or cancel them; they can't be listed or cancelled from here. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
