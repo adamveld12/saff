@@ -77,7 +77,10 @@ private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to 
     "For several renames or several apps to add, use renameDrawers or addAppsToDrawer once instead of repeating the single-item tools. " +
     "Don't make changes that wouldn't change anything. " +
     "Format replies with only **bold**, *italic*, '- ' bullet lines and the → arrow. Never use LaTeX, tables, headings or code blocks. " +
-    "To open an app, use openApp. To search the web, use openWebSearch; search only looks things up inside the launcher."
+    "To open an app, use openApp. To search the web, use openWebSearch; search only looks things up inside the launcher. " +
+    "For device actions (torch, brightness, Do Not Disturb, maps, navigation, calling, texting, email, sharing text, music) call findActions with a short keyword, " +
+    "then runAction with the id and the parameters as JSON, such as {\"query\": \"coffee\"}; never guess an id or parameter. " +
+    "If a required parameter is missing, ask the user for it."
 
 /** Gemini Nano through the ML Kit agent API; its tools are [AssistantTools], run as app functions. */
 class MlKitAgentAssistantService(

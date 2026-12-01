@@ -2,25 +2,117 @@ package com.vdhsn.saff.launcher
 
 import android.content.Intent
 import android.provider.Settings
+import android.view.KeyEvent
+import java.net.URLEncoder
 import kotlin.math.roundToInt
 
-private fun action(id: String, label: String, keywords: String, fallbacks: List<String>, kind: ActionKind = ActionKind.Open, permission: ActionPermission? = null, panel: String? = null) =
-    SearchAction(id, label, keywords.split(", "), kind, permission, fallbacks, panel)
+enum class ActionKind { Toggle, Slider, Open }
 
+/** How much a run matters, for the assistant's approval setting: Read only opens something to look at, Edit changes device state, Destructive loses data. */
+enum class ApprovalTier { Read, Edit, Destructive }
+
+/** An input the action takes; the assistant passes it by [name]. */
+data class ActionParam(val name: String, val description: String, val required: Boolean = true)
+
+/** An intent to start: [uri] and [type] are its data, [extras] its string extras, [chooser] wraps it in the system app chooser. */
+data class IntentSpec(val action: String, val uri: String? = null, val type: String? = null, val extras: Map<String, String> = emptyMap(), val chooser: Boolean = false)
+
+/**
+ * One entry of the catalog that search and the assistant share.
+ * [build] turns the args into what to do, or an error to show as is. The action exists only when [requires] holds and, if [probe] is not empty, one of its intents resolves.
+ * [permission] is the one the Search settings page asks for.
+ */
+data class SearchAction(
+    val id: String,
+    val label: String,
+    val keywords: List<String>,
+    val kind: ActionKind,
+    val permission: ActionPermission?,
+    val params: List<ActionParam>,
+    val tier: ApprovalTier,
+    val probe: List<IntentSpec>,
+    val requires: (DeviceState) -> Boolean,
+    val build: (Map<String, String>, DeviceState) -> Result<ActionEffect>,
+)
+
+private fun action(
+    id: String, label: String, keywords: String, kind: ActionKind = ActionKind.Open, permission: ActionPermission? = null, params: List<ActionParam> = emptyList(),
+    tier: ApprovalTier = ApprovalTier.Read, probe: List<IntentSpec> = emptyList(), requires: (DeviceState) -> Boolean = { true }, build: (Map<String, String>, DeviceState) -> Result<ActionEffect>,
+) = SearchAction(id, label, keywords.split(", "), kind, permission, params, tier, probe, requires, build)
+
+private fun openSettings(panel: String?, fallbacks: List<String>, device: DeviceState) =
+    Result.success(ActionEffect.Open(listOfNotNull(panel.takeIf { device.panels }) + fallbacks + Settings.ACTION_SETTINGS))
+
+/** Opens a Settings panel or page: [panel] is preferred from API 29, then [fallbacks] from specific to broad. */
+private fun settingsAction(id: String, label: String, keywords: String, fallbacks: List<String>, panel: String? = null) =
+    action(id, label, keywords) { _, device -> openSettings(panel, fallbacks, device) }
+
+private fun flag(args: Map<String, String>, name: String, current: Boolean) =
+    args[name]?.let { it.toBooleanStrictOrNull()?.let { on -> Result.success(on) } ?: Result.failure(IllegalArgumentException("$name must be true or false")) } ?: Result.success(!current)
+
+private fun enc(text: String) = URLEncoder.encode(text, "UTF-8")
+
+private fun extras(vararg pairs: Pair<String, String?>) = pairs.mapNotNull { (key, value) -> value?.takeIf { it.isNotBlank() }?.let { key to it } }.toMap()
+
+private fun launch(vararg attempts: IntentSpec) = Result.success(ActionEffect.StartIntent(attempts.toList()))
+
+private fun mediaAction(id: String, label: String, keywords: String, key: Int) =
+    action(id, label, keywords, tier = ApprovalTier.Edit) { _, device ->
+        if (key == KeyEvent.KEYCODE_MEDIA_PLAY || device.musicActive) Result.success(ActionEffect.MediaKey(key)) else Result.failure(IllegalStateException("Nothing is playing"))
+    }
+
+private val QUERY = ActionParam("query", "What to look for, such as a place or an address")
+
+/** Adding an action is one entry here; keep the keywords short, since the assistant finds actions by them. */
 val SEARCH_ACTIONS = listOf(
     // A torch has no settings page, so only the Settings home is left.
-    action("flashlight", "Flashlight", "torch, light, flash, lamp", emptyList(), ActionKind.Toggle),
-    action("brightness", "Brightness", "screen, dim, bright, backlight", listOf(Settings.ACTION_DISPLAY_SETTINGS), ActionKind.Slider, ActionPermission.WriteSettings),
-    action("wifi", "Wi-Fi", "wifi, wireless, internet, network", listOf(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS), panel = Settings.Panel.ACTION_INTERNET_CONNECTIVITY),
-    action("bluetooth", "Bluetooth", "pair, headphones, devices", listOf(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)),
-    action("airplane", "Airplane mode", "flight, plane, offline", listOf(Settings.ACTION_AIRPLANE_MODE_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)),
-    action("battery", "Battery", "power, charge, usage", listOf(Intent.ACTION_POWER_USAGE_SUMMARY)),
-    action("battery_saver", "Battery saver", "power saving, low power", listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY)),
-    action("display", "Display", "screen, dark mode, theme, font size", listOf(Settings.ACTION_DISPLAY_SETTINGS)),
-    action("sound", "Sound", "volume, ringer, audio, mute, silent", listOf(Settings.ACTION_SOUND_SETTINGS), panel = Settings.Panel.ACTION_VOLUME),
-    action("notifications", "Notifications", "alerts, badges", listOf(Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS)),
-    action("dnd", "Do Not Disturb", "dnd, silence, focus, quiet", listOf(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS, Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), ActionKind.Toggle, ActionPermission.NotificationPolicy),
-    action("location", "Location", "gps, position, maps", listOf(Settings.ACTION_LOCATION_SOURCE_SETTINGS)),
+    action("flashlight", "Flashlight", "torch, light, flash, lamp", ActionKind.Toggle, params = listOf(ActionParam("on", "true or false; leave out to toggle", required = false)), tier = ApprovalTier.Edit, requires = { it.hasTorch }) { args, device ->
+        flag(args, "on", device.torchOn).map { ActionEffect.SetTorch(it) }
+    },
+    action("brightness", "Brightness", "screen, dim, bright, backlight", ActionKind.Slider, ActionPermission.WriteSettings, listOf(ActionParam("level", "0 to 100; leave out to open Display settings", required = false)), ApprovalTier.Edit) { args, device ->
+        val level = args["level"]?.toIntOrNull()?.takeIf { it in 0..100 }
+        when {
+            args["level"] != null && level == null -> Result.failure(IllegalArgumentException("level must be a number from 0 to 100"))
+            level != null && device.canWriteSettings -> Result.success(ActionEffect.SetBrightness(level / 100f))
+            else -> openSettings(null, listOf(Settings.ACTION_DISPLAY_SETTINGS), device)
+        }
+    },
+    settingsAction("wifi", "Wi-Fi", "wifi, wireless, internet, network", listOf(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS), Settings.Panel.ACTION_INTERNET_CONNECTIVITY),
+    settingsAction("bluetooth", "Bluetooth", "pair, headphones, devices", listOf(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)),
+    settingsAction("airplane", "Airplane mode", "flight, plane, offline", listOf(Settings.ACTION_AIRPLANE_MODE_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)),
+    settingsAction("battery", "Battery", "power, charge, usage", listOf(Intent.ACTION_POWER_USAGE_SUMMARY)),
+    settingsAction("battery_saver", "Battery saver", "power saving, low power", listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY)),
+    settingsAction("display", "Display", "screen, dark mode, theme, font size", listOf(Settings.ACTION_DISPLAY_SETTINGS)),
+    settingsAction("sound", "Sound", "volume, ringer, audio, mute, silent", listOf(Settings.ACTION_SOUND_SETTINGS), Settings.Panel.ACTION_VOLUME),
+    settingsAction("notifications", "Notifications", "alerts, badges", listOf(Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS)),
+    action("dnd", "Do Not Disturb", "dnd, silence, focus, quiet", ActionKind.Toggle, ActionPermission.NotificationPolicy, listOf(ActionParam("on", "true or false; leave out to toggle", required = false)), ApprovalTier.Edit) { args, device ->
+        if (device.canControlDnd) flag(args, "on", device.dndOn).map { ActionEffect.SetDnd(it) }
+        else openSettings(null, listOf(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS, Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), device)
+    },
+    settingsAction("location", "Location", "gps, position, maps", listOf(Settings.ACTION_LOCATION_SOURCE_SETTINGS)),
+    action("maps", "Maps", "map, place, address, find, show", params = listOf(QUERY), probe = listOf(IntentSpec(Intent.ACTION_VIEW, "geo:0,0"))) { args, _ ->
+        launch(IntentSpec(Intent.ACTION_VIEW, "geo:0,0?q=${enc(args.getValue("query"))}"))
+    },
+    action("navigate", "Navigate", "directions, route, drive, go to, gps", params = listOf(ActionParam("destination", "A place or an address")), probe = listOf(IntentSpec(Intent.ACTION_VIEW, "google.navigation:q=x"), IntentSpec(Intent.ACTION_VIEW, "geo:0,0"))) { args, _ ->
+        val destination = enc(args.getValue("destination"))
+        launch(IntentSpec(Intent.ACTION_VIEW, "google.navigation:q=$destination"), IntentSpec(Intent.ACTION_VIEW, "geo:0,0?q=$destination"))
+    },
+    action("dial", "Dial", "call, phone, ring", params = listOf(ActionParam("number", "The phone number")), probe = listOf(IntentSpec(Intent.ACTION_DIAL, "tel:0"))) { args, _ ->
+        launch(IntentSpec(Intent.ACTION_DIAL, "tel:${args.getValue("number").filterNot { it.isWhitespace() }}"))
+    },
+    action("sms", "Text message", "sms, text, message, send", params = listOf(ActionParam("number", "The phone number"), ActionParam("message", "What to write", required = false)), probe = listOf(IntentSpec(Intent.ACTION_SENDTO, "smsto:0"))) { args, _ ->
+        launch(IntentSpec(Intent.ACTION_SENDTO, "smsto:${args.getValue("number").filterNot { it.isWhitespace() }}", extras = extras("sms_body" to args["message"])))
+    },
+    action("email", "Email", "mail, compose, write, send", params = listOf(ActionParam("to", "The email address"), ActionParam("subject", "The subject", required = false), ActionParam("body", "What to write", required = false)), probe = listOf(IntentSpec(Intent.ACTION_SENDTO, "mailto:a@b.c"))) { args, _ ->
+        launch(IntentSpec(Intent.ACTION_SENDTO, "mailto:${args.getValue("to").trim()}", extras = extras(Intent.EXTRA_SUBJECT to args["subject"], Intent.EXTRA_TEXT to args["body"])))
+    },
+    action("share", "Share text", "send, share, copy", params = listOf(ActionParam("text", "The text to share")), probe = listOf(IntentSpec(Intent.ACTION_SEND, type = "text/plain"))) { args, _ ->
+        launch(IntentSpec(Intent.ACTION_SEND, type = "text/plain", extras = mapOf(Intent.EXTRA_TEXT to args.getValue("text")), chooser = true))
+    },
+    mediaAction("media_play", "Play", "music, resume, media, song", KeyEvent.KEYCODE_MEDIA_PLAY),
+    mediaAction("media_pause", "Pause", "music, stop, media, song", KeyEvent.KEYCODE_MEDIA_PAUSE),
+    mediaAction("media_next", "Next track", "music, skip, media, song", KeyEvent.KEYCODE_MEDIA_NEXT),
+    mediaAction("media_previous", "Previous track", "music, back, media, song", KeyEvent.KEYCODE_MEDIA_PREVIOUS),
 )
 
 /** What the device reports about the actions that show or change state. */
@@ -41,6 +133,10 @@ data class DeviceState(
     val torchLevel: Int = 1,
     /** Highest torch strength; 1 when the strength cannot be set (before API 33). */
     val torchMax: Int = 1,
+    /** Something is playing audio, so media keys have a player to reach. */
+    val musicActive: Boolean = false,
+    /** Ids of the actions whose intent an installed app handles. */
+    val resolvable: Set<String> = emptySet(),
 )
 
 /** In the order the Search settings page walks through them. */
@@ -75,21 +171,40 @@ val OWN_PACKAGE_PAGES = setOf(Settings.ACTION_MANAGE_WRITE_SETTINGS, Settings.AC
 /** The torch strength level for a slider [fraction] of 0..1. */
 fun torchLevel(fraction: Float, max: Int) = (fraction * max).roundToInt().coerceIn(1, max)
 
-/** The catalog without actions this device cannot do. */
-fun availableActions(device: DeviceState) = SEARCH_ACTIONS.filter { it.id != "flashlight" || device.hasTorch }
+/** Whether the action takes an input it cannot do without. */
+fun needsInput(action: SearchAction) = action.params.any { it.required }
+
+/** The catalog without actions this device cannot do; those that [needsInput] only when [withInput]. */
+fun availableActions(device: DeviceState, withInput: Boolean) =
+    SEARCH_ACTIONS.filter { it.requires(device) && (it.probe.isEmpty() || it.id in device.resolvable) && (withInput || !needsInput(it)) }
 
 sealed interface ActionEffect {
     data class SetTorch(val on: Boolean) : ActionEffect
     data class SetDnd(val on: Boolean) : ActionEffect
+    data class SetBrightness(val fraction: Float) : ActionEffect
     /** Settings intent actions to try in order; the first the device resolves wins. */
     data class Open(val intentActions: List<String>) : ActionEffect
+    /** Intents to try in order; the first an app handles wins. */
+    data class StartIntent(val attempts: List<IntentSpec>) : ActionEffect
+    data class MediaKey(val code: Int) : ActionEffect
 }
 
-/** Does the action in place when the device allows it, else opens its panel or settings page. The brightness slider is inline; tapping its row opens Display settings. */
-fun actionEffect(action: SearchAction, device: DeviceState): ActionEffect = when {
-    action.id == "flashlight" -> ActionEffect.SetTorch(!device.torchOn)
-    action.id == "dnd" && device.canControlDnd -> ActionEffect.SetDnd(!device.dndOn)
-    else -> ActionEffect.Open(listOfNotNull(action.panel.takeIf { device.panels }) + action.fallbacks + Settings.ACTION_SETTINGS)
+/** What to do for [action] with [args], else why it can't: names the required params that are missing. Does the action in place when the device allows it, else opens its panel or settings page. */
+fun actionEffect(action: SearchAction, args: Map<String, String>, device: DeviceState): Result<ActionEffect> {
+    val missing = action.params.filter { it.required && args[it.name].isNullOrBlank() }
+    return if (missing.isNotEmpty()) Result.failure(IllegalArgumentException("Missing ${missing.joinToString { it.name }}")) else action.build(args, device)
+}
+
+/** One line per action for the assistant: id, label and its parameters, required ones starred. */
+fun describeActions(actions: List<SearchAction>) = actions.joinToString("\n") { action ->
+    "${action.id}: ${action.label}" + action.params.joinToString("") { "; ${it.name}${if (it.required) "*" else ""}: ${it.description}" }
+}.ifEmpty { "No matching actions" }
+
+/** The args of a runAction call: a JSON object of string values; null when it is not one. */
+fun parseArgs(json: String): Map<String, String>? = try {
+    json.trim().ifEmpty { "{}" }.let { org.json.JSONObject(it) }.let { obj -> obj.keys().asSequence().associateWith { obj.get(it).toString() } }
+} catch (_: org.json.JSONException) {
+    null
 }
 
 /** The result row's title; toggles show their state, e.g. "Flashlight · On". */

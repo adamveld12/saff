@@ -12,10 +12,12 @@ import android.net.Uri
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -40,11 +42,31 @@ interface ActionsService {
     fun setDnd(on: Boolean): Boolean
     /** Starts the first of the Settings screens or panels in [intentActions] that the device handles; false if none does. */
     fun open(intentActions: List<String>): Boolean
+    /** Starts the first of [attempts] that an app handles; false if none does. */
+    fun startIntent(attempts: List<IntentSpec>): Boolean
+    /** Sends a media key press to the active player. */
+    fun mediaKey(code: Int): Boolean
+}
+
+/** Does [effect]; false if the device refused. */
+fun ActionsService.perform(effect: ActionEffect) = when (effect) {
+    is ActionEffect.SetTorch -> setTorch(effect.on)
+    is ActionEffect.SetDnd -> setDnd(effect.on)
+    is ActionEffect.SetBrightness -> setBrightness(effect.fraction)
+    is ActionEffect.Open -> open(effect.intentActions)
+    is ActionEffect.StartIntent -> startIntent(effect.attempts)
+    is ActionEffect.MediaKey -> mediaKey(effect.code)
 }
 
 class SystemActionsService(private val context: Context) : ActionsService {
     private val camera = context.getSystemService(CameraManager::class.java)
     private val notifications = context.getSystemService(NotificationManager::class.java)
+    private val audio = context.getSystemService(AudioManager::class.java)
+
+    private fun intentOf(spec: IntentSpec) = Intent(spec.action).apply {
+        if (spec.uri != null && spec.type != null) setDataAndType(Uri.parse(spec.uri), spec.type) else if (spec.uri != null) data = Uri.parse(spec.uri) else if (spec.type != null) type = spec.type
+        spec.extras.forEach { (key, value) -> putExtra(key, value) }
+    }
 
     private val torchId: String? by lazy {
         try {
@@ -80,6 +102,8 @@ class SystemActionsService(private val context: Context) : ActionsService {
                     torchId != null,
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && torchMax > 1 && torchId != null) camera.getTorchStrengthLevel(torchId!!) else 1,
                     torchMax,
+                    audio.isMusicActive,
+                    SEARCH_ACTIONS.filter { action -> action.probe.any { intentOf(it).resolveActivity(context.packageManager) != null } }.mapTo(HashSet()) { it.id },
                 ),
             )
         }
@@ -156,6 +180,24 @@ class SystemActionsService(private val context: Context) : ActionsService {
         } catch (_: SecurityException) {
             false
         }
+    }
+
+    override fun startIntent(attempts: List<IntentSpec>) = attempts.any {
+        try {
+            val intent = intentOf(it)
+            context.startActivity((if (it.chooser) Intent.createChooser(intent, null) else intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    override fun mediaKey(code: Int): Boolean {
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+        return true
     }
 
     private companion object { const val MAX_BRIGHTNESS = 255 }

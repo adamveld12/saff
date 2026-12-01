@@ -284,11 +284,18 @@ private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer", "se
 
 private val editTools = listOf("createDrawer", "setDrawerLayout", "setDrawerPinned", "setDrawerLabels", "addAppsToDrawer", "reorderDrawers", "reorderAppsInDrawer")
 
-/** Whether [tool] asks first under [approval]. Matches by suffix, as discovered tool names may carry a prefix. */
-fun needsConfirmation(tool: String, approval: AssistantApproval) = when (approval) {
+/** The tier of [tool]. Matches by suffix, as discovered tool names may carry a prefix. */
+fun toolTier(tool: String) = when {
+    destructiveTools.any { tool.endsWith(it) } -> ApprovalTier.Destructive
+    editTools.any { tool.endsWith(it) } -> ApprovalTier.Edit
+    else -> ApprovalTier.Read
+}
+
+/** Whether a call of [tier] (by default that of [tool]) asks first under [approval]. */
+fun needsConfirmation(tool: String, approval: AssistantApproval, tier: ApprovalTier = toolTier(tool)) = when (approval) {
     AssistantApproval.Never -> false
-    AssistantApproval.Destructive -> destructiveTools.any { tool.endsWith(it) }
-    AssistantApproval.All -> (destructiveTools + editTools).any { tool.endsWith(it) }
+    AssistantApproval.Destructive -> tier == ApprovalTier.Destructive
+    AssistantApproval.All -> tier != ApprovalTier.Read
 }
 
 fun drawerNamed(drawers: List<DrawerContent>, label: String) = drawers.find { it.label.equals(label.trim(), ignoreCase = true) }

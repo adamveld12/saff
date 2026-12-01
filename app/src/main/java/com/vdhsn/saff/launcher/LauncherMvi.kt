@@ -299,12 +299,14 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
     is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted), micBlocked = event.blocked).let { if (event.granted) askDone(it) else ask(it, null, false) }
-    is LauncherEvent.ActionClicked, is LauncherEvent.WebSearchRequested, LauncherEvent.ModelCheckRequested, LauncherEvent.CatalogRequested, LauncherEvent.WebsiteRequested -> state
+    is LauncherEvent.WebSearchRequested, LauncherEvent.ModelCheckRequested, LauncherEvent.CatalogRequested, LauncherEvent.WebsiteRequested -> state
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     is LauncherEvent.SearchSettingsChanged -> withSettings(state, event.settings)
     is LauncherEvent.SearchSettingsLoaded -> withSettings(state, event.settings)
     is LauncherEvent.RecentsChanged -> state.copy(recents = event.recents, recentsAt = event.at)
     LauncherEvent.RecentsCleared -> state.copy(recents = emptyMap())
+    // An action that needs input hands over to the assistant, with its label ready to be completed.
+    is LauncherEvent.ActionClicked -> SEARCH_ACTIONS.find { it.id == event.id && needsInput(it) }?.let { state.copy(searchTab = SearchTab.Assistant, query = "${it.label}: ", viewed = null) } ?: state
     LauncherEvent.ResultOpened -> closeSearch(state)
     // The mic button only shows once the microphone permission is granted.
     is LauncherEvent.MicClicked -> when {

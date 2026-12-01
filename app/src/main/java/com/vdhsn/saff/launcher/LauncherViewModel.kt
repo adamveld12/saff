@@ -169,13 +169,11 @@ class LauncherViewModel(
             LauncherEvent.ClockClicked -> if (!systemApps.openClock()) send(LauncherEvent.ActionFailed("No clock app found"))
             LauncherEvent.WallpaperPickerRequested -> if (!systemApps.openWallpaperPicker()) send(LauncherEvent.ActionFailed("No wallpaper app found"))
             LauncherEvent.DateClicked -> if (!systemApps.openCalendar()) send(LauncherEvent.ActionFailed("No calendar app found"))
-            is LauncherEvent.ActionClicked -> SEARCH_ACTIONS.find { it.id == event.id }?.let {
-                val done = when (val effect = actionEffect(it, state.device)) {
-                    is ActionEffect.SetTorch -> actions.setTorch(effect.on)
-                    is ActionEffect.SetDnd -> actions.setDnd(effect.on)
-                    is ActionEffect.Open -> actions.open(effect.intentActions).also { opened -> if (opened) send(LauncherEvent.ResultOpened) }
-                }
-                if (!done) send(LauncherEvent.ActionFailed("Couldn't run ${it.label}"))
+            is LauncherEvent.ActionClicked -> SEARCH_ACTIONS.find { it.id == event.id && !needsInput(it) }?.let { action ->
+                actionEffect(action, emptyMap(), state.device).fold({ effect ->
+                    if (!actions.perform(effect)) send(LauncherEvent.ActionFailed("Couldn't run ${action.label}"))
+                    else if (effect is ActionEffect.Open || effect is ActionEffect.StartIntent) send(LauncherEvent.ResultOpened)
+                }, { send(LauncherEvent.ActionFailed(it.message.orEmpty())) })
             }
             is LauncherEvent.VoiceHeard -> if (event.voice == VoiceEvent.Failed) send(LauncherEvent.ActionFailed("Didn't catch that"))
             is LauncherEvent.SearchSettingsChanged -> {

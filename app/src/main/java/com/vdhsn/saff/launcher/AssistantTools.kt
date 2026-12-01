@@ -19,8 +19,8 @@ abstract class AssistantTools : AppFunctionService() {
     private val app get() = application as SaffApp
 
     /** Runs [action] only once the user agrees, when the approval setting asks for [tool]. */
-    private suspend fun confirmed(tool: String, args: Map<String, String>, renames: List<Pair<String, String>> = emptyList(), action: suspend () -> String) =
-        if (needsConfirmation(tool, app.searchSettings.settings().assistantApproval) &&
+    private suspend fun confirmed(tool: String, args: Map<String, String>, renames: List<Pair<String, String>> = emptyList(), tier: ApprovalTier = toolTier(tool), action: suspend () -> String) =
+        if (needsConfirmation(tool, app.searchSettings.settings().assistantApproval, tier) &&
             !app.confirmations.confirm(Confirmation(tool, args, renames))
         ) "Cancelled by the user" else action()
 
@@ -251,7 +251,33 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.cached(), availableActions(app.actions.deviceState().first()), app.searchSettings.recents(), app.clock.nowMillis(), app.searchSettings.settings())
+    suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.cached(), availableActions(app.actions.deviceState().first(), withInput = true), app.searchSettings.recents(), app.clock.nowMillis(), app.searchSettings.settings())
+
+    /**
+     * Finds device actions by keyword, like the search bar does, such as torch, brightness, map, call, text or music. Gives up to 5 as "id: label; parameter: description", required parameters starred. Run one with runAction.
+     *
+     * @param query A short keyword, such as torch or map
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun findActions(query: String): String =
+        describeActions(rankedActions(availableActions(app.actions.deviceState().first(), withInput = true), query).take(MAX_FOUND_ACTIONS).map { it.second })
+
+    /**
+     * Runs a device action found with findActions: toggles the torch, sets brightness, opens maps, the dialer, a text or email draft, or the share sheet, or controls music.
+     *
+     * @param id The action's id, as findActions shows it
+     * @param args The action's parameters as a JSON object of text values, for example {"query": "coffee near me"}; {} when it has none
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun runAction(id: String, args: String): String {
+        val device = app.actions.deviceState().first()
+        val action = availableActions(device, withInput = true).find { it.id == id.trim() } ?: return "No action with id $id"
+        val parsed = parseArgs(args) ?: return "args must be a JSON object of text values"
+        val effect = actionEffect(action, parsed, device).getOrElse { return it.message.orEmpty() }
+        return confirmed("runAction", mapOf("action" to action.label) + parsed, tier = action.tier) { if (app.actions.perform(effect)) "Done" else "Couldn't run ${action.label}" }
+    }
 
     /**
      * Opens an installed app.
@@ -280,5 +306,6 @@ abstract class AssistantTools : AppFunctionService() {
 
     private companion object {
         val drawerWrites = Mutex()
+        const val MAX_FOUND_ACTIONS = 5
     }
 }
