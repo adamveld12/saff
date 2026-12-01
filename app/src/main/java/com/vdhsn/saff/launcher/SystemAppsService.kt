@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.AlarmClock
+import android.provider.CalendarContract
 
 interface SystemAppsService {
     /** Opens the default clock app; false if there is none. */
@@ -17,6 +18,8 @@ interface SystemAppsService {
     fun openUrl(url: String): Boolean
     /** Sends [request] to the default clock app; false if there is none. */
     fun clock(request: ClockRequest): Boolean
+    /** Opens the calendar app's new event screen with [extras] filled in; false if there is none. */
+    fun insertEvent(extras: Map<String, Any>): Boolean
 }
 
 class IntentSystemAppsService(private val context: Context) : SystemAppsService {
@@ -37,16 +40,21 @@ class IntentSystemAppsService(private val context: Context) : SystemAppsService 
 
     override fun openUrl(url: String) = start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
-    override fun clock(request: ClockRequest) = start(Intent(request.action).apply {
-        request.extras.forEach { (key, value) ->
+    override fun clock(request: ClockRequest) = start(Intent(request.action).putExtras(request.extras))
+
+    override fun insertEvent(extras: Map<String, Any>) = start(Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).putExtras(extras))
+
+    private fun Intent.putExtras(extras: Map<String, Any>) = apply {
+        extras.forEach { (key, value) ->
             when (value) {
                 is Int -> putExtra(key, value)
+                is Long -> putExtra(key, value)
                 is Boolean -> putExtra(key, value)
                 is String -> putExtra(key, value)
                 is ArrayList<*> -> putIntegerArrayListExtra(key, value.filterIsInstance<Int>().let { ArrayList(it) })
             }
         }
-    })
+    }
 
     private fun start(intent: Intent) = try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

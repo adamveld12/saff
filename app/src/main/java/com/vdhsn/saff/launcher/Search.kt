@@ -73,6 +73,8 @@ data class SearchSettings(
     val imagesSupported: Boolean = true,
     /** The model version that refused photos; a different one later means the model was updated, so photos are tried again. */
     val imagesModel: String? = null,
+    /** The calendars the assistant may read; null means every visible one. */
+    val calendarIds: Set<Long>? = null,
 )
 
 /** AICore's model tracks: Stable ships with the phone; Preview needs the AICore Developer Preview. */
