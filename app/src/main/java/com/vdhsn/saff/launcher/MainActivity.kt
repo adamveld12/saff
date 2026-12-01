@@ -3,6 +3,11 @@ package com.vdhsn.saff.launcher
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.core.content.FileProvider
+import androidx.core.content.IntentCompat
+import java.io.File
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import android.content.res.Configuration
@@ -35,6 +40,7 @@ import com.vdhsn.saff.launcher.ui.DrawerSettingsScreen
 import com.vdhsn.saff.launcher.ui.Dialogs
 import com.vdhsn.saff.launcher.ui.HomeScreen
 import com.vdhsn.saff.launcher.ui.LocalCachedIcon
+import com.vdhsn.saff.launcher.ui.LocalPhotoRequester
 import com.vdhsn.saff.launcher.ui.LocalWidgetHost
 import com.vdhsn.saff.launcher.ui.SearchScreen
 import com.vdhsn.saff.launcher.ui.SearchSettingsScreen
@@ -69,11 +75,31 @@ class MainActivity : ComponentActivity() {
         override fun requestMicrophone() = microphonePrompt.launch(Manifest.permission.RECORD_AUDIO)
     }
 
+    private var cameraUri: Uri? = null
+    private val cameraResult = registerForActivityResult(ActivityResultContracts.TakePicture()) { taken -> if (taken) cameraUri?.let { attach(it) } }
+    private val galleryResult = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(::attach) }
+    private val photos = object : PhotoRequester {
+        override fun camera() {
+            val file = File(cacheDir, "photos").apply { mkdirs() }.let { File.createTempFile("photo", ".jpg", it) }
+            cameraUri = FileProvider.getUriForFile(this@MainActivity, "$packageName.photos", file).also(cameraResult::launch)
+        }
+        override fun gallery() = galleryResult.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
+    private fun attach(uri: Uri) = viewModel.send(LauncherEvent.Chat(ChatEvent.Attach(uri.toString())))
+
+    /** A photo shared in from another app opens the assistant with it attached. */
+    private fun sharedPhoto(intent: Intent) {
+        if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("image/") != true) return
+        IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { viewModel.send(LauncherEvent.PhotoShared(it.toString())) }
+    }
+
     private val widgetResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { viewModel.send(LauncherEvent.WidgetResult(it.resultCode == RESULT_OK)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) sharedPhoto(intent)
         setContent {
             // The clock and mic loudness are collected apart, so their updates recompose only what shows them.
             val state by viewModel.screen.collectAsStateWithLifecycle()
@@ -106,7 +132,7 @@ class MainActivity : ComponentActivity() {
             }
             val overlay = overlayOpen(state)
             SaffronTheme {
-                CompositionLocalProvider(LocalCachedIcon provides cachedIcon, LocalWidgetHost provides (application as SaffApp).widgets) {
+                CompositionLocalProvider(LocalCachedIcon provides cachedIcon, LocalWidgetHost provides (application as SaffApp).widgets, LocalPhotoRequester provides photos) {
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.alpha(if (overlay) 0f else 1f)) { HomeScreen(state, viewModel::send, viewModel::icon) { now.value } }
                     if (overlay) Box(
@@ -159,5 +185,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (isHomeIntent(intent.action, intent.categories)) viewModel.send(LauncherEvent.HomePressed)
+        sharedPhoto(intent)
     }
 }

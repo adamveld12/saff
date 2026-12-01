@@ -30,6 +30,7 @@ You can also type in the **All** tab and tap **Ask the assistant: "..."** at the
 - Add, remove and reorder apps in a drawer.
 - Show how often you launch apps.
 - Set timers and alarms in your clock app, and open its timers or alarms. Do Not Disturb is one of the device actions above. See [Timers, alarms and Do Not Disturb](clock-and-dnd).
+- Read a photo you attach with **+**. See [Ask the assistant about a photo](assistant-photos).
 - Show or change search settings. It can't change the custom search URL or its own approval setting.
 
 Each change shows as a tool card in the chat. Tap **Show more** on a card to read a long result.
@@ -46,6 +47,7 @@ The assistant can make mistakes, so review its changes.
 
 ## Chat controls
 
+- **+** (button in the search bar) attaches a photo from the camera or gallery.
 - **New chat** (button in the search bar) starts a fresh conversation.
 - **Stop** ends a reply that is still streaming.
 - If a reply stops after too many steps, tap **Continue**.

@@ -207,7 +207,7 @@ class LauncherViewModel(
             is LauncherEvent.ChatOpened -> launchIo { history.load(event.id)?.let { send(LauncherEvent.ChatLoaded(it)) } }
             is LauncherEvent.ChatDeleted -> launchSave { history.delete(event.id) }
             LauncherEvent.HistoryWiped -> launchSave { history.clear() }
-            is LauncherEvent.OpenSearch -> {
+            is LauncherEvent.OpenSearch, is LauncherEvent.PhotoShared -> {
                 if (state.chat.model == ModelStatus.Unavailable) checkModel()
                 ensureModel(state)
             }
@@ -224,7 +224,7 @@ class LauncherViewModel(
                     if (startedChat(before.chat, state.chat)) send(LauncherEvent.Chat(ChatEvent.Started(clock.nowMillis())))
                     chatJob = viewModelScope.launch {
                         try {
-                            assistant.ask(state.chat.messages.last { it.fromUser }.text).collect { send(LauncherEvent.Chat(chatEventOf(it))) }
+                            assistant.ask(questionText(state.chat.messages.last { it.fromUser }.text), state.chat.sentImage).collect { send(LauncherEvent.Chat(chatEventOf(it))) }
                             send(LauncherEvent.Chat(ChatEvent.Done))
                         } catch (e: CancellationException) {
                             // A tool may be waiting for the user.

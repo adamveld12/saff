@@ -32,8 +32,8 @@ interface AssistantService {
     suspend fun toolNames(): List<String>
     /** Downloads the model, emitting its progress; a failure is thrown into the flow. */
     fun download(): Flow<DownloadProgress>
-    /** Streams the reply to [text]: text tokens and tool calls; the conversation continues across calls. A failure is thrown into the flow. */
-    fun ask(text: String): Flow<AssistantEvent>
+    /** Streams the reply to [text], with the photo at [image] when given: text tokens and tool calls; the conversation continues across calls. A failure is thrown into the flow. */
+    fun ask(text: String, image: String? = null): Flow<AssistantEvent>
     /** Emits when a tool waits for the user; [answer] resumes it. */
     fun confirmations(): Flow<Confirmation>
     fun answer(confirmed: Boolean)
@@ -51,8 +51,12 @@ private const val MAX_TURNS = 8
 private fun friendlyError(e: Throwable) = when (generateSequence(e) { it.cause }.filterIsInstance<GenAiException>().firstOrNull()?.errorCode) {
     GenAiException.ErrorCode.NOT_AVAILABLE -> "On-device AI is unavailable right now. Check AICore, or try again in a moment."
     GenAiException.ErrorCode.BUSY -> "On-device AI is busy. Try again in a moment."
+    GenAiException.ErrorCode.INVALID_INPUT_IMAGE -> "The model couldn't use that photo. Try another."
+    GenAiException.ErrorCode.NOT_SUPPORTED -> "This device's model can't read photos."
     else -> null
 }
+
+private fun hasCode(e: Throwable, code: Int) = generateSequence(e) { it.cause }.any { it is GenAiException && it.errorCode == code }
 
 private fun isMaxTurns(e: Throwable) = generateSequence(e) { it.cause }.any { it is GenAiException && it.errorCode == GenAiException.ErrorCode.MAX_TURNS_EXCEEDED }
 
@@ -156,16 +160,20 @@ class MlKitAgentAssistantService(
         model,
     ).also { runner = it }
 
-    override fun ask(text: String) = flow {
+    override fun ask(text: String, image: String?) = flow {
         app.turnLog.begin()
         val dev = app.searchSettings.settings().devMode
-        emitAll(runner().getOrCreateSession("chat").runAsync(Content.builder().text(withContext(context(), text)).build()).transform { raw ->
+        val photo = image?.let { app.images.load(it) ?: return@flow emit(AssistantEvent.Failed("Couldn't read that photo.")) }
+        val content = Content.builder().text(withContext(context(), text)).apply { photo?.let { image(it) } }.build()
+        emitAll(runner().getOrCreateSession("chat").runAsync(content).transform { raw ->
             if (dev) Log.d(TAG, rawEventLog(raw))
             rawKind(raw)?.let { emit(AssistantEvent.Raw(it)) }
             assistantEvent(raw)?.let { emit(it) }
         })
     }.catch { e ->
         when {
+            // ML Kit has no check for image input, so a refusal is how the model says it can't take photos.
+            image != null && hasCode(e, GenAiException.ErrorCode.NOT_SUPPORTED) -> { emit(AssistantEvent.ImagesUnsupported); emit(AssistantEvent.Failed("This device's model can't read photos.")) }
             isMaxTurns(e) -> emit(AssistantEvent.TurnsExhausted(MAX_TURNS))
             else -> friendlyError(e)?.let { emit(AssistantEvent.Failed(it)) } ?: throw e
         }

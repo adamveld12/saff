@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.ImageBitmap
+import com.vdhsn.saff.designsystem.R
 import com.vdhsn.saff.designsystem.atoms.SButtonVariant
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.STextField
@@ -65,9 +66,24 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
         }
         Dialog.HotBarPicker -> PickerScreen(state.settings.hotBar.toSet(), { HotBarEvent.Toggle(it) }, state, onEvent, loadIcon, state.settings.hotBar.size < HOT_BAR_MAX)
         Dialog.HotBarSettings -> HotBarSettingsScreen(state, onEvent)
+        Dialog.PhotoMenu -> PhotoMenu(onEvent)
         is Dialog.WidgetPicker -> WidgetPickerScreen(dialog.drawerId, state, onEvent, loadIcon)
         else -> Unit
     }
+}
+
+/** Camera or gallery for the chat's photo; picking one closes the menu and hands over to the system. */
+@Composable
+private fun PhotoMenu(onEvent: (LauncherEvent) -> Unit) {
+    val photos = LocalPhotoRequester.current
+    val close = { onEvent(LauncherEvent.DialogDismissed) }
+    SMenu(
+        listOf(
+            SMenuItem("Camera", { close(); photos.camera() }, icon = R.drawable.saffron_ic_camera),
+            SMenuItem("Gallery", { close(); photos.gallery() }, icon = R.drawable.saffron_ic_image),
+        ),
+        close, title = "Add a photo",
+    )
 }
 
 @Composable

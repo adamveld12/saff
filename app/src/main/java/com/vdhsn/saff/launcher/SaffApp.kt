@@ -14,5 +14,6 @@ class SaffApp : Application() {
     val clock by lazy { SystemClockService(this) }
     val systemApps: SystemAppsService by lazy { IntentSystemAppsService(this) }
     val turnLog: TurnLogService by lazy { MemoryTurnLogService() }
+    val images: ImageService by lazy { ContentImageService(this) }
     val confirmations: ConfirmationService by lazy { ChatConfirmationService() }
 }

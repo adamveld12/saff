@@ -12,6 +12,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
+import com.vdhsn.saff.launcher.PhotoRequester
 import com.vdhsn.saff.launcher.Swipe
 import com.vdhsn.saff.launcher.WidgetHostService
 import com.vdhsn.saff.launcher.classifySwipe
@@ -21,6 +22,9 @@ import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.designsystem.theme.Saffron
 
 /** Icons already loaded, read synchronously so a cached icon shows in the first frame instead of popping in. */
+/** Opens the camera or gallery for a chat photo; set by the activity. */
+val LocalPhotoRequester = staticCompositionLocalOf<PhotoRequester> { object : PhotoRequester { override fun camera() = Unit; override fun gallery() = Unit } }
+
 val LocalCachedIcon = staticCompositionLocalOf<(AppId) -> ImageBitmap?> { { null } }
 
 /** Makes and sizes the host views of widgets; their updates arrive while the activity is started. */
