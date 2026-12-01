@@ -97,7 +97,7 @@ class ScreenshotTest {
     private val chats = listOf(ChatSummary(3, 1764424000000, "Put Mail in my Work drawer", 4), ChatSummary(2, 1764330000000, "Turn on the torch", 2), ChatSummary(1, 1764250000000, "Which apps did I open today", 6))
 
     private fun assistantHome(name: String, chat: ChatState = ChatState(model = ModelStatus.Available), query: String = "", limit: HistoryLimit = HistoryLimit.Hundred) = capture(name) {
-        SaffronTheme { SearchScreen(state(emptyList()).copy(searchOpen = true, searchFocus = false, searchTab = SearchTab.Assistant, chat = chat, history = chats, query = query, settings = SearchSettings(historyLimit = limit)), {}, { icon }) }
+        SaffronTheme { SearchScreen(state(emptyList()).copy(searchOpen = true, searchFocus = false, searchTab = SearchTab.Assistant, chat = chat, history = chats, query = query, settings = SearchSettings(historyLimit = limit)), {}, { icon }, java.time.ZoneOffset.UTC) }
     }
 
     @Test fun assistantHistory() = assistantHome("assistant-history")
@@ -106,7 +106,7 @@ class ScreenshotTest {
     @Test fun assistantDownloadNotice() = assistantHome("assistant-download-notice", chat = ChatState(model = ModelStatus.Downloadable))
 
     @Test fun search() = capture("search") {
-        SaffronTheme { SearchScreen(state(emptyList()).copy(searchOpen = true, searchFocus = false, query = "app"), {}, { icon }) }
+        SaffronTheme { SearchScreen(state(emptyList()).copy(searchOpen = true, searchFocus = false, query = "app"), {}, { icon }, java.time.ZoneOffset.UTC) }
     }
 
     @Test fun searchSettings() = capture("search-settings") {
