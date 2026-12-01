@@ -53,5 +53,7 @@ class IntentSystemAppsService(private val context: Context) : SystemAppsService 
         true
     } catch (_: ActivityNotFoundException) {
         false
+    } catch (_: SecurityException) {
+        false
     }
 }

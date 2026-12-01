@@ -280,9 +280,9 @@ fun resumeExpired(chat: ChatState, resume: ChatResume, now: Long) =
 
 fun chatEnded(before: ChatState, after: ChatState) = before.messages.isNotEmpty() && after.messages.isEmpty()
 
-private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer", "setSearchSetting", "renameDrawer", "renameDrawers")
+private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer", "setSearchSetting", "renameDrawer", "renameDrawers", "setTimer", "setAlarm")
 
-private val editTools = listOf("createDrawer", "setDrawerLayout", "setDrawerPinned", "setDrawerLabels", "addAppsToDrawer", "reorderDrawers", "reorderAppsInDrawer", "setTimer", "setAlarm", "setDoNotDisturb")
+private val editTools = listOf("createDrawer", "setDrawerLayout", "setDrawerPinned", "setDrawerLabels", "addAppsToDrawer", "reorderDrawers", "reorderAppsInDrawer", "setDoNotDisturb")
 
 /** The tier of [tool]. Matches by suffix, as discovered tool names may carry a prefix. */
 fun toolTier(tool: String) = when {
