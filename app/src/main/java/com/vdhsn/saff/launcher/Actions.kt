@@ -88,7 +88,7 @@ val SEARCH_ACTIONS = listOf(
     settingsAction("notifications", "Notifications", "alerts, badges", listOf(Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS)),
     action("dnd", "Do Not Disturb", "dnd, silence, focus, quiet", ActionKind.Toggle, ActionPermission.NotificationPolicy, listOf(ActionParam("on", "true or false; leave out to toggle", required = false)), ApprovalTier.Edit) { args, device ->
         if (device.canControlDnd) flag(args, "on", device.dndOn).map { ActionEffect.SetDnd(it) }
-        else openSettings(null, listOf(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS, Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), device)
+        else openSettings(null, listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), device)
     },
     settingsAction("location", "Location", "gps, position, maps", listOf(Settings.ACTION_LOCATION_SOURCE_SETTINGS)),
     action("maps", "Maps", "map, place, address, find, show", params = listOf(QUERY), probe = listOf(IntentSpec(Intent.ACTION_VIEW, "geo:0,0"))) { args, _ ->
@@ -194,6 +194,14 @@ sealed interface ActionEffect {
 fun actionEffect(action: SearchAction, args: Map<String, String>, device: DeviceState): Result<ActionEffect> {
     val missing = action.params.filter { it.required && args[it.name].isNullOrBlank() }
     return if (missing.isNotEmpty()) Result.failure(IllegalArgumentException("Missing ${missing.joinToString { it.name }}")) else action.build(args, device)
+}
+
+/** What the assistant is told after running [action] as [effect]: honest when it only opened a page because the permission it needs is missing. */
+fun actionOutcome(action: SearchAction, effect: ActionEffect, device: DeviceState, done: Boolean) = when {
+    !done -> "Couldn't run ${action.label}"
+    effect is ActionEffect.Open && action.permission != null && !granted(action.permission, device) ->
+        "Saffron needs ${permissionLabel(action.permission)}; opened its settings page for the user to allow it, then ask again"
+    else -> "Done"
 }
 
 /** One line per action for the assistant: id, label and its parameters, required ones starred. */
