@@ -82,7 +82,7 @@ import com.vdhsn.saff.launcher.visibleTabs
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?, voiceLevel: () -> Float = { state.voiceLevel }) {
+fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?, zone: java.time.ZoneId, voiceLevel: () -> Float = { state.voiceLevel }) {
     // Only recomputed when an input changes, not on every animation frame or streamed chat token.
     val actions = remember(state.device) { availableActions(state.device) }
     val results = remember(state.query, state.searchTab, state.apps, actions, state.recents, state.settings, state.assistantAvailable) {
@@ -126,7 +126,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             // Apps sit as far below the pills as actions do; only the first row of apps gets the gap.
             val firstApp = ordered.indexOfFirst { it is SearchResult.App }
             if (state.searchTab == SearchTab.Assistant) {
-                if (state.chat.messages.isEmpty()) AssistantHome(state, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
+                if (state.chat.messages.isEmpty()) AssistantHome(state, onEvent, zone, Modifier.fillMaxSize().nestedScroll(closeOnPull))
                 else AssistantChat(state.chat, onEvent, Modifier.fillMaxSize().nestedScroll(closeOnPull))
             } else LazyVerticalGrid(
                 GridCells.Fixed(if (columns) cols else 1), Modifier.fillMaxSize().nestedScroll(closeOnPull).scrollFade(grid).padding(horizontal = edge), grid,

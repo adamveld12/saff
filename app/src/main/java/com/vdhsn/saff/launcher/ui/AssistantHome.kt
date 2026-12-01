@@ -29,13 +29,13 @@ import java.time.ZoneId
 
 /** The Assistant tab before a chat starts: the saved chats the search text filters, or a hint; a saved chat opened read-only under a note that starts a new chat. Long-press deletes a chat. */
 @Composable
-fun AssistantHome(state: LauncherState, onEvent: (LauncherEvent) -> Unit, modifier: Modifier = Modifier) = Column(modifier) {
+fun AssistantHome(state: LauncherState, onEvent: (LauncherEvent) -> Unit, zone: ZoneId, modifier: Modifier = Modifier) = Column(modifier) {
     modelStatusText(state.chat)?.let { SText(it, Modifier.padding(horizontal = Saffron.spacing.xl, vertical = Saffron.spacing.sm), style = Saffron.typography.caption) }
-    AssistantSaved(state, onEvent, Modifier.weight(1f).fillMaxWidth())
+    AssistantSaved(state, onEvent, zone, Modifier.weight(1f).fillMaxWidth())
 }
 
 @Composable
-private fun AssistantSaved(state: LauncherState, onEvent: (LauncherEvent) -> Unit, modifier: Modifier) {
+private fun AssistantSaved(state: LauncherState, onEvent: (LauncherEvent) -> Unit, zone: ZoneId, modifier: Modifier) {
     val viewed = state.viewed
     val historyList = rememberLazyListState()
     val historyOn = state.settings.historyLimit != HistoryLimit.None
@@ -53,7 +53,7 @@ private fun AssistantSaved(state: LauncherState, onEvent: (LauncherEvent) -> Uni
         modifier.scrollFade(historyList), historyList, PaddingValues(horizontal = Saffron.spacing.xl, vertical = Saffron.spacing.sm), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm),
     ) {
         items(chats, key = { it.id }) { chat ->
-            SHistoryItem(chat.title, historyDetail(chat, ZoneId.systemDefault()), { onEvent(LauncherEvent.ChatOpened(chat.id)) }, { onEvent(LauncherEvent.ChatDeleted(chat.id)) })
+            SHistoryItem(chat.title, historyDetail(chat, zone), { onEvent(LauncherEvent.ChatOpened(chat.id)) }, { onEvent(LauncherEvent.ChatDeleted(chat.id)) })
         }
     }
 }
