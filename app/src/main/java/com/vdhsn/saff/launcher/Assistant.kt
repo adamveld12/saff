@@ -94,7 +94,8 @@ fun confirmationLines(confirmation: Confirmation) =
 enum class ModelStatus { Unavailable, Downloadable, Downloading, Available }
 
 /** The model's status and why: the reason is for diagnosis. */
-data class ModelCheck(val status: ModelStatus, val reason: String)
+/** [version] is the model's name while it is available, to tell when it was updated. */
+data class ModelCheck(val status: ModelStatus, val reason: String, val version: String? = null)
 
 data class DownloadProgress(val done: Long, val total: Long)
 
@@ -108,6 +109,7 @@ data class ChatState(
     val error: String? = null,
     val model: ModelStatus = ModelStatus.Unavailable,
     val modelReason: String = "",
+    val modelVersion: String? = null,
     val progress: DownloadProgress? = null,
     /** The discovered tools, for diagnosis: names, or the failure's text. */
     val tools: String = "",
@@ -194,14 +196,14 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
         state.messages.mapIndexed { n, m -> if (n == i) m.copy(tool = m.tool?.copy(result = event.result)) else m }
     })
     is ChatEvent.ToolsDiscovered -> state.copy(tools = event.tools)
-    is ChatEvent.ModelChecked -> state.copy(model = event.check.status, modelReason = event.check.reason, progress = state.progress.takeIf { event.check.status == ModelStatus.Downloading })
+    is ChatEvent.ModelChecked -> state.copy(model = event.check.status, modelReason = event.check.reason, modelVersion = event.check.version, progress = state.progress.takeIf { event.check.status == ModelStatus.Downloading })
     is ChatEvent.DownloadProgressed -> state.copy(model = ModelStatus.Downloading, progress = event.progress)
     is ChatEvent.Raw -> state.copy(rawCounts = state.rawCounts + (event.kind to (state.rawCounts[event.kind] ?: 0) + 1))
     is ChatEvent.TurnsExhausted -> state.copy(stoppedAfter = event.turns)
     is ChatEvent.Started -> state.copy(id = event.id)
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
     is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message)
-    ChatEvent.Stop -> state.copy(streaming = false, pendingConfirmation = null)
+    ChatEvent.Stop -> state.copy(streaming = false, pendingConfirmation = null, sentImage = null)
     ChatEvent.Retry -> state.interrupted?.takeIf { canRetry(state) }?.let { question ->
         val trimmed = state.copy(messages = state.messages.take(state.messages.indexOfLast { it.fromUser }.coerceAtLeast(0)))
         reduceChat(trimmed.copy(image = state.sentImage), ChatEvent.Submit(question.removePrefix(PHOTO_LABEL)))

@@ -71,6 +71,8 @@ data class SearchSettings(
     val focusOnSwipe: Boolean = true,
     /** False once the model has refused a photo, which hides the attach button. */
     val imagesSupported: Boolean = true,
+    /** The model version that refused photos; a different one later means the model was updated, so photos are tried again. */
+    val imagesModel: String? = null,
 )
 
 /** AICore's model tracks: Stable ships with the phone; Preview needs the AICore Developer Preview. */

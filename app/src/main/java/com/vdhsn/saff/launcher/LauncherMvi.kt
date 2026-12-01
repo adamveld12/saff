@@ -352,7 +352,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.Chat -> when {
         event.event is ChatEvent.ToolToggled && state.viewed != null -> state.copy(viewed = reduceChat(state.viewed, event.event))
         else -> reduceChat(state.chat, event.event).let { chat ->
-            state.copy(chat = chat, settings = if (event.event == ChatEvent.ImagesUnsupported) state.settings.copy(imagesSupported = false) else state.settings, query = if (event.event is ChatEvent.Submit && accepted(state.chat, chat)) "" else state.query)
+            state.copy(chat = chat, settings = photoSettings(state, event.event), query = if (event.event is ChatEvent.Submit && accepted(state.chat, chat)) "" else state.query)
                 .let { if (event.event == ChatEvent.NewChat || event.event is ChatEvent.Submit && accepted(state.chat, chat)) it.copy(searchTab = SearchTab.Assistant, viewed = null) else it }
         }
     }
@@ -595,4 +595,11 @@ fun classifySwipe(dx: Float, dy: Float, vy: Float, minDistance: Float, minVeloci
     dy < -minDistance || vy < -minVelocity -> Swipe.Up
     dy > minDistance || vy > minVelocity -> Swipe.Down
     else -> Swipe.None
+}
+
+/** A refusal turns photos off for the model version that refused; a new version turns them back on. */
+private fun photoSettings(state: LauncherState, event: ChatEvent) = when {
+    event == ChatEvent.ImagesUnsupported -> state.settings.copy(imagesSupported = false, imagesModel = state.chat.modelVersion)
+    event is ChatEvent.ModelChecked && event.check.version != null && event.check.version != state.settings.imagesModel -> state.settings.copy(imagesSupported = true)
+    else -> state.settings
 }
