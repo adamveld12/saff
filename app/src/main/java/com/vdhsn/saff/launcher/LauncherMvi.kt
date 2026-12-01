@@ -160,8 +160,10 @@ sealed interface LauncherEvent {
     /** The search bar was tapped. */
     /** [now] is the time it happened, stamped on as it is sent. */
     data class OpenSearch(val now: Long = 0) : LauncherEvent
-    /** A photo at [uri] was shared in from another app: the Assistant tab opens with it attached. */
-    data class PhotoShared(val uri: String, val now: Long = 0) : LauncherEvent
+    /** A photo at [uri] was shared in from another app; it is copied into the app before it is attached. */
+    data class PhotoShared(val uri: String) : LauncherEvent
+    /** The shared photo was copied to the app's own [uri]: the Assistant tab opens with it attached. */
+    data class PhotoImported(val uri: String, val now: Long = 0) : LauncherEvent
     data class QueryChanged(val text: String) : LauncherEvent
     data class SearchTabSelected(val tab: SearchTab) : LauncherEvent
     data class Chat(val event: ChatEvent) : LauncherEvent
@@ -276,7 +278,7 @@ private fun withSettings(state: LauncherState, settings: SearchSettings) = state
 /** [event] with the time [at] it was sent put on the events that carry one. */
 fun stamped(event: LauncherEvent, at: Long) = when {
     event is LauncherEvent.OpenSearch -> event.copy(now = at)
-    event is LauncherEvent.PhotoShared -> event.copy(now = at)
+    event is LauncherEvent.PhotoImported -> event.copy(now = at)
     event is LauncherEvent.MicClicked -> event.copy(now = at)
     event is LauncherEvent.Chat -> LauncherEvent.Chat(
         when (val chat = event.event) {
@@ -301,7 +303,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.CloseSearch -> closeSearch(state)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     is LauncherEvent.OpenSearch -> (if (resumeExpired(state.chat, state.settings.chatResume, event.now)) reduce(state, LauncherEvent.Chat(ChatEvent.NewChat)) else state).copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab.takeIf { it in visibleTabs(state.assistantAvailable) } ?: SearchTab.All, query = "")
-    is LauncherEvent.PhotoShared -> reduce(reduce(state, LauncherEvent.OpenSearch(event.now)).copy(searchTab = SearchTab.Assistant, searchSettingsOpen = false, viewed = null), LauncherEvent.Chat(ChatEvent.Attach(event.uri)))
+    is LauncherEvent.PhotoShared -> state
+    is LauncherEvent.PhotoImported -> reduce(reduce(state, LauncherEvent.OpenSearch(event.now)).copy(searchTab = SearchTab.Assistant, searchSettingsOpen = false, viewed = null), LauncherEvent.Chat(ChatEvent.Attach(event.uri)))
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
     is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted), micBlocked = event.blocked).let { if (event.granted) askDone(it) else ask(it, null, false) }
@@ -349,7 +352,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.Chat -> when {
         event.event is ChatEvent.ToolToggled && state.viewed != null -> state.copy(viewed = reduceChat(state.viewed, event.event))
         else -> reduceChat(state.chat, event.event).let { chat ->
-            state.copy(chat = chat, query = if (event.event is ChatEvent.Submit && accepted(state.chat, chat)) "" else state.query)
+            state.copy(chat = chat, settings = if (event.event == ChatEvent.ImagesUnsupported) state.settings.copy(imagesSupported = false) else state.settings, query = if (event.event is ChatEvent.Submit && accepted(state.chat, chat)) "" else state.query)
                 .let { if (event.event == ChatEvent.NewChat || event.event is ChatEvent.Submit && accepted(state.chat, chat)) it.copy(searchTab = SearchTab.Assistant, viewed = null) else it }
         }
     }

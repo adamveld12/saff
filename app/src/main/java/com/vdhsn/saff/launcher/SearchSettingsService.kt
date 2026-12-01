@@ -37,7 +37,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         prefs.enum("model_stage", ModelStage.Stable), prefs.enum("model_speed", ModelSpeed.Fast),
         prefs.enum("history_limit", HistoryLimit.Hundred), prefs.getBoolean("multi_turn_only", false), prefs.enum("chat_resume", ChatResume.Always),
         prefs.getString("hot_bar", "").orEmpty().split(",").mapNotNull(::parseAppId), prefs.getBoolean("hot_bar_add", true),
-        prefs.getBoolean("focus_on_swipe", true),
+        prefs.getBoolean("focus_on_swipe", true), prefs.getBoolean("images_supported", true),
     )
 
     // Read when collected, not when notified, so a stale value can't overwrite a newer save; recents writes are ignored.
@@ -59,7 +59,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         .putString("default_tab", settings.defaultTab.name).putString("half_life", settings.halfLife.name).putBoolean("hot_bar_most_used", settings.hotBarMostUsed).putString("app_layout", settings.appLayout.name)
         .putString("assistant_approval", settings.assistantApproval.name).putString("assistant_prompt", settings.assistantPrompt).putBoolean("dev_mode", settings.devMode)
         .putString("model_stage", settings.modelStage.name).putString("model_speed", settings.modelSpeed.name).putString("history_limit", settings.historyLimit.name).putBoolean("multi_turn_only", settings.multiTurnOnly).putString("chat_resume", settings.chatResume.name)
-        .putString("hot_bar", settings.hotBar.joinToString(",") { "${it.component.flattenToString()}|${it.userSerial}" }).putBoolean("hot_bar_add", settings.hotBarAdd).putBoolean("focus_on_swipe", settings.focusOnSwipe)
+        .putString("hot_bar", settings.hotBar.joinToString(",") { "${it.component.flattenToString()}|${it.userSerial}" }).putBoolean("hot_bar_add", settings.hotBarAdd).putBoolean("focus_on_swipe", settings.focusOnSwipe).putBoolean("images_supported", settings.imagesSupported)
         .apply()
 
     // One "component|userSerial|t1,t2,..." entry per app. An old "component|userSerial|time|count" entry becomes that many launches at its time.

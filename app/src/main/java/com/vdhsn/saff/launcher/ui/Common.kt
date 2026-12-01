@@ -21,10 +21,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.designsystem.theme.Saffron
 
-/** Icons already loaded, read synchronously so a cached icon shows in the first frame instead of popping in. */
 /** Opens the camera or gallery for a chat photo; set by the activity. */
 val LocalPhotoRequester = staticCompositionLocalOf<PhotoRequester> { object : PhotoRequester { override fun camera() = Unit; override fun gallery() = Unit } }
 
+/** Icons already loaded, read synchronously so a cached icon shows in the first frame instead of popping in. */
 val LocalCachedIcon = staticCompositionLocalOf<(AppId) -> ImageBitmap?> { { null } }
 
 /** Makes and sizes the host views of widgets; their updates arrive while the activity is started. */

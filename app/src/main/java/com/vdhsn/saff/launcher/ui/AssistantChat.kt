@@ -23,6 +23,7 @@ import com.vdhsn.saff.launcher.ChatEvent
 import com.vdhsn.saff.launcher.ChatItem
 import com.vdhsn.saff.launcher.ChatState
 import com.vdhsn.saff.launcher.LauncherEvent
+import com.vdhsn.saff.launcher.canRetry
 import com.vdhsn.saff.launcher.chatRows
 import com.vdhsn.saff.launcher.collapsible
 import com.vdhsn.saff.launcher.confirmationLines
@@ -84,7 +85,7 @@ fun AssistantChat(chat: ChatState, onEvent: (LauncherEvent) -> Unit, modifier: M
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
                     SText(error, style = Saffron.typography.caption, color = Saffron.colors.danger)
-                    if (chat.interrupted != null) SChip("Retry", { onEvent(LauncherEvent.Chat(ChatEvent.Retry)) })
+                    if (canRetry(chat)) SChip("Retry", { onEvent(LauncherEvent.Chat(ChatEvent.Retry)) })
                 }
             }
         }

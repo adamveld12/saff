@@ -175,7 +175,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
             null, { onEvent(LauncherEvent.MicClicked()) }.takeIf { state.voiceAvailable && state.device.canRecord }, voiceLevel.takeIf { state.listening },
             Modifier.offset { IntOffset(0, (barStart * (1f - t)).roundToPx()) },
             chatTab, { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { chatTab },
-            { onEvent(LauncherEvent.ShowDialog(Dialog.PhotoMenu)) }.takeIf { chatTab && canAttach(state.chat) }, flat = true,
+            { onEvent(LauncherEvent.ShowDialog(Dialog.PhotoMenu)) }.takeIf { chatTab && canAttach(state) }, flat = true,
         ) {
             BasicTextField(
                 state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
@@ -185,7 +185,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = {
-                    if (state.query.isBlank() && state.chat.image == null) return@KeyboardActions
+                    if (state.query.isBlank() && !(state.searchTab == SearchTab.Assistant && state.chat.image != null)) return@KeyboardActions
                     if (state.searchTab == SearchTab.Assistant) return@KeyboardActions onEvent(LauncherEvent.Chat(ChatEvent.Submit(state.query)))
                     when (val first = results.firstOrNull()) {
                         is SearchResult.App -> onEvent(LauncherEvent.AppClicked(first.app.id, boundsOf(first.app.id)))

@@ -41,6 +41,7 @@ class LauncherViewModel(
     private val assistant: AssistantService,
     private val history: ChatHistoryService,
     private val catalog: CatalogService,
+    private val images: ImageService,
     wallpaper: WallpaperService,
     initialCollator: Collator,
 ) : ViewModel() {
@@ -80,6 +81,7 @@ class LauncherViewModel(
             }
         }
         checkModel()
+        launchIo { images.sweep() }
         viewModelScope.launch { searchSettings.changes().collect { send(LauncherEvent.SearchSettingsLoaded(it)) } }
         viewModelScope.launch { searchSettings.recentsChanges().collect { send(LauncherEvent.RecentsChanged(it, clock.nowMillis())) } }
         viewModelScope.launch { assistant.confirmations().collect { send(LauncherEvent.Chat(ChatEvent.ConfirmRequested(it))) } }
@@ -207,7 +209,14 @@ class LauncherViewModel(
             is LauncherEvent.ChatOpened -> launchIo { history.load(event.id)?.let { send(LauncherEvent.ChatLoaded(it)) } }
             is LauncherEvent.ChatDeleted -> launchSave { history.delete(event.id) }
             LauncherEvent.HistoryWiped -> launchSave { history.clear() }
-            is LauncherEvent.OpenSearch, is LauncherEvent.PhotoShared -> {
+            is LauncherEvent.PhotoShared -> launchIo {
+                when {
+                    !state.settings.imagesSupported -> send(LauncherEvent.ActionFailed(PHOTOS_UNSUPPORTED))
+                    assistant.availability().status == ModelStatus.Unavailable -> send(LauncherEvent.ActionFailed("The assistant isn't available, so it can't read the photo"))
+                    else -> images.import(event.uri)?.let { send(LauncherEvent.PhotoImported(it)) } ?: send(LauncherEvent.ActionFailed("Couldn't read that photo"))
+                }
+            }
+            is LauncherEvent.OpenSearch, is LauncherEvent.PhotoImported -> {
                 if (state.chat.model == ModelStatus.Unavailable) checkModel()
                 ensureModel(state)
             }
@@ -222,9 +231,12 @@ class LauncherViewModel(
             is LauncherEvent.Chat -> when (val chat = event.event) {
                 is ChatEvent.Submit, ChatEvent.Retry -> if (accepted(before.chat, state.chat)) {
                     if (startedChat(before.chat, state.chat)) send(LauncherEvent.Chat(ChatEvent.Started(clock.nowMillis())))
+                    val photo = state.chat.sentImage
                     chatJob = viewModelScope.launch {
                         try {
-                            assistant.ask(questionText(state.chat.messages.last { it.fromUser }.text), state.chat.sentImage).collect { send(LauncherEvent.Chat(chatEventOf(it))) }
+                            assistant.ask(questionText(state.chat.messages.last { it.fromUser }.text), photo).collect { send(LauncherEvent.Chat(chatEventOf(it))) }
+                            // Kept until the answer is done, so Retry after an interruption can still read it.
+                            photo?.let(images::discard)
                             send(LauncherEvent.Chat(ChatEvent.Done))
                         } catch (e: CancellationException) {
                             // A tool may be waiting for the user.
@@ -238,6 +250,7 @@ class LauncherViewModel(
                     }
                 }
                 is ChatEvent.ModelChecked -> ensureModel(state)
+                ChatEvent.ImagesUnsupported -> searchSettings.save(state.settings)
                 ChatEvent.Done, is ChatEvent.TurnsExhausted -> saveChat(state.chat)
                 ChatEvent.Confirmed -> assistant.answer(true)
                 ChatEvent.Rejected -> assistant.answer(false)
@@ -247,6 +260,8 @@ class LauncherViewModel(
             }
             else -> Unit
         }
+        // A photo that was detached or replaced is no longer needed; a sent one moves to sentImage.
+        before.chat.image?.takeIf { it != state.chat.image && it != state.chat.sentImage }?.let(images::discard)
         if (chatEnded(before.chat, state.chat)) {
             chatJob?.cancel()
             assistant.newChat()
