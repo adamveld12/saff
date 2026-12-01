@@ -27,7 +27,8 @@ fun HotBarSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         SCard(Modifier.padding(horizontal = Saffron.spacing.xl)) {
             SSectionHeader("Hot bar")
             SSettingRow("Show add button & hint", SSettingControl.Toggle(state.settings.hotBarAdd) { onEvent(HotBarEvent.ShowAddChanged(it)) })
-            SButton("Edit apps", { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarPicker)) }, variant = SButtonVariant.Ghost)
+            SSettingRow("Most used", SSettingControl.Toggle(state.settings.hotBarMostUsed) { onEvent(HotBarEvent.MostUsedChanged(it)) })
+            SButton("Edit apps", { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarPicker)) }, variant = SButtonVariant.Ghost, enabled = !state.settings.hotBarMostUsed)
         }
     }
 }
