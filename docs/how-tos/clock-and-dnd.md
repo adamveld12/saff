@@ -4,8 +4,9 @@ The [assistant](assistant) can set timers and alarms in your default clock app a
 
 ## Timers and alarms
 
-- **Set a timer** starts a countdown of 1 second to 24 hours, with an optional label. The clock app doesn't open.
-- **Set an alarm** takes a time in 24 hour form, an optional label and optional weekdays (Mon, Tue, ...) to repeat on. Without weekdays it rings once.
+- **Set a timer** sends a countdown of 1 second to 24 hours, with an optional label, to the clock app without opening it.
+- **Set an alarm** takes a time in 24 hour form, an optional label and optional days to repeat on: full names (Monday), 3 letter abbreviations (Mon), or `weekdays`, `weekends` and `daily`. Without days it rings once.
+- The assistant says it "sent" the timer or alarm to the clock app: Android can silently block the clock app from starting in the background, so check the clock app if it matters.
 - **Show timers** and **Show alarms** open the clock app. The assistant can't list or cancel timers and alarms itself, so cancel them there.
 
 If no clock app can handle a request, the assistant says so.
@@ -14,8 +15,8 @@ If no clock app can handle a request, the assistant says so.
 
 - Turning it on lets only priority interruptions through; turning it off lets everything through.
 - The assistant can also say whether it is on.
-- Saffron needs Do Not Disturb access first. Without it, the assistant opens the **Do Not Disturb access** settings page. Allow Saffron there and ask again.
+- Saffron needs Do Not Disturb access first. Without it, the assistant tries to open the **Do Not Disturb access** settings page. Allow Saffron there and ask again.
 
 ## Approvals
 
-Setting a timer or alarm and changing Do Not Disturb count as changes: with **Ask before every change** in **Search settings** → **Assistant** → **Approvals**, an approval card asks first.
+Setting a timer or alarm asks for approval in the default mode (**Ask before deleting or renaming**) and in **Ask before every change**, because the clock app may start them silently. Changing Do Not Disturb asks only with **Ask before every change**. Pick the mode in **Search settings** → **Assistant** → **Approvals**.

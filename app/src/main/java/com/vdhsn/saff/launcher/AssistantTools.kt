@@ -318,7 +318,7 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun setTimer(seconds: Int, label: String): String =
-        confirmed("setTimer", mapOf("seconds" to seconds.toString(), "label" to label)) { clock(timerRequest(seconds, label), "Timer set for $seconds seconds") }
+        confirmed("setTimer", mapOf("seconds" to seconds.toString(), "label" to label)) { clock(timerRequest(seconds, label), "Sent the $seconds second timer to the clock app") }
 
     /**
      * Sets an alarm in the clock app, without opening it.
@@ -326,12 +326,12 @@ abstract class AssistantTools : AppFunctionService() {
      * @param hour The hour in 24 hour time (0 to 23)
      * @param minute The minute (0 to 59)
      * @param label What the alarm is for; may be empty
-     * @param days Comma separated weekdays to repeat on, like Mon,Wed,Fri; empty rings once
+     * @param days Comma separated days to repeat on: full names (Monday), 3 letter abbreviations (Mon) or weekdays, weekends, daily; empty rings once
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun setAlarm(hour: Int, minute: Int, label: String, days: String): String =
-        confirmed("setAlarm", mapOf("time" to "%02d:%02d".format(hour, minute), "label" to label, "days" to days)) { clock(alarmRequest(hour, minute, label, days), "Alarm set for %02d:%02d".format(hour, minute)) }
+        confirmed("setAlarm", mapOf("time" to "%02d:%02d".format(hour, minute), "label" to label, "days" to days)) { clock(alarmRequest(hour, minute, label, days), "Sent the %02d:%02d alarm to the clock app".format(hour, minute)) }
 
     /** Opens the clock app on its timers, to see or cancel them; they can't be listed or cancelled from here. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
@@ -357,7 +357,7 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun setDoNotDisturb(on: Boolean): String = confirmed("setDoNotDisturb", mapOf("on" to on.toString())) {
         if (app.actions.deviceState().first().canControlDnd) { if (app.actions.setDnd(on)) "Done" else "Couldn't change Do Not Disturb" }
-        else { app.actions.open(listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); "Saffron needs Do Not Disturb access; opened its settings page for the user to allow it" }
+        else { app.actions.open(listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); "Saffron needs Do Not Disturb access; tried to open its settings page for the user to allow it" }
     }
 
     private companion object {
