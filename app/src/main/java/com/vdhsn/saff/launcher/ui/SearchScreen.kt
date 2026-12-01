@@ -84,7 +84,7 @@ import com.vdhsn.saff.launcher.visibleTabs
 @Composable
 fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?, zone: java.time.ZoneId, voiceLevel: () -> Float = { state.voiceLevel }) {
     // Only recomputed when an input changes, not on every animation frame or streamed chat token.
-    val actions = remember(state.device) { availableActions(state.device) }
+    val actions = remember(state.device, state.assistantAvailable) { availableActions(state.device, state.assistantAvailable) }
     val results = remember(state.query, state.searchTab, state.apps, actions, state.recents, state.recentsAt, state.settings, state.assistantAvailable) {
         search(state.query, state.searchTab, state.apps, actions, state.recents, state.recentsAt, state.settings, state.assistantAvailable)
     }

@@ -9,20 +9,6 @@ enum class SearchTab { All, Apps, Actions, Assistant }
 /** The tabs to show; the assistant's only when it is [assistantAvailable]. */
 fun visibleTabs(assistantAvailable: Boolean) = SearchTab.entries.filter { it != SearchTab.Assistant || assistantAvailable }
 
-enum class ActionKind { Toggle, Slider, Open }
-
-
-/** A device action: [fallbacks] and [panel] are Settings intent actions; [panel] is preferred from API 29, then [fallbacks] from specific to broad. */
-data class SearchAction(
-    val id: String,
-    val label: String,
-    val keywords: List<String>,
-    val kind: ActionKind,
-    val permission: ActionPermission?,
-    val fallbacks: List<String>,
-    val panel: String? = null,
-)
-
 /** Web search engines; [url] holds %s where the query goes. Keep the setSearchSetting KDoc in AssistantTools in step with these (Custom excluded). */
 enum class WebEngine(val label: String, val url: String) {
     Google("Google", "https://www.google.com/search?q=%s"),
@@ -145,6 +131,12 @@ private fun foldedRank(folded: String, needle: String): Int? {
 
 private const val SUGGESTIONS = 4
 
+/** The [actions] whose label or keywords match [query], best match first, with their rank (see [matchRank]). */
+fun rankedActions(actions: List<SearchAction>, query: String): List<Pair<Int, SearchAction>> {
+    val needle = fold(query.trim())
+    return actions.mapNotNull { action -> (listOf(action.label) + action.keywords).mapNotNull { matchRank(it, needle) }.minOrNull()?.let { it to action } }.sortedBy { it.first }
+}
+
 /** A match: lower [rank] is better; among equals the app with the higher decayed [usage], then the more recent launch, comes first. */
 private data class Hit(val rank: Int, val usage: Double, val launchedAt: Long, val result: SearchResult)
 
@@ -170,9 +162,7 @@ fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<Se
     }
     // Apps that matched only by package name rank after every label match.
     val appHits = if (!showApps) emptyList() else filterApps(apps, query).map { Hit(foldedRank(it.folded, needle) ?: 4, recents[it.id]?.let { times -> score(times, now, settings.halfLife) } ?: 0.0, recents[it.id]?.lastOrNull() ?: 0L, SearchResult.App(it)) }
-    val actionHits = if (!showActions) emptyList() else actions.mapNotNull { action ->
-        (listOf(action.label) + action.keywords).mapNotNull { matchRank(it, needle) }.minOrNull()?.let { Hit(it, 0.0, 0L, SearchResult.Action(action)) }
-    }
+    val actionHits = if (!showActions) emptyList() else rankedActions(actions, query).map { (rank, action) -> Hit(rank, 0.0, 0L, SearchResult.Action(action)) }
     val web = if (tab == SearchTab.All && webTemplate(settings) != null) listOf(SearchResult.Web(query.trim())) else emptyList()
     val assistant = if (tab == SearchTab.All && assistantAvailable) listOf(SearchResult.Assistant(query.trim())) else emptyList()
     return (appHits + actionHits).sortedWith(byRelevance).map { it.result } + web + assistant
