@@ -120,8 +120,6 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             }
             SHotBar(
                 hotApps.size, !byUse && state.settings.hotBarAdd && state.settings.hotBar.size < HOT_BAR_MAX, { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarPicker)) },
-                // Consumes its own long press, so the wallpaper picker behind it stays closed.
-                Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarSettings)) }) },
             ) {
                 ReorderableGrid(
                     hotApps.map { it.id },
