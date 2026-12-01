@@ -15,6 +15,8 @@ interface SystemAppsService {
     fun openWallpaperPicker(): Boolean
     /** Opens [url] in the default browser; false if nothing handles it. */
     fun openUrl(url: String): Boolean
+    /** Sends [request] to the default clock app; false if there is none. */
+    fun clock(request: ClockRequest): Boolean
 }
 
 class IntentSystemAppsService(private val context: Context) : SystemAppsService {
@@ -34,6 +36,17 @@ class IntentSystemAppsService(private val context: Context) : SystemAppsService 
     }
 
     override fun openUrl(url: String) = start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+
+    override fun clock(request: ClockRequest) = start(Intent(request.action).apply {
+        request.extras.forEach { (key, value) ->
+            when (value) {
+                is Int -> putExtra(key, value)
+                is Boolean -> putExtra(key, value)
+                is String -> putExtra(key, value)
+                is ArrayList<*> -> putIntegerArrayListExtra(key, value.filterIsInstance<Int>().let { ArrayList(it) })
+            }
+        }
+    })
 
     private fun start(intent: Intent) = try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
