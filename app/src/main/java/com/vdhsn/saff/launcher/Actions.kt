@@ -1,6 +1,7 @@
 package com.vdhsn.saff.launcher
 
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import android.view.KeyEvent
 import java.net.URLEncoder
@@ -98,13 +99,13 @@ val SEARCH_ACTIONS = listOf(
         launch(IntentSpec(Intent.ACTION_VIEW, "google.navigation:q=$destination"), IntentSpec(Intent.ACTION_VIEW, "geo:0,0?q=$destination"))
     },
     action("dial", "Dial", "call, phone, ring", params = listOf(ActionParam("number", "The phone number")), probe = listOf(IntentSpec(Intent.ACTION_DIAL, "tel:0"))) { args, _ ->
-        launch(IntentSpec(Intent.ACTION_DIAL, "tel:${args.getValue("number").filterNot { it.isWhitespace() }}"))
+        launch(IntentSpec(Intent.ACTION_DIAL, "tel:${Uri.encode(args.getValue("number").filterNot { it.isWhitespace() })}"))
     },
     action("sms", "Text message", "sms, text, message, send", params = listOf(ActionParam("number", "The phone number"), ActionParam("message", "What to write", required = false)), probe = listOf(IntentSpec(Intent.ACTION_SENDTO, "smsto:0"))) { args, _ ->
-        launch(IntentSpec(Intent.ACTION_SENDTO, "smsto:${args.getValue("number").filterNot { it.isWhitespace() }}", extras = extras("sms_body" to args["message"])))
+        launch(IntentSpec(Intent.ACTION_SENDTO, "smsto:${Uri.encode(args.getValue("number").filterNot { it.isWhitespace() })}", extras = extras("sms_body" to args["message"])))
     },
     action("email", "Email", "mail, compose, write, send", params = listOf(ActionParam("to", "The email address"), ActionParam("subject", "The subject", required = false), ActionParam("body", "What to write", required = false)), probe = listOf(IntentSpec(Intent.ACTION_SENDTO, "mailto:a@b.c"))) { args, _ ->
-        launch(IntentSpec(Intent.ACTION_SENDTO, "mailto:${args.getValue("to").trim()}", extras = extras(Intent.EXTRA_SUBJECT to args["subject"], Intent.EXTRA_TEXT to args["body"])))
+        launch(IntentSpec(Intent.ACTION_SENDTO, "mailto:${Uri.encode(args.getValue("to").trim(), "@")}", extras = extras(Intent.EXTRA_SUBJECT to args["subject"], Intent.EXTRA_TEXT to args["body"])))
     },
     action("share", "Share text", "send, share, copy", params = listOf(ActionParam("text", "The text to share")), probe = listOf(IntentSpec(Intent.ACTION_SEND, type = "text/plain"))) { args, _ ->
         launch(IntentSpec(Intent.ACTION_SEND, type = "text/plain", extras = mapOf(Intent.EXTRA_TEXT to args.getValue("text")), chooser = true))
