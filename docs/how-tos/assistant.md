@@ -48,7 +48,7 @@ The assistant can make mistakes, so review its changes.
 - **Stop** ends a reply that is still streaming.
 - If a reply stops after too many steps, tap **Continue**.
 - The assistant only runs while Saffron is on screen. If you leave, the reply stops and **Retry** appears.
-- Before you start a chat, the **Assistant** tab lists your saved chats. Typing filters the list; press Go to ask what you typed as a new chat, even if chats match. Tap a chat to read it, or long-press it to delete it. With chat history off it reads **Send a prompt to begin**. The new chat button on the search bar returns to this list.
+- Before you start a chat, the **Assistant** tab lists your saved chats. Typing filters the list; press enter to ask what you typed as a new chat, even if chats match. If nothing matches what you typed, the list is replaced by the hint **Press enter to ask**. Tap a chat to read it, or long-press it to delete it. With chat history off it reads **Send a prompt to begin**. The new chat button on the search bar returns to this list.
 
 ## Assistant settings
 
