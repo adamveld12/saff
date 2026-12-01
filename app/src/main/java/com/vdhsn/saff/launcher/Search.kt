@@ -115,6 +115,11 @@ private fun byUsage(recents: Map<AppId, List<Long>>, now: Long, halfLife: HalfLi
 /** The launched [apps], most used first. */
 fun mostUsed(apps: List<AppEntry>, recents: Map<AppId, List<Long>>, now: Long, halfLife: HalfLife) = apps.filter { it.id in recents }.sortedWith(byUsage(recents, now, halfLife))
 
+/** The apps the hot bar shows: the most used when that is on and any are recorded, else the picked ones. */
+fun hotBarApps(apps: List<AppEntry>, recents: Map<AppId, List<Long>>, now: Long, settings: SearchSettings) =
+    (if (settings.hotBarMostUsed) mostUsed(apps, recents, now, settings.halfLife).take(HOT_BAR_MAX) else emptyList())
+        .ifEmpty { settings.hotBar.mapNotNull { id -> apps.find { it.id == id } } }
+
 sealed interface SearchResult {
     data class App(val app: AppEntry) : SearchResult
     data class Action(val action: SearchAction) : SearchResult

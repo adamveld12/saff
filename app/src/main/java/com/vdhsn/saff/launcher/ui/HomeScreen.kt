@@ -49,7 +49,7 @@ import com.vdhsn.saff.launcher.Swipe
 import com.vdhsn.saff.launcher.classifySwipe
 import java.time.LocalDateTime
 import com.vdhsn.saff.launcher.installedApps
-import com.vdhsn.saff.launcher.mostUsed
+import com.vdhsn.saff.launcher.hotBarApps
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -115,8 +115,8 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
             Clock(now, onEvent)
             Spacer(Modifier.height(Saffron.spacing.md))
             val byUse = state.settings.hotBarMostUsed
-            val hotApps = remember(state.apps, state.settings.hotBar, byUse, state.recents) {
-                if (byUse) mostUsed(state.apps, state.recents, state.recentsAt, state.settings.halfLife).take(HOT_BAR_MAX) else state.settings.hotBar.mapNotNull { id -> state.apps.find { it.id == id } }
+            val hotApps = remember(state.apps, state.settings.hotBar, byUse, state.settings.halfLife, state.recents, state.recentsAt) {
+                hotBarApps(state.apps, state.recents, state.recentsAt, state.settings)
             }
             SHotBar(
                 hotApps.size, !byUse && state.settings.hotBarAdd && state.settings.hotBar.size < HOT_BAR_MAX, { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarPicker)) },
@@ -127,7 +127,8 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     hotApps.map { it.id },
                     onTap = { id, bounds -> onEvent(LauncherEvent.AppClicked(id, bounds)) },
                     onMenu = { onEvent(if (byUse) LauncherEvent.AppInfoRequested(it) else LauncherEvent.ShowDialog(Dialog.HotBarMenu(it))) },
-                    onReorder = { if (!byUse) onEvent(HotBarEvent.Reorder(it)) },
+                    onReorder = { onEvent(HotBarEvent.Reorder(it)) },
+                    reorderable = !byUse,
                     showLabels = false,
                     columns = hotApps.size,
                 ) { id, gestures -> AppCell(hotApps.first { it.id == id }, loadIcon, gestures, showLabel = false) }

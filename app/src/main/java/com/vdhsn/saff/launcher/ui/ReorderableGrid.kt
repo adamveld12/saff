@@ -50,6 +50,7 @@ fun <K : Any> ReorderableGrid(
     onReorder: (List<K>) -> Unit,
     showLabels: Boolean = true,
     columns: Int? = null,
+    reorderable: Boolean = true,
     item: @Composable (K, Modifier) -> Unit,
 ) {
     val coordsByKey = remember { HashMap<K, LayoutCoordinates>() }
@@ -105,7 +106,7 @@ fun <K : Any> ReorderableGrid(
                                     dx = 0f
                                     dy = 0f
                                 },
-                                onDrag = { change, amount -> change.consume(); dx += amount.x; dy += amount.y },
+                                onDrag = { change, amount -> change.consume(); if (reorderable) { dx += amount.x; dy += amount.y } },
                                 onDragEnd = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     val start = currentKeys.indexOf(itemKey)

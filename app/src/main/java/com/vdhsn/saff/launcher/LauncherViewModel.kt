@@ -78,6 +78,7 @@ class LauncherViewModel(
         }
         checkModel()
         viewModelScope.launch { searchSettings.changes().collect { send(LauncherEvent.SearchSettingsLoaded(it)) } }
+        viewModelScope.launch { searchSettings.recentsChanges().collect { send(LauncherEvent.RecentsChanged(it, clock.nowMillis())) } }
         viewModelScope.launch { assistant.confirmations().collect { send(LauncherEvent.Chat(ChatEvent.ConfirmRequested(it))) } }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
         viewModelScope.launch { whileVisible { clock.ticks() }.collect { send(LauncherEvent.Tick(it)) } }
@@ -105,7 +106,7 @@ class LauncherViewModel(
         if (event is LauncherEvent.AppClicked) {
             if (apps.launch(event.id, event.bounds)) {
                 send(LauncherEvent.LaunchSucceeded)
-                clock.nowMillis().let { send(LauncherEvent.RecentsChanged(searchSettings.recordLaunch(event.id, it), it)) }
+                searchSettings.recordLaunch(event.id, clock.nowMillis())
             } else {
                 send(LauncherEvent.LaunchFailed(event.id))
             }

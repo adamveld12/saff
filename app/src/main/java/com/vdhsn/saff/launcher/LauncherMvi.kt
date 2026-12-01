@@ -22,7 +22,7 @@ data class LauncherState(
     val history: List<ChatSummary> = emptyList(),
     /** A saved chat open on the Assistant tab, read-only; null shows the live chat, or the saved chats while it is empty. */
     val viewed: ChatState? = null,
-    /** Each app's usage score and last launch time. */
+    /** Each app's latest launch times, oldest first. */
     val recents: Map<AppId, List<Long>> = emptyMap(),
     /** The time (epoch ms) [recents] are ranked at; moves on when they change. */
     val recentsAt: Long = 0,
@@ -431,7 +431,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         settings = state.settings.copy(hotBar = state.settings.hotBar.filterNot { it.component.packageName == event.packageName && it.userSerial == event.userSerial }),
     )
     is LauncherEvent.AppInfoRequested -> state.copy(dialog = null, input = "")
-    is HotBarEvent -> state.copy(
+    // The hot bar is not editable while Most used is on.
+    is HotBarEvent -> if (state.settings.hotBarMostUsed && event !is HotBarEvent.ShowAddChanged && event !is HotBarEvent.MostUsedChanged) state else state.copy(
         settings = state.settings.copy(hotBar = newHotBar(state.settings.hotBar, event), hotBarAdd = (event as? HotBarEvent.ShowAddChanged)?.show ?: state.settings.hotBarAdd, hotBarMostUsed = (event as? HotBarEvent.MostUsedChanged)?.on ?: state.settings.hotBarMostUsed),
         dialog = if (event is HotBarEvent.Add || event is HotBarEvent.Remove) null else state.dialog,
     )
