@@ -25,6 +25,7 @@ You can also type in the **All** tab and tap **Ask the assistant: "..."** at the
 - Open an installed app.
 - Search the web in your browser, using your chosen search engine.
 - Look up apps and device actions, like the search bar does.
+- Run device actions: flashlight, brightness, Do Not Disturb, maps, navigation, opening the dialer, a text or an email draft, sharing text, and play, pause, next and previous for music. The assistant never calls or sends for you: it opens the other app and you finish there. It only offers actions an app on your phone can handle.
 - List, create, rename, delete, reorder and pin drawers, set their layout and show or hide app names.
 - Add, remove and reorder apps in a drawer.
 - Show how often you launch apps.
@@ -36,7 +37,7 @@ Each change shows as a tool card in the chat. Tap **Show more** on a card to rea
 
 Saffron can ask before the assistant changes something. An approval card lists what it is about to do, with a button to confirm or cancel. Pick the mode in **Search settings** → **Assistant** → **Approvals**:
 
-- **Ask before every change**
+- **Ask before every change**: includes changing the flashlight, brightness or Do Not Disturb, and music controls. Actions that only open another app never ask.
 - **Ask before deleting or renaming** (the default)
 - **Never ask (YOLO)**
 
