@@ -255,14 +255,16 @@ abstract class AssistantTools : AppFunctionService() {
     suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.cached(), availableActions(app.actions.deviceState().first(), withInput = true), app.searchSettings.recents(), app.clock.nowMillis(), app.searchSettings.settings())
 
     /**
-     * Finds device actions by keywords, like the search bar does, such as torch, brightness, map, call, text or music. Gives up to 5 as "id: label; parameter: description", required parameters starred. Run one with runAction.
+     * Finds device actions by keywords, like the search bar does, such as torch, brightness, map, call, text or music. Gives up to 5 as "id: label (now state, for toggles and sliders); parameter: description", required parameters starred. Run one with runAction.
      *
      * @param query A few words, such as torch or navigate home
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun findActions(query: String): String =
-        describeActions(rankedActions(availableActions(app.actions.deviceState().first(), withInput = true), query).take(MAX_FOUND_ACTIONS).map { it.second })
+    suspend fun findActions(query: String): String {
+        val device = app.actions.deviceState().first()
+        return describeActions(rankedActions(availableActions(device, withInput = true), query).take(MAX_FOUND_ACTIONS).map { it.second }, device)
+    }
 
     /**
      * Runs a device action found with findActions: toggles the torch, sets brightness, opens maps, the dialer, a text or email draft, or the share sheet, or controls music.
@@ -277,7 +279,7 @@ abstract class AssistantTools : AppFunctionService() {
         val action = availableActions(device, withInput = true).find { it.id == id.trim() } ?: return "No action with id $id"
         val parsed = parseArgs(args) ?: return "args must be a JSON object of text values"
         val effect = actionEffect(action, parsed, device).getOrElse { return it.message.orEmpty() }
-        return confirmed("runAction", mapOf("action" to action.label) + parsed, tier = action.tier) { actionOutcome(action, effect, device, app.actions.perform(effect)) }
+        return confirmed("runAction", mapOf("action" to action.label) + parsed, tier = action.tier) { actionOutcome(action, parsed, effect, device, app.actions.perform(effect)) }
     }
 
     /**
