@@ -8,7 +8,10 @@ import androidx.appfunctions.AppFunctionService
 import androidx.appfunctions.AppFunctionServiceEntryPoint
 import androidx.appfunctions.ExperimentalAppFunctionsApi
 import androidx.appfunctions.metadata.AppFunctionMetadata
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import java.time.ZoneId
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -350,6 +353,69 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun showAlarms(): String = clock(Result.success(ClockRequest(AlarmClock.ACTION_SHOW_ALARMS)), "Opened the clock app's alarms")
+
+    /** Runs [read] with the calendars the user enabled, off the main thread; says so when calendar access is off. */
+    private suspend fun calendarRead(read: (Set<Long>?) -> String) =
+        try { withContext(Dispatchers.IO) { read(app.searchSettings.settings().calendarIds) } } catch (_: SecurityException) { CALENDAR_OFF }
+
+    /**
+     * Lists the calendar events between two times, soonest first, with the number in brackets that getEvent takes.
+     *
+     * @param from Start, an ISO-8601 local date-time like 2026-12-01T09:00, or a date
+     * @param to End, in the same form; a date alone includes that whole day
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun listEvents(from: String, to: String): String {
+        val zone = ZoneId.systemDefault()
+        return timeRange(from, to, zone)?.let { (start, end) -> calendarRead { describeEvents(app.calendar.instances(start, end, it), zone) } } ?: BAD_TIME
+    }
+
+    /**
+     * Finds calendar events whose title, location or description contains some text.
+     *
+     * @param query The text to look for
+     * @param from Start of the search, in the form listEvents takes; empty for now
+     * @param to End of the search, in the same form; empty for 90 days after the start
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun findEvents(query: String, from: String, to: String): String {
+        val zone = ZoneId.systemDefault()
+        return searchRange(from, to, zone, app.clock.nowMillis())?.let { (start, end) -> calendarRead { describeEvents(matching(app.calendar.instances(start, end, it), query), zone) } } ?: BAD_TIME
+    }
+
+    /**
+     * Shows one calendar event: its time, place, notes, video call link and calendar.
+     *
+     * @param id The event's number, as listEvents and findEvents show it in brackets
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun getEvent(id: Long): String {
+        val now = app.clock.nowMillis()
+        return calendarRead { ids ->
+            occurrence(app.calendar.instances(now - GET_EVENT_DAYS * DAY_MILLIS, now + GET_EVENT_DAYS * DAY_MILLIS, ids, id), now)?.let { describeEvent(it, ZoneId.systemDefault()) } ?: "No event with number $id"
+        }
+    }
+
+    /**
+     * Opens the calendar app with a new event filled in; the user taps Save to add it. Nothing is added until then.
+     *
+     * @param title The event's title
+     * @param start Start, an ISO-8601 local date-time like 2026-12-01T09:00; for an all-day event a date like 2026-12-01
+     * @param end End, in the same form
+     * @param allDay True for an all-day event; start and end are then the first and last day
+     * @param location Where it happens; may be empty
+     * @param notes Notes for the event; may be empty
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun createEvent(title: String, start: String, end: String, allDay: Boolean, location: String, notes: String): String =
+        eventExtras(title, start, end, allDay, location, notes, ZoneId.systemDefault()).fold(
+            { if (app.systemApps.insertEvent(it)) "Opened the calendar app with the event filled in; tap Save to add it." else "No calendar app could open the event" },
+            { it.message.orEmpty() },
+        )
 
     private companion object {
         val drawerWrites = Mutex()
