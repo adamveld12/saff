@@ -32,7 +32,7 @@ abstract class AssistantTools : AppFunctionService() {
     private suspend fun drawerUnlocked(label: String, hotBar: Boolean = false, then: suspend (DrawerContent) -> String): String {
         if (!hotBar && isHotBar(label)) return HOT_BAR_REFUSAL
         val all = app.drawers.current().orEmpty()
-        return drawerNamed(if (hotBar) withHotBar(all, app.searchSettings.settings()) else all, label)?.let { then(it) } ?: "No drawer named $label"
+        return drawerNamed(if (hotBar) withHotBar(all, app.searchSettings.settings(), app.apps.cached(), app.searchSettings.recents(), app.clock.nowMillis()) else all, label)?.let { then(it) } ?: "No drawer named $label"
     }
 
     /** Stores [apps] as the apps of [d]: the hot bar lives in the search settings, a drawer in its own store. */
@@ -52,7 +52,7 @@ abstract class AssistantTools : AppFunctionService() {
     /** Lists every drawer with how many apps it holds. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun listDrawers(): String = withHotBar(app.drawers.current().orEmpty(), app.searchSettings.settings()).joinToString("\n") { "${it.label}: ${it.apps.size} apps${pinnedNote(it)}" }.ifEmpty { "No drawers" }
+    suspend fun listDrawers(): String = withHotBar(app.drawers.current().orEmpty(), app.searchSettings.settings(), app.apps.cached(), app.searchSettings.recents(), app.clock.nowMillis()).joinToString("\n") { "${it.label}: ${it.apps.size} apps${pinnedNote(it)}" }.ifEmpty { "No drawers" }
 
     /**
      * Shows one drawer: its layout and its apps in order.
@@ -234,8 +234,8 @@ abstract class AssistantTools : AppFunctionService() {
     /**
      * Changes one search setting.
      *
-     * @param name One of engine, apps, actions, web, defaultTab, halfLife, appLayout, historyLimit, chatResume, multiTurnOnly or focusOnSwipe
-     * @param value For engine: Google, DuckDuckGo, Bing, Brave or Perplexity. For apps, actions and web: true or false. For halfLife: ThreeDays, Week or Month (how fast old launches stop counting toward app ranking). For defaultTab: All, Apps, Actions or Assistant. For appLayout: ROWS or COLUMNS. For historyLimit: None, Thirty, Hundred or All (how many past chats to keep; None turns the chat list off). For chatResume: Always, After30s, After1m, After5m or Never (when reopening search starts a new chat). For multiTurnOnly: true or false (only keep chats with at least two questions). For focusOnSwipe: true or false (show the keyboard when search is opened by swiping up)
+     * @param name One of engine, apps, actions, web, defaultTab, halfLife, hotBarMostUsed, appLayout, historyLimit, chatResume, multiTurnOnly or focusOnSwipe
+     * @param value For engine: Google, DuckDuckGo, Bing, Brave or Perplexity. For apps, actions and web: true or false. For halfLife: ThreeDays, Week or Month (how fast old launches stop counting toward app ranking). For hotBarMostUsed: true or false (fill the home hot bar with the most used apps instead of the picked ones). For defaultTab: All, Apps, Actions or Assistant. For appLayout: ROWS or COLUMNS. For historyLimit: None, Thirty, Hundred or All (how many past chats to keep; None turns the chat list off). For chatResume: Always, After30s, After1m, After5m or Never (when reopening search starts a new chat). For multiTurnOnly: true or false (only keep chats with at least two questions). For focusOnSwipe: true or false (show the keyboard when search is opened by swiping up)
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)

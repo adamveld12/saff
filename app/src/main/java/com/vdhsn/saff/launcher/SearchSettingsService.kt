@@ -19,8 +19,10 @@ interface SearchSettingsService {
     fun changes(): Flow<SearchSettings>
     /** Each app's latest launch times, oldest first. */
     fun recents(): Map<AppId, List<Long>>
-    /** Counts [id] as launched at [now]; returns the updated [recents]. */
-    fun recordLaunch(id: AppId, now: Long): Map<AppId, List<Long>>
+    /** Emits the stored [recents] whenever they change, whoever changed them. */
+    fun recentsChanges(): Flow<Map<AppId, List<Long>>>
+    /** Counts [id] as launched at [now]. */
+    fun recordLaunch(id: AppId, now: Long)
     fun clearRecents()
 }
 
@@ -45,6 +47,12 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.conflate().map { settings() }.distinctUntilChanged()
 
+    override fun recentsChanges() = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == RECENTS) trySend(Unit) }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.conflate().map { recents() }
+
     override fun save(settings: SearchSettings) = prefs.edit()
         .putString("engine", settings.engine.name).putString("custom_url", settings.customUrl)
         .putBoolean("apps", settings.apps).putBoolean("actions", settings.actions).putBoolean("web", settings.web)
@@ -64,7 +72,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         if (component == null || serial == null || times.isNullOrEmpty()) null else AppId(component, serial) to times
     }.toMap()
 
-    override fun recordLaunch(id: AppId, now: Long) = recents().let { it + (id to launchedAt(it[id], now)) }.also { all ->
+    override fun recordLaunch(id: AppId, now: Long) = recents().let { it + (id to launchedAt(it[id], now)) }.let { all ->
         prefs.edit().putStringSet(RECENTS, all.map { (app, times) -> "${app.component.flattenToString()}|${app.userSerial}|${times.joinToString(",")}" }.toSet()).apply()
     }
 

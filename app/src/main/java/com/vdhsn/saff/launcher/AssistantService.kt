@@ -172,7 +172,7 @@ class MlKitAgentAssistantService(
 
     private val app get() = context.applicationContext as SaffApp
 
-    private suspend fun context() = assistantContext(LocalDateTime.now(), withHotBar(app.drawers.current().orEmpty(), app.searchSettings.settings()), app.apps.cached())
+    private suspend fun context() = assistantContext(LocalDateTime.now(), withHotBar(app.drawers.current().orEmpty(), app.searchSettings.settings(), app.apps.cached(), app.searchSettings.recents(), app.clock.nowMillis()), app.apps.cached())
 
     override fun newChat() {
         gate.cancel()

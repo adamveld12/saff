@@ -39,7 +39,7 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
         is Dialog.DrawerAppMenu -> MenuDialog(
             buildList {
                 add("Remove from drawer" to DrawerAppsEvent.Remove(dialog.drawerId, dialog.app))
-                if (dialog.app !in state.settings.hotBar) add("Add to hot bar" to HotBarEvent.Add(dialog.app))
+                if (!state.settings.hotBarMostUsed && dialog.app !in state.settings.hotBar) add("Add to hot bar" to HotBarEvent.Add(dialog.app))
                 add("App info" to LauncherEvent.AppInfoRequested(dialog.app))
             },
             onEvent,

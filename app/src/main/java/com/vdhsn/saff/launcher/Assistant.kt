@@ -303,8 +303,9 @@ fun pinnedNote(drawer: DrawerContent) = (if (drawer.pinned) ", pinned open" else
 /** Id of the home hot bar, which the assistant sees as a drawer; real drawers never have it. */
 const val HOT_BAR_ID = -1L
 
-/** [drawers] followed by the hot bar of [settings], shown as a drawer called "<user-hot-bar>". */
-fun withHotBar(drawers: List<DrawerContent>, settings: SearchSettings) = drawers + DrawerContent(HOT_BAR_ID, HOT_BAR_LABEL, settings.hotBar)
+/** [drawers] followed by the hot bar as shown on home, i.e. the most used apps when that is on, shown as a drawer called "<user-hot-bar>". */
+fun withHotBar(drawers: List<DrawerContent>, settings: SearchSettings, apps: List<AppEntry>, recents: Map<AppId, List<Long>>, now: Long) =
+    drawers + DrawerContent(HOT_BAR_ID, HOT_BAR_LABEL, if (settings.hotBarMostUsed) hotBarApps(apps, recents, now, settings).map { it.id } else settings.hotBar)
 
 const val HOT_BAR_LABEL = "<user-hot-bar>"
 
@@ -319,7 +320,7 @@ fun describeDrawer(drawer: DrawerContent, apps: List<AppEntry>) =
 
 fun describeSettings(settings: SearchSettings) = with(settings) {
     "Web engine: ${engine.label}${if (engine == WebEngine.Custom) " ($customUrl)" else ""}. Show apps: $apps, actions: $actions, web: $web. " +
-        "App results layout: ${appLayout.name}. Default tab: ${defaultTab.name}. Usage half-life: ${halfLife.label}. " +
+        "App results layout: ${appLayout.name}. Default tab: ${defaultTab.name}. Usage half-life: ${halfLife.label}. Hot bar shows most used apps: $hotBarMostUsed. " +
         "History limit: ${historyLimit.name}. Chat resume: ${chatResume.name}. Multi-turn only: $multiTurnOnly. Show keyboard when opened by swiping: $focusOnSwipe."
 }
 
@@ -359,6 +360,7 @@ fun applySetting(settings: SearchSettings, name: String, value: String): Result<
         "apps" -> pick(flag, "true or false") { settings.copy(apps = it) }
         "actions" -> pick(flag, "true or false") { settings.copy(actions = it) }
         "web" -> pick(flag, "true or false") { settings.copy(web = it) }
+        "hotbarmostused" -> pick(flag, "true or false") { settings.copy(hotBarMostUsed = it) }
         "halflife" -> pick(enumNamed<HalfLife>(value), "one of ${HalfLife.entries.joinToString { it.name }}") { settings.copy(halfLife = it) }
         // The assistant only runs when its tab is shown.
         "defaulttab" -> pick(enumNamed<SearchTab>(value)?.takeIf { it in visibleTabs(true) }, "one of ${visibleTabs(true).joinToString { it.name }}") { settings.copy(defaultTab = it) }
