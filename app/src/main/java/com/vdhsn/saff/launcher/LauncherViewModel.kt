@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -64,6 +65,8 @@ class LauncherViewModel(
         viewModelScope.launch { whileVisible { wallpaper.darkText() }.collect { send(LauncherEvent.WallpaperColorsChanged(it)) } }
         // Restarting on each resume re-reads permissions the user changed in Settings.
         viewModelScope.launch { whileVisible { actions.deviceState() }.collect { send(LauncherEvent.DeviceStateChanged(it)) } }
+        // Search needs fresh resolvable and music state as the query changes, not only on resume.
+        viewModelScope.launch { queryChanges().collectLatest { send(LauncherEvent.DeviceStateChanged(actions.deviceState().first())) } }
         viewModelScope.launch {
             _state.map { it.listening }.distinctUntilChanged().collectLatest { listening ->
                 if (listening) voice.listen().collect { send(LauncherEvent.VoiceHeard(it)) }
@@ -92,6 +95,9 @@ class LauncherViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun <T> whileVisible(flow: () -> Flow<T>): Flow<T> =
         _state.map { it.visible to it.resumes }.distinctUntilChanged().flatMapLatest { (visible, _) -> if (visible) flow() else emptyFlow() }
+
+    @OptIn(FlowPreview::class)
+    private fun queryChanges() = _state.map { it.query }.distinctUntilChanged().debounce(QUERY_REFRESH_MS)
 
     @OptIn(FlowPreview::class)
     private fun packageChanges() = apps.changes().debounce(PACKAGE_DEBOUNCE_MS)
@@ -308,6 +314,7 @@ class LauncherViewModel(
 
 /** Quiet time after the last package change before the apps are rescanned. */
 private const val PACKAGE_DEBOUNCE_MS = 500L
+private const val QUERY_REFRESH_MS = 300L
 
 /** How long after an ask the Settings page opens. */
 private const val PAGE_DELAY_MS = 300L
