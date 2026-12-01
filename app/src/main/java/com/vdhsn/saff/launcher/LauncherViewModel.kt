@@ -42,6 +42,7 @@ class LauncherViewModel(
     private val history: ChatHistoryService,
     private val catalog: CatalogService,
     private val images: ImageService,
+    private val calendar: CalendarService,
     wallpaper: WallpaperService,
     initialCollator: Collator,
 ) : ViewModel() {
@@ -222,6 +223,7 @@ class LauncherViewModel(
             }
             // AICore may not have been ready when the launcher started, so look again.
             LauncherEvent.ModelCheckRequested -> checkModel()
+            LauncherEvent.CalendarsRequested, is LauncherEvent.CalendarPermissionResult -> if (state.dialog == Dialog.Calendars) launchIo { send(LauncherEvent.CalendarsLoaded(calendar.calendars())) }
             LauncherEvent.CatalogRequested -> catalog.open()
             LauncherEvent.WebsiteRequested -> if (!systemApps.openUrl(WEBSITE_URL)) send(LauncherEvent.ActionFailed("No browser found"))
             LauncherEvent.SearchSettingsRequested -> {

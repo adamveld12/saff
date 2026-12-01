@@ -43,6 +43,7 @@ import com.vdhsn.saff.launcher.visibleTabs
 import com.vdhsn.saff.launcher.granted
 import com.vdhsn.saff.launcher.nextPermission
 import com.vdhsn.saff.launcher.permissionLabel
+import com.vdhsn.saff.launcher.calendarsSummary
 import com.vdhsn.saff.launcher.rawCountsText
 
 /** Full-screen search preferences, built only from design system components. */
@@ -104,6 +105,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     SSectionHeader("Assistant")
                     SText("Approvals", style = Saffron.typography.label)
                     AssistantApproval.entries.forEach { radio(it.label, s.assistantApproval == it) { change(s.copy(assistantApproval = it)) } }
+                    SSettingRow("Calendars", SSettingControl.Value(calendarsSummary(state.device.canReadCalendar, s.calendarIds)) { onEvent(LauncherEvent.CalendarsRequested) })
                     SText("System prompt", style = Saffron.typography.label)
                     STextField(s.assistantPrompt, { change(s.copy(assistantPrompt = it)) }, placeholder = "Extra instructions for the assistant", singleLine = false, minLines = 6)
                     SText("Applies to new chats", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)

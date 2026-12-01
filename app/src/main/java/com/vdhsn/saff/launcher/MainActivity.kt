@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
                     history,
                     catalogService(applicationContext),
                     images,
+                    calendar,
                     SystemWallpaperService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),
                 ) } as T
@@ -72,8 +73,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private val microphonePrompt = registerForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.send(LauncherEvent.MicPermissionResult(it, !it && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO))) }
+    private val calendarPrompt = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.send(LauncherEvent.CalendarPermissionResult(it))
+        if (!it) viewModel.send(LauncherEvent.ActionFailed("Calendar access was denied"))
+    }
     private val permissions = object : PermissionRequester {
         override fun requestMicrophone() = microphonePrompt.launch(Manifest.permission.RECORD_AUDIO)
+        override fun requestCalendar() = calendarPrompt.launch(Manifest.permission.READ_CALENDAR)
     }
 
     private val images get() = (application as SaffApp).images
@@ -130,6 +136,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
+            LaunchedEffect(state.calendarAsks) { if (state.calendarAsks > 0 && !state.device.canReadCalendar) permissions.requestCalendar() }
             LaunchedEffect(state.widgetAsks) {
                 val widgets = (application as SaffApp).widgets
                 if (state.widgetLaunched == state.widgetAsks) return@LaunchedEffect
