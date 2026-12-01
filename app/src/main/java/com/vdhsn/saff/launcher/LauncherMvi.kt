@@ -314,7 +314,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         is VoiceEvent.Level -> state.copy(voiceLevel = voice.level)
         VoiceEvent.Failed -> state.copy(listening = false, voiceLevel = 0f)
     }
-    is LauncherEvent.QueryChanged -> state.copy(query = event.text)
+    is LauncherEvent.QueryChanged -> state.copy(query = event.text, viewed = null)
     LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1, visible = true, resumeCheck = state.permissionAsk != null)
     LauncherEvent.Paused -> state.copy(visible = false, listening = false, voiceLevel = 0f)
     // After a resume while asking: granted ends the ask (the walk-through goes on), anything else ends it all.
@@ -331,7 +331,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab, viewed = null)
     is LauncherEvent.HistoryLoaded -> state.copy(history = event.chats)
     is LauncherEvent.ChatOpened -> state
-    is LauncherEvent.ChatLoaded -> state.copy(viewed = ChatState(messages = event.messages))
+    is LauncherEvent.ChatLoaded -> if (state.chat.messages.isNotEmpty()) state else state.copy(viewed = ChatState(messages = event.messages))
     is LauncherEvent.ChatDeleted -> state.copy(history = state.history.filter { it.id != event.id })
     // A submitted question leaves the bar.
     // A new chat opens on the Assistant tab, and so does a question; tool cards of a saved chat toggle in it.
