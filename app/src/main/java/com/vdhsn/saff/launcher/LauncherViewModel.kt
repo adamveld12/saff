@@ -213,7 +213,7 @@ class LauncherViewModel(
                 when {
                     !state.settings.imagesSupported -> send(LauncherEvent.ActionFailed(PHOTOS_UNSUPPORTED))
                     assistant.availability().status == ModelStatus.Unavailable -> send(LauncherEvent.ActionFailed("The assistant isn't available, so it can't read the photo"))
-                    else -> images.import(event.uri)?.let { send(LauncherEvent.PhotoImported(it)) } ?: send(LauncherEvent.ActionFailed("Couldn't read that photo"))
+                    else -> images.import(event.uri)?.let { send(LauncherEvent.PhotoImported(it)) } ?: send(LauncherEvent.ActionFailed("Couldn't read that photo, or it is over 20 MB"))
                 }
             }
             is LauncherEvent.OpenSearch, is LauncherEvent.PhotoImported -> {
@@ -249,7 +249,7 @@ class LauncherViewModel(
                         }
                     }
                 }
-                is ChatEvent.ModelChecked -> ensureModel(state)
+                is ChatEvent.ModelChecked -> { if (state.settings != before.settings) searchSettings.save(state.settings); ensureModel(state) }
                 ChatEvent.ImagesUnsupported -> searchSettings.save(state.settings)
                 ChatEvent.Done, is ChatEvent.TurnsExhausted -> saveChat(state.chat)
                 ChatEvent.Confirmed -> assistant.answer(true)
@@ -262,6 +262,8 @@ class LauncherViewModel(
         }
         // A photo that was detached or replaced is no longer needed; a sent one moves to sentImage.
         before.chat.image?.takeIf { it != state.chat.image && it != state.chat.sentImage }?.let(images::discard)
+        // A sent photo is dropped by a new chat, a stop, or a question that replaces it.
+        before.chat.sentImage?.takeIf { it != state.chat.sentImage && it != state.chat.image }?.let(images::discard)
         if (chatEnded(before.chat, state.chat)) {
             chatJob?.cancel()
             assistant.newChat()

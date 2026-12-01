@@ -48,11 +48,11 @@ private const val MAX_TURNS = 8
 
 /** ML Kit reports an agent that ran out of turns as a [GenAiException] with this error code, possibly wrapped. */
 /** Plain words for the AICore errors the user can act on; null for anything else. */
-private fun friendlyError(e: Throwable) = when (generateSequence(e) { it.cause }.filterIsInstance<GenAiException>().firstOrNull()?.errorCode) {
+private fun friendlyError(e: Throwable, withImage: Boolean) = when (generateSequence(e) { it.cause }.filterIsInstance<GenAiException>().firstOrNull()?.errorCode) {
     GenAiException.ErrorCode.NOT_AVAILABLE -> "On-device AI is unavailable right now. Check AICore, or try again in a moment."
     GenAiException.ErrorCode.BUSY -> "On-device AI is busy. Try again in a moment."
     GenAiException.ErrorCode.INVALID_INPUT_IMAGE -> "The model couldn't use that photo. Try another."
-    GenAiException.ErrorCode.NOT_SUPPORTED -> PHOTOS_UNSUPPORTED
+    GenAiException.ErrorCode.NOT_SUPPORTED -> if (withImage) PHOTOS_UNSUPPORTED else "The on-device model doesn't support that request."
     else -> null
 }
 
@@ -122,7 +122,7 @@ class MlKitAgentAssistantService(
                     FeatureStatus.DOWNLOADING -> ModelStatus.Downloading
                     else -> ModelStatus.Unavailable
                 }
-                ModelCheck(mapped, "FeatureStatus $status ${featureStatusName(status)}")
+                ModelCheck(mapped, "FeatureStatus $status ${featureStatusName(status)}", if (mapped == ModelStatus.Available) modelVersion() else null)
             }
         } catch (e: CancellationException) {
             throw e
@@ -132,6 +132,9 @@ class MlKitAgentAssistantService(
         if (check.status != ModelStatus.Available) Log.w(TAG, "Assistant ${check.status}: ${check.reason}")
         return check
     }
+
+    /** The model's name, which changes when AICore updates it; null when it can't be read. */
+    private suspend fun modelVersion() = try { model.getBaseModelName() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
 
     // Our own functions by id, from the KSP-generated inventory, rather than whatever discovery happens to find.
     // Built on first use, not while the launcher starts.
@@ -175,7 +178,7 @@ class MlKitAgentAssistantService(
         if (image != null && hasCode(e, GenAiException.ErrorCode.NOT_SUPPORTED)) emit(AssistantEvent.ImagesUnsupported)
         when {
             isMaxTurns(e) -> emit(AssistantEvent.TurnsExhausted(MAX_TURNS))
-            else -> friendlyError(e)?.let { emit(AssistantEvent.Failed(it)) } ?: throw e
+            else -> friendlyError(e, image != null)?.let { emit(AssistantEvent.Failed(it)) } ?: throw e
         }
     }
 
