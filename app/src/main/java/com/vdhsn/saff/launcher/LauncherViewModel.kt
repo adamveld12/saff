@@ -91,6 +91,9 @@ class LauncherViewModel(
     }
 
     private var chatJob: Job? = null
+    private var graceJob: Job? = null
+
+    private fun endReply() { chatJob?.cancel(); send(LauncherEvent.Chat(ChatEvent.Interrupted)) }
     private var downloadJob: Job? = null
     private var downloadFailures = 0
 
@@ -192,9 +195,15 @@ class LauncherViewModel(
             // Frees the on-device model while hidden; it reopens on the next question or check.
             // ML Kit refuses to generate in the background, so stop the reply before it fails.
             LauncherEvent.Paused -> when {
-                before.chat.streaming -> { chatJob?.cancel(); send(LauncherEvent.Chat(ChatEvent.Interrupted)) }
+                before.chat.streaming && expectedHandoff(assistant.lastHandoff(), clock.nowMillis()) -> graceJob = viewModelScope.launch {
+                    // A tool started another app: give the user time to come back before ending the reply on the tool's result.
+                    delay(HANDOFF_GRACE_MS)
+                    endReply()
+                }
+                before.chat.streaming -> endReply()
                 canRelease(state.chat, chatJob?.isActive == true, downloadJob?.isActive == true) -> assistant.close()
             }
+            LauncherEvent.Resumed -> graceJob?.cancel()
             LauncherEvent.RecentsCleared -> searchSettings.clearRecents()
             is LauncherEvent.ControlChanged -> SEARCH_ACTIONS.find { it.id == event.actionId }?.let { action ->
                 action.onControl(event.key, event.value, before.device).fold({ if (!actions.perform(it)) send(LauncherEvent.ActionFailed("Couldn't run ${action.label}")) }, { send(LauncherEvent.ActionFailed(it.message.orEmpty())) })
@@ -249,7 +258,9 @@ class LauncherViewModel(
                         } catch (e: Throwable) {
                             // Throwable, not Exception: a preview SDK can throw Errors (e.g. NoSuchMethodError) that would crash the launcher.
                             android.util.Log.e("SaffAssistant", "Assistant reply failed", e)
-                            send(LauncherEvent.Chat(ChatEvent.Failed("${e::class.java.simpleName}: ${e.message}")))
+                            // ML Kit refuses to generate in the background: during the handoff grace that is the expected end.
+                            if (graceJob?.isActive == true) send(LauncherEvent.Chat(ChatEvent.Interrupted))
+                            else send(LauncherEvent.Chat(ChatEvent.Failed("${e::class.java.simpleName}: ${e.message}")))
                         }
                     }
                 }

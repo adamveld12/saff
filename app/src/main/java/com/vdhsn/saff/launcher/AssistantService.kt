@@ -37,6 +37,8 @@ interface AssistantService {
     /** Emits when a tool waits for the user; [answer] resumes it. */
     fun confirmations(): Flow<Confirmation>
     fun answer(confirmed: Boolean)
+    /** When the current reply last started another app, in epoch millis; null if it did not. */
+    fun lastHandoff(): Long?
     /** Forgets the conversation; the next question starts a new one. */
     fun newChat()
     fun close()
@@ -187,6 +189,8 @@ class MlKitAgentAssistantService(
     override fun confirmations(): Flow<Confirmation> = gate.requests()
 
     override fun answer(confirmed: Boolean) = gate.answer(confirmed)
+
+    override fun lastHandoff() = app.turnLog.lastHandoff()
 
     private val app get() = context.applicationContext as SaffApp
 
