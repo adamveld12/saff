@@ -282,7 +282,7 @@ fun chatEnded(before: ChatState, after: ChatState) = before.messages.isNotEmpty(
 
 private val destructiveTools = listOf("deleteDrawer", "removeAppFromDrawer", "setSearchSetting", "renameDrawer", "renameDrawers")
 
-private val editTools = listOf("createDrawer", "setDrawerLayout", "setDrawerPinned", "setDrawerLabels", "addAppsToDrawer", "reorderDrawers", "reorderAppsInDrawer")
+private val editTools = listOf("createDrawer", "setDrawerLayout", "setDrawerPinned", "setDrawerLabels", "addAppsToDrawer", "reorderDrawers", "reorderAppsInDrawer", "setTimer", "setAlarm", "setDoNotDisturb")
 
 /** The tier of [tool]. Matches by suffix, as discovered tool names may carry a prefix. */
 fun toolTier(tool: String) = when {

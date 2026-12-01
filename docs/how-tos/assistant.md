@@ -29,6 +29,8 @@ You can also type in the **All** tab and tap **Ask the assistant: "..."** at the
 - List, create, rename, delete, reorder and pin drawers, set their layout and show or hide app names.
 - Add, remove and reorder apps in a drawer.
 - Show how often you launch apps.
+- Set timers and alarms in your clock app, and open its timers or alarms. See [Timers, alarms and Do Not Disturb](clock-and-dnd).
+- Turn Do Not Disturb on or off, and say whether it is on.
 - Show or change search settings. It can't change the custom search URL or its own approval setting.
 
 Each change shows as a tool card in the chat. Tap **Show more** on a card to read a long result.
