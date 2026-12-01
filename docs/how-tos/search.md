@@ -27,7 +27,11 @@ Tap an app to open it. Long-press an app for **New drawer with this app** or **A
 
 ## Device actions
 
-Actions: Flashlight, Brightness, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb and Location. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. Brightness has a slider in the result row once you grant **Modify system settings**.
+Actions: Flashlight, Brightness, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb, Location, Maps, Navigate, Dial, Text message, Email, Share text and the music controls Play, Pause, Next track and Previous track. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. Brightness has a slider in the result row once you grant **Modify system settings**.
+
+- **Dial**, **Text message**, **Email**, **Maps** and **Navigate** open your phone, messages, email or maps app. They only appear when an app on your phone can handle them. Saffron never places a call or sends a message itself.
+- **Play**, **Pause**, **Next track** and **Previous track** control the app that is playing music. If nothing is playing, you see **Nothing is playing**.
+- Actions that need something typed (a number, an address, the text to share) open the **Assistant** tab with the action's name already in the box, such as `Navigate: `. Finish the sentence and press Go. These actions appear only when the [assistant](assistant) is available.
 
 ## Web
 
