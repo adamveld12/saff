@@ -215,10 +215,10 @@ abstract class AssistantTools : AppFunctionService() {
         saveApps(d, newApps(d.apps, DrawerAppsEvent.Reorder(d.id, apps.mapNotNull { appNamed(installed, it)?.id }.distinct())))
     } }
 
-    /** Shows how often each app was launched and when last, most launched first. */
+    /** Shows each app's usage score (recent launches count most) and when it was last launched, most used first. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun getAppUsage(): String = describeUsage(app.searchSettings.recents(), app.apps.cached())
+    suspend fun getAppUsage(): String = describeUsage(app.searchSettings.recents(), app.apps.cached(), app.clock.nowMillis(), app.searchSettings.settings().halfLife)
 
     /** Gives the current local date and time. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
@@ -233,8 +233,8 @@ abstract class AssistantTools : AppFunctionService() {
     /**
      * Changes one search setting.
      *
-     * @param name One of engine, apps, actions, web, defaultTab, recents, appLayout, historyLimit, chatResume, multiTurnOnly or focusOnSwipe
-     * @param value For engine: Google, DuckDuckGo, Bing, Brave or Perplexity. For apps, actions, web and recents: true or false. For defaultTab: All, Apps, Actions or Assistant. For appLayout: ROWS or COLUMNS. For historyLimit: None, Thirty, Hundred or All (how many past chats to keep; None turns the chat list off). For chatResume: Always, After30s, After1m, After5m or Never (when reopening search starts a new chat). For multiTurnOnly: true or false (only keep chats with at least two questions). For focusOnSwipe: true or false (show the keyboard when search is opened by swiping up)
+     * @param name One of engine, apps, actions, web, defaultTab, halfLife, appLayout, historyLimit, chatResume, multiTurnOnly or focusOnSwipe
+     * @param value For engine: Google, DuckDuckGo, Bing, Brave or Perplexity. For apps, actions and web: true or false. For halfLife: ThreeDays, Week or Month (how fast old launches stop counting toward app ranking). For defaultTab: All, Apps, Actions or Assistant. For appLayout: ROWS or COLUMNS. For historyLimit: None, Thirty, Hundred or All (how many past chats to keep; None turns the chat list off). For chatResume: Always, After30s, After1m, After5m or Never (when reopening search starts a new chat). For multiTurnOnly: true or false (only keep chats with at least two questions). For focusOnSwipe: true or false (show the keyboard when search is opened by swiping up)
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
@@ -250,7 +250,7 @@ abstract class AssistantTools : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.cached(), availableActions(app.actions.deviceState().first()), app.searchSettings.recents(), app.searchSettings.settings())
+    suspend fun search(query: String, tab: String): String = describeSearch(query, tab, app.apps.cached(), availableActions(app.actions.deviceState().first()), app.searchSettings.recents(), app.clock.nowMillis(), app.searchSettings.settings())
 
     /**
      * Opens an installed app.
@@ -262,7 +262,7 @@ abstract class AssistantTools : AppFunctionService() {
     suspend fun openApp(app: String): String {
         val entry = appNamed(this.app.apps.cached(), app) ?: return "No installed app named $app"
         if (!this.app.apps.launch(entry.id, null)) return "Couldn't open ${entry.label}"
-        if (this.app.searchSettings.settings().recents) this.app.searchSettings.recordLaunch(entry.id)
+        this.app.searchSettings.recordLaunch(entry.id, this.app.clock.nowMillis(), this.app.searchSettings.settings().halfLife)
         return "Opened ${entry.label}"
     }
 

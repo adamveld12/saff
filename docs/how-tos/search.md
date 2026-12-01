@@ -21,7 +21,7 @@ Swipe down on the results to close search.
 
 ## Apps
 
-Results are ranked by how well the name matches, then by how recently you launched the app. With an empty query, **All** shows up to four recent apps, four actions, then the rest of your apps A to Z. **Apps** sorts by launch count.
+Results are ranked by how well the name matches, then by how much you use the app: every launch counts, and recent launches count more than old ones. With an empty query, **All** shows your four most used apps, four actions, then the rest of your apps A to Z. **Apps** sorts by use.
 
 Tap an app to open it. Long-press an app for **New drawer with this app** or **Add to drawer…**.
 
@@ -48,7 +48,7 @@ Long-press the search bar on home to open the settings page. Tap **Back** to lea
 3. **App layout**: **Rows** or **Columns** for app results.
 4. **Default tab**: the tab search opens on.
 5. **Keyboard**: **Show keyboard when opened by swiping** (on by default) focuses the search field when you swipe up to open search, as a tap does.
-6. **Recents**: **Track recent apps** remembers launches for suggestions and ranking. **Clear recent apps** forgets them.
+6. **Recents**: Launches are always remembered for suggestions and ranking. Choose how fast old launches fade: a launch counts half as much after **3 days**, **7 days** (default) or **30 days**. **Clear recent apps** forgets all launches, so app order starts over A to Z.
 7. **Assistant**: only shown when the assistant is available. See [Use the on-device assistant](assistant).
 8. **Developer**: **Enable dev mode** shows diagnostics.
 9. **Permissions**: **Modify system settings**, **Do Not Disturb access** and **Microphone**, each marked **Granted** or **Not granted**. Tap a missing one, or **Grant permissions**, to fix it.

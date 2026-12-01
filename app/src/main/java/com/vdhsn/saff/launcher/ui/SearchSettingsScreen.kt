@@ -29,6 +29,7 @@ import com.vdhsn.saff.launcher.BuildConfig
 import com.vdhsn.saff.launcher.ChatResume
 import com.vdhsn.saff.launcher.Dialog
 import com.vdhsn.saff.launcher.DrawerLayout
+import com.vdhsn.saff.launcher.HalfLife
 import com.vdhsn.saff.launcher.HistoryLimit
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
@@ -86,7 +87,9 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
             }
             SCard {
                 SSectionHeader("Recents")
-                toggle("Track recent apps", s.recents) { change(s.copy(recents = it)) }
+                SText("Recent launches count half as much after", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
+                val halfLives = HalfLife.entries
+                SSegmentedControl(halfLives.map { it.label }, halfLives.indexOf(s.halfLife), { change(s.copy(halfLife = halfLives[it])) })
                 SButton("Clear recent apps", { onEvent(LauncherEvent.RecentsCleared) }, variant = SButtonVariant.Ghost, enabled = state.recents.isNotEmpty())
             }
             if (state.assistantAvailable) {

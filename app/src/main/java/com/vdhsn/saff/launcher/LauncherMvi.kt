@@ -22,8 +22,10 @@ data class LauncherState(
     val history: List<ChatSummary> = emptyList(),
     /** A saved chat open on the Assistant tab, read-only; null shows the live chat, or the saved chats while it is empty. */
     val viewed: ChatState? = null,
-    /** Each app's last launch time. */
+    /** Each app's usage score and last launch time. */
     val recents: Map<AppId, Launch> = emptyMap(),
+    /** The time (epoch ms) [recents] are ranked at; moves on when they change. */
+    val recentsAt: Long = 0,
     /** The microphone is listening; partial text fills [query] and [voiceLevel] is its loudness, 0..1. */
     val listening: Boolean = false,
     val voiceLevel: Float = 0f,
@@ -140,6 +142,7 @@ sealed interface HotBarEvent : LauncherEvent {
     data class Toggle(val app: AppId) : HotBarEvent
     data class Reorder(val apps: List<AppId>) : HotBarEvent
     data class ShowAddChanged(val show: Boolean) : HotBarEvent
+    data class MostUsedChanged(val on: Boolean) : HotBarEvent
 }
 
 sealed interface LauncherEvent {
@@ -182,7 +185,7 @@ sealed interface LauncherEvent {
     data class SearchSettingsChanged(val settings: SearchSettings) : LauncherEvent
     /** The stored settings changed elsewhere, e.g. by the assistant; nothing to store. */
     data class SearchSettingsLoaded(val settings: SearchSettings) : LauncherEvent
-    data class RecentsChanged(val recents: Map<AppId, Launch>) : LauncherEvent
+    data class RecentsChanged(val recents: Map<AppId, Launch>, val at: Long) : LauncherEvent
     data object RecentsCleared : LauncherEvent
     /** The bar's mic was tapped. */
     data class MicClicked(val now: Long = 0) : LauncherEvent
@@ -300,7 +303,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     is LauncherEvent.SearchSettingsChanged -> withSettings(state, event.settings)
     is LauncherEvent.SearchSettingsLoaded -> withSettings(state, event.settings)
-    is LauncherEvent.RecentsChanged -> state.copy(recents = event.recents)
+    is LauncherEvent.RecentsChanged -> state.copy(recents = event.recents, recentsAt = event.at)
     LauncherEvent.RecentsCleared -> state.copy(recents = emptyMap())
     LauncherEvent.ResultOpened -> closeSearch(state)
     // The mic button only shows once the microphone permission is granted.
@@ -429,7 +432,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     )
     is LauncherEvent.AppInfoRequested -> state.copy(dialog = null, input = "")
     is HotBarEvent -> state.copy(
-        settings = state.settings.copy(hotBar = newHotBar(state.settings.hotBar, event), hotBarAdd = (event as? HotBarEvent.ShowAddChanged)?.show ?: state.settings.hotBarAdd),
+        settings = state.settings.copy(hotBar = newHotBar(state.settings.hotBar, event), hotBarAdd = (event as? HotBarEvent.ShowAddChanged)?.show ?: state.settings.hotBarAdd, hotBarMostUsed = (event as? HotBarEvent.MostUsedChanged)?.on ?: state.settings.hotBarMostUsed),
         dialog = if (event is HotBarEvent.Add || event is HotBarEvent.Remove) null else state.dialog,
     )
     is DrawerAppsEvent -> state.copy(
@@ -468,7 +471,7 @@ fun newHotBar(apps: List<AppId>, event: HotBarEvent): List<AppId> = when (event)
     is HotBarEvent.Toggle -> if (event.app in apps) apps - event.app else newHotBar(apps, HotBarEvent.Add(event.app))
     // Reorders the installed apps only; the rest keep their place after them.
     is HotBarEvent.Reorder -> reordered(event.apps, apps)
-    is HotBarEvent.ShowAddChanged -> apps
+    is HotBarEvent.ShowAddChanged, is HotBarEvent.MostUsedChanged -> apps
 }
 
 fun newWidgets(widgets: List<DrawerWidget>, event: DrawerWidgetsEvent): List<DrawerWidget> = when (event) {

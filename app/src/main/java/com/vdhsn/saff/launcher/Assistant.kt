@@ -318,18 +318,16 @@ fun describeDrawer(drawer: DrawerContent, apps: List<AppEntry>) =
 
 fun describeSettings(settings: SearchSettings) = with(settings) {
     "Web engine: ${engine.label}${if (engine == WebEngine.Custom) " ($customUrl)" else ""}. Show apps: $apps, actions: $actions, web: $web. " +
-        "App results layout: ${appLayout.name}. Default tab: ${defaultTab.name}. Track recents: $recents. " +
+        "App results layout: ${appLayout.name}. Default tab: ${defaultTab.name}. Usage half-life: ${halfLife.label}. " +
         "History limit: ${historyLimit.name}. Chat resume: ${chatResume.name}. Multi-turn only: $multiTurnOnly. Show keyboard when opened by swiping: $focusOnSwipe."
 }
 
-fun describeUsage(recents: Map<AppId, Launch>, apps: List<AppEntry>) =
-    recents.entries.sortedByDescending { it.value.count }.mapNotNull { (id, launch) ->
-        apps.find { it.id == id }?.let { "${it.label}: ${launch.count} launches, last ${java.time.Instant.ofEpochMilli(launch.at)}" }
-    }.joinToString("\n").ifEmpty { "No app usage recorded" }
+fun describeUsage(recents: Map<AppId, Launch>, apps: List<AppEntry>, now: Long, halfLife: HalfLife) =
+    mostUsed(apps, recents, now, halfLife).joinToString("\n") { "${it.label}: score ${"%.1f".format(decayed(recents.getValue(it.id), now, halfLife))}, last ${java.time.Instant.ofEpochMilli(recents.getValue(it.id).at)}" }.ifEmpty { "No app usage recorded" }
 
 /** What [search] finds for [query], one result per line; the web row shows its URL. */
-fun describeSearch(query: String, tab: String, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, Launch>, settings: SearchSettings) =
-    search(query, enumNamed<SearchTab>(tab) ?: SearchTab.All, apps, actions, recents, settings).take(20).joinToString("\n") {
+fun describeSearch(query: String, tab: String, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, Launch>, now: Long, settings: SearchSettings) =
+    search(query, enumNamed<SearchTab>(tab) ?: SearchTab.All, apps, actions, recents, now, settings).take(20).joinToString("\n") {
         when (it) {
             is SearchResult.App -> "App: ${it.app.label}"
             is SearchResult.Action -> "Action: ${it.action.label}"
@@ -360,7 +358,7 @@ fun applySetting(settings: SearchSettings, name: String, value: String): Result<
         "apps" -> pick(flag, "true or false") { settings.copy(apps = it) }
         "actions" -> pick(flag, "true or false") { settings.copy(actions = it) }
         "web" -> pick(flag, "true or false") { settings.copy(web = it) }
-        "recents" -> pick(flag, "true or false") { settings.copy(recents = it) }
+        "halflife" -> pick(enumNamed<HalfLife>(value), "one of ${HalfLife.entries.joinToString { it.name }}") { settings.copy(halfLife = it) }
         // The assistant only runs when its tab is shown.
         "defaulttab" -> pick(enumNamed<SearchTab>(value)?.takeIf { it in visibleTabs(true) }, "one of ${visibleTabs(true).joinToString { it.name }}") { settings.copy(defaultTab = it) }
         "applayout" -> pick(enumNamed<DrawerLayout>(value), "ROWS or COLUMNS") { settings.copy(appLayout = it) }

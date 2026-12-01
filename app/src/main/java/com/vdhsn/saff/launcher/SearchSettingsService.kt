@@ -16,10 +16,10 @@ interface SearchSettingsService {
     fun save(settings: SearchSettings)
     /** Emits the stored settings whenever something else changes them. */
     fun changes(): Flow<SearchSettings>
-    /** Each app's launch count and last launch time. */
+    /** Each app's usage score and last launch time. */
     fun recents(): Map<AppId, Launch>
-    /** Counts [id] as launched now; returns the updated [recents]. */
-    fun recordLaunch(id: AppId): Map<AppId, Launch>
+    /** Counts [id] as launched at [now]; returns the updated [recents]. */
+    fun recordLaunch(id: AppId, now: Long, halfLife: HalfLife): Map<AppId, Launch>
     fun clearRecents()
 }
 
@@ -29,7 +29,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
     override fun settings() = SearchSettings(
         prefs.enum("engine", WebEngine.Google), prefs.getString("custom_url", "").orEmpty(),
         prefs.getBoolean("apps", true), prefs.getBoolean("actions", true), prefs.getBoolean("web", true),
-        prefs.enum("default_tab", SearchTab.All).takeUnless { prefs.getString("default_tab", null) == "History" } ?: SearchTab.Assistant, prefs.getBoolean("recents_on", true),
+        prefs.enum("default_tab", SearchTab.All).takeUnless { prefs.getString("default_tab", null) == "History" } ?: SearchTab.Assistant, prefs.enum("half_life", HalfLife.Week), prefs.getBoolean("hot_bar_most_used", false),
         prefs.enum("app_layout", DrawerLayout.COLUMNS), prefs.enum("assistant_approval", AssistantApproval.Destructive), prefs.getString("assistant_prompt", "").orEmpty(), prefs.getBoolean("dev_mode", false),
         prefs.enum("model_stage", ModelStage.Stable), prefs.enum("model_speed", ModelSpeed.Fast),
         prefs.enum("history_limit", HistoryLimit.Hundred), prefs.getBoolean("multi_turn_only", false), prefs.enum("chat_resume", ChatResume.Always),
@@ -47,24 +47,24 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
     override fun save(settings: SearchSettings) = prefs.edit()
         .putString("engine", settings.engine.name).putString("custom_url", settings.customUrl)
         .putBoolean("apps", settings.apps).putBoolean("actions", settings.actions).putBoolean("web", settings.web)
-        .putString("default_tab", settings.defaultTab.name).putBoolean("recents_on", settings.recents).putString("app_layout", settings.appLayout.name)
+        .putString("default_tab", settings.defaultTab.name).putString("half_life", settings.halfLife.name).putBoolean("hot_bar_most_used", settings.hotBarMostUsed).putString("app_layout", settings.appLayout.name)
         .putString("assistant_approval", settings.assistantApproval.name).putString("assistant_prompt", settings.assistantPrompt).putBoolean("dev_mode", settings.devMode)
         .putString("model_stage", settings.modelStage.name).putString("model_speed", settings.modelSpeed.name).putString("history_limit", settings.historyLimit.name).putBoolean("multi_turn_only", settings.multiTurnOnly).putString("chat_resume", settings.chatResume.name)
         .putString("hot_bar", settings.hotBar.joinToString(",") { "${it.component.flattenToString()}|${it.userSerial}" }).putBoolean("hot_bar_add", settings.hotBarAdd).putBoolean("focus_on_swipe", settings.focusOnSwipe)
         .apply()
 
-    // One "component|userSerial|time|count" entry per app; entries without a count are dropped.
+    // One "component|userSerial|time|score" entry per app; an old entry's count reads as its score. Entries without one are dropped.
     override fun recents() = prefs.getStringSet(RECENTS, emptySet()).orEmpty().mapNotNull { entry ->
         val parts = entry.split('|')
         val component = ComponentName.unflattenFromString(parts[0])
         val serial = parts.getOrNull(1)?.toLongOrNull()
         val at = parts.getOrNull(2)?.toLongOrNull()
-        val count = parts.getOrNull(3)?.toIntOrNull()
-        if (component == null || serial == null || at == null || count == null) null else AppId(component, serial) to Launch(count, at)
+        val score = parts.getOrNull(3)?.toDoubleOrNull()
+        if (component == null || serial == null || at == null || score == null) null else AppId(component, serial) to Launch(score, at)
     }.toMap()
 
-    override fun recordLaunch(id: AppId) = (recents() + (id to Launch((recents()[id]?.count ?: 0) + 1, System.currentTimeMillis()))).also { all ->
-        prefs.edit().putStringSet(RECENTS, all.map { (app, launch) -> "${app.component.flattenToString()}|${app.userSerial}|${launch.at}|${launch.count}" }.toSet()).apply()
+    override fun recordLaunch(id: AppId, now: Long, halfLife: HalfLife) = recents().let { it + (id to launchedAt(it[id], now, halfLife)) }.also { all ->
+        prefs.edit().putStringSet(RECENTS, all.map { (app, launch) -> "${app.component.flattenToString()}|${app.userSerial}|${launch.at}|${launch.score}" }.toSet()).apply()
     }
 
     override fun clearRecents() = prefs.edit().remove(RECENTS).apply()

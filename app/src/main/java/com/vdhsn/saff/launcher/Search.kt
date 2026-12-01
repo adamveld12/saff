@@ -1,6 +1,7 @@
 package com.vdhsn.saff.launcher
 
 import java.net.URLEncoder
+import kotlin.math.pow
 
 /** Keep the setSearchSetting KDoc in AssistantTools in step with these. */
 enum class SearchTab { All, Apps, Actions, Assistant }
@@ -55,8 +56,10 @@ data class SearchSettings(
     val actions: Boolean = true,
     val web: Boolean = true,
     val defaultTab: SearchTab = SearchTab.All,
-    /** Remember launched apps for suggestions and ranking. */
-    val recents: Boolean = true,
+    /** How fast launches stop counting toward an app's rank. */
+    val halfLife: HalfLife = HalfLife.Week,
+    /** Home's hot bar shows the most used apps instead of the picked ones. */
+    val hotBarMostUsed: Boolean = false,
     /** Columns: app results in a grid; Rows: one app per row. */
     val appLayout: DrawerLayout = DrawerLayout.COLUMNS,
     /** Which assistant tools ask the user first. */
@@ -93,8 +96,24 @@ fun webTemplate(settings: SearchSettings) = (if (settings.engine == WebEngine.Cu
 fun webSearchUrl(settings: SearchSettings, query: String) =
     query.trim().takeIf { it.isNotEmpty() }?.let { q -> webTemplate(settings)?.replace("%s", URLEncoder.encode(q, "UTF-8")) }
 
-/** How often an app was launched and when last (epoch ms). */
-data class Launch(val count: Int, val at: Long)
+/** How long it takes a launch to count half as much. */
+enum class HalfLife(val label: String, val days: Long) { ThreeDays("3 days", 3), Week("7 days", 7), Month("30 days", 30) }
+
+/** An app's usage [score], decayed to [at] (epoch ms), its last launch. */
+data class Launch(val score: Double, val at: Long)
+
+/** [launch]'s score decayed to [now]. */
+fun decayed(launch: Launch, now: Long, halfLife: HalfLife) = launch.score * 0.5.pow((now - launch.at).toDouble() / (halfLife.days * 86_400_000L))
+
+/** [previous] with a launch at [now] added. */
+fun launchedAt(previous: Launch?, now: Long, halfLife: HalfLife) = Launch((previous?.let { decayed(it, now, halfLife) } ?: 0.0) + 1, now)
+
+/** Highest decayed score first, then most recent launch; the sort is stable, so ties keep the A–Z order of the apps. */
+private fun byUsage(recents: Map<AppId, Launch>, now: Long, halfLife: HalfLife) =
+    compareByDescending<AppEntry> { recents[it.id]?.let { launch -> decayed(launch, now, halfLife) } ?: 0.0 }.thenByDescending { recents[it.id]?.at ?: 0L }
+
+/** The launched [apps], most used first. */
+fun mostUsed(apps: List<AppEntry>, recents: Map<AppId, Launch>, now: Long, halfLife: HalfLife) = apps.filter { it.id in recents }.sortedWith(byUsage(recents, now, halfLife))
 
 sealed interface SearchResult {
     data class App(val app: AppEntry) : SearchResult
@@ -121,28 +140,23 @@ private fun foldedRank(folded: String, needle: String): Int? {
 
 private const val SUGGESTIONS = 4
 
-/** A match: lower [rank] is better; among equals the more recently launched app comes first. */
-private data class Hit(val rank: Int, val launchedAt: Long, val result: SearchResult)
+/** A match: lower [rank] is better; among equals the app with the higher decayed [usage], then the more recent launch, comes first. */
+private data class Hit(val rank: Int, val usage: Double, val launchedAt: Long, val result: SearchResult)
 
-private val byRelevance = compareBy<Hit>({ it.rank }, { -it.launchedAt })
-
-/** Most launched first, then most recently launched; the sort is stable, so ties keep the A–Z order of [apps]. */
-private fun byLaunches(launched: Map<AppId, Launch>) = compareByDescending<AppEntry> { launched[it.id]?.count ?: 0 }.thenByDescending { launched[it.id]?.at ?: 0L }
+private val byRelevance = compareBy<Hit>({ it.rank }, { -it.usage }, { -it.launchedAt })
 
 /**
  * Results for [query] on [tab]: one list by match quality then recency; All ends with the web row, then the ask-the-assistant row when [assistantAvailable].
- * Result types switched off are left out. A blank query gives on All up to 4 recent apps and 4 actions, then every other app A–Z; on Apps all apps by launch count; on Actions all actions.
+ * Result types switched off are left out. A blank query gives on All up to 4 most used apps and 4 actions, then every other app A–Z; on Apps all apps by usage; on Actions all actions.
  */
-fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, Launch>, settings: SearchSettings, assistantAvailable: Boolean = false): List<SearchResult> {
+fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, Launch>, now: Long, settings: SearchSettings, assistantAvailable: Boolean = false): List<SearchResult> {
     val needle = fold(query.trim())
     val showApps = tab != SearchTab.Actions && settings.apps
     val showActions = tab != SearchTab.Apps && settings.actions
-    val launched = if (settings.recents) recents else emptyMap()
     if (needle.isEmpty()) {
-        if (tab == SearchTab.Apps) return if (showApps) apps.sortedWith(byLaunches(launched)).map { SearchResult.App(it) } else emptyList()
+        if (tab == SearchTab.Apps) return if (showApps) apps.sortedWith(byUsage(recents, now, settings.halfLife)).map { SearchResult.App(it) } else emptyList()
         if (tab == SearchTab.Actions) return if (showActions) actions.map { SearchResult.Action(it) } else emptyList()
-        val byId = apps.associateBy { it.id }
-        val recentApps = launched.entries.sortedByDescending { it.value.at }.asSequence().mapNotNull { (id, _) -> byId[id] }.take(SUGGESTIONS).toList()
+        val recentApps = mostUsed(apps, recents, now, settings.halfLife).take(SUGGESTIONS)
         val recentIds = recentApps.mapTo(HashSet()) { it.id }
         val rest = apps.filter { it.id !in recentIds }
         return (if (showApps) recentApps.map { SearchResult.App(it) } else emptyList()) +
@@ -150,9 +164,9 @@ fun search(query: String, tab: SearchTab, apps: List<AppEntry>, actions: List<Se
             (if (showApps) rest.map { SearchResult.App(it) } else emptyList())
     }
     // Apps that matched only by package name rank after every label match.
-    val appHits = if (!showApps) emptyList() else filterApps(apps, query).map { Hit(foldedRank(it.folded, needle) ?: 4, launched[it.id]?.at ?: 0L, SearchResult.App(it)) }
+    val appHits = if (!showApps) emptyList() else filterApps(apps, query).map { Hit(foldedRank(it.folded, needle) ?: 4, recents[it.id]?.let { launch -> decayed(launch, now, settings.halfLife) } ?: 0.0, recents[it.id]?.at ?: 0L, SearchResult.App(it)) }
     val actionHits = if (!showActions) emptyList() else actions.mapNotNull { action ->
-        (listOf(action.label) + action.keywords).mapNotNull { matchRank(it, needle) }.minOrNull()?.let { Hit(it, 0L, SearchResult.Action(action)) }
+        (listOf(action.label) + action.keywords).mapNotNull { matchRank(it, needle) }.minOrNull()?.let { Hit(it, 0.0, 0L, SearchResult.Action(action)) }
     }
     val web = if (tab == SearchTab.All && webTemplate(settings) != null) listOf(SearchResult.Web(query.trim())) else emptyList()
     val assistant = if (tab == SearchTab.All && assistantAvailable) listOf(SearchResult.Assistant(query.trim())) else emptyList()
