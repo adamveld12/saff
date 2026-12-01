@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher
 
+import android.provider.Settings
 import android.content.ComponentName
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
@@ -223,7 +224,11 @@ class LauncherViewModel(
             }
             // AICore may not have been ready when the launcher started, so look again.
             LauncherEvent.ModelCheckRequested -> checkModel()
-            LauncherEvent.CalendarsRequested, is LauncherEvent.CalendarPermissionResult -> if (state.dialog == Dialog.Calendars) launchIo { send(LauncherEvent.CalendarsLoaded(calendar.calendars())) }
+            LauncherEvent.CalendarsRequested, is LauncherEvent.CalendarPermissionResult -> {
+                if (event == LauncherEvent.CalendarsRequested && !state.device.canReadCalendar && state.calendarBlocked && !actions.open(listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS))) send(LauncherEvent.ActionFailed("Couldn't open settings"))
+                if (state.dialog == Dialog.Calendars) launchIo { send(LauncherEvent.CalendarsLoaded(calendar.calendars())) }
+            }
+            is LauncherEvent.CalendarsLoaded -> if (before.settings != state.settings) searchSettings.save(state.settings)
             LauncherEvent.CatalogRequested -> catalog.open()
             LauncherEvent.WebsiteRequested -> if (!systemApps.openUrl(WEBSITE_URL)) send(LauncherEvent.ActionFailed("No browser found"))
             LauncherEvent.SearchSettingsRequested -> {

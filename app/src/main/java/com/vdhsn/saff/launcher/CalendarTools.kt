@@ -60,6 +60,13 @@ fun matching(events: List<CalendarEvent>, query: String) = events.filter { e -> 
 private val dayFormat = DateTimeFormatter.ofPattern("EEE d MMM yyyy")
 private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 
+/** The occurrences in [events] that fall in the local range [from] to [to]; the query is widened by a day, as an all-day event is kept as UTC dates that the plain range misjudges. */
+fun inRange(events: List<CalendarEvent>, from: Long, to: Long, zone: ZoneId): List<CalendarEvent> {
+    val first = Instant.ofEpochMilli(from).atZone(zone).toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val last = Instant.ofEpochMilli(to - 1).atZone(zone).toLocalDate().plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    return events.filter { if (it.allDay) it.begin < last && it.end > first else it.begin < to && it.end > from }
+}
+
 /** When [event] happens: dates for an all-day event, else times in [zone]. */
 fun describeWhen(event: CalendarEvent, zone: ZoneId): String {
     if (event.allDay) {
@@ -105,6 +112,9 @@ fun calendarsEnabled(all: List<CalendarInfo>, enabled: Set<Long>?) = enabled ?: 
 fun toggledCalendars(all: List<CalendarInfo>, enabled: Set<Long>?, id: Long, on: Boolean): Set<Long>? =
     calendarsEnabled(all, enabled).let { if (on) it + id else it - id }.takeUnless { it.containsAll(all.map { c -> c.id }) }
 
+/** The stored selection without calendars that no longer exist; unchanged when none were listed, as then access is off. */
+fun prunedCalendars(all: List<CalendarInfo>, enabled: Set<Long>?) = if (all.isEmpty()) enabled else enabled?.intersect(all.map { it.id }.toSet())
+
 /** What the Calendars row shows. */
 fun calendarsSummary(canRead: Boolean, enabled: Set<Long>?) = if (!canRead) "Off" else enabled?.let { "${it.size} selected" } ?: "All"
 
@@ -112,10 +122,12 @@ fun calendarsSummary(canRead: Boolean, enabled: Set<Long>?) = if (!canRead) "Off
 fun eventExtras(title: String, start: String, end: String, allDay: Boolean, location: String, notes: String, zone: ZoneId): Result<Map<String, Any>> {
     // An all-day event is dates in UTC, the way the calendar app keeps them.
     val begin = (if (allDay) dateMillis(start) else parseTime(start, zone)) ?: return Result.failure(IllegalArgumentException(BAD_TIME))
-    val finish = (if (allDay) dateMillis(end) else parseTime(end, zone)) ?: return Result.failure(IllegalArgumentException(BAD_TIME))
+    val last = (if (allDay) dateMillis(end) else parseTime(end, zone)) ?: return Result.failure(IllegalArgumentException(BAD_TIME))
+    // The calendar app wants an all-day event to end at the start of the day after its last day.
+    val finish = if (allDay) last + DAY_MILLIS else last
     return when {
         title.isBlank() -> Result.failure(IllegalArgumentException("Title can't be empty"))
-        finish < begin -> Result.failure(IllegalArgumentException("End must not be before start"))
+        last < begin -> Result.failure(IllegalArgumentException("End must not be before start"))
         else -> Result.success(
             mapOf(
                 CalendarContract.Events.TITLE to title.trim(),

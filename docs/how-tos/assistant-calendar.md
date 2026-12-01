@@ -6,8 +6,8 @@ The assistant can read your calendar and start new events. It reads events only 
 
 1. Long-press the search bar on home to open **Search settings**.
 2. In the **Assistant** card, tap **Calendars**.
-3. Allow the calendar permission when Android asks. If you refuse, the row stays **Off** and Saffron says calendar access was denied. If Android no longer shows the prompt, allow Calendar for Saffron in the system app settings.
-4. Tick the calendars the assistant may read. By default every visible calendar is on. Unticked calendars are never read.
+3. Allow the calendar permission when Android asks. If you refuse, the row stays **Off** and Saffron says calendar access was denied. If you refused so often that Android no longer shows the prompt, tapping **Calendars** opens Saffron's app settings page instead: allow Calendar there.
+4. Tick the calendars the assistant may read. By default every visible calendar is on. Unticked calendars are never read. A calendar that no longer exists is dropped from your choice when the list loads.
 
 ![The Calendars screen: a checkbox for each calendar, with its account.](images/calendars.png)
 
@@ -19,10 +19,10 @@ If the permission is off, the assistant answers: "Calendar access is off — tur
 - "Find my dentist appointment" searches titles, locations and notes over the next 90 days, or over the dates you give.
 - "Tell me about my 3pm meeting" shows the time, place, notes, any video-call link in the place or notes, and the calendar.
 
-All-day events show as dates. Other events show in your phone's time zone. A list shows at most 20 events, then "and N more"; ask for a shorter range to see the rest.
+All-day events show as dates, and count for the days they fall on in your time zone. Other events show in your phone's time zone. A list shows at most 20 events, then "and N more"; ask for a shorter range to see the rest.
 
 ## Add an event
 
-Ask "Add lunch with Sam on Friday at 12:30". The assistant opens your calendar app with the event filled in. Tap **Save** there to add it; nothing is added until you do. Your calendar app picks the calendar, and the assistant doesn't add guests. There is no approval card because you confirm in the calendar app.
+Ask "Add lunch with Sam on Friday at 12:30". The assistant opens your calendar app with the event filled in. Tap **Save** there to add it; nothing is added until you do. If no calendar app can open it, the assistant says "No calendar app found"; if the calendar app turns it down, it says the calendar app refused. An all-day event ends at the end of its last day. Your calendar app picks the calendar, and the assistant doesn't add guests. There is no approval card because you confirm in the calendar app.
 
 [All How Tos](./)

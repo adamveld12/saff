@@ -413,7 +413,7 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun createEvent(title: String, start: String, end: String, allDay: Boolean, location: String, notes: String): String =
         eventExtras(title, start, end, allDay, location, notes, ZoneId.systemDefault()).fold(
-            { if (app.systemApps.insertEvent(it)) "Opened the calendar app with the event filled in; tap Save to add it." else "No calendar app could open the event" },
+            { app.systemApps.insertEvent(it).fold({ "Opened the calendar app with the event filled in; tap Save to add it." }, { e -> if (e is SecurityException) "The calendar app refused to open the event" else "No calendar app found" }) },
             { it.message.orEmpty() },
         )
 
