@@ -20,7 +20,7 @@ Once the hot bar holds 5 apps, the **+** goes away and no more can be added.
 Long-press an empty spot on the hot bar to open its settings:
 
 1. **Show add button & hint**: turn off to hide the **+** and the **Add apps** hint.
-2. **Most used**: fills the bar with your 5 most used apps instead of the ones you picked. It updates when you launch an app. While it is on, the **+**, dragging and **Remove from hot bar** are unavailable, and **Edit apps** is disabled. The assistant also can't edit the hot bar while it is on. Turn it off to get your picked apps back.
+2. **Most used**: fills the bar with your 5 most used apps instead of the ones you picked. It updates when you launch an app, including when the assistant opens one. Until you have launched any app, the bar shows the apps you picked. While it is on, the **+**, dragging and **Remove from hot bar** are unavailable, and **Edit apps** is disabled. The assistant also can't edit the hot bar while it is on. Turn it off to get your picked apps back. Long-pressing an app opens **App info** only, and **Add to hot bar** is hidden in drawer menus.
 3. **Edit apps**: opens the app picker to add or remove apps.
 
 Tap **Back** to leave.
@@ -32,5 +32,7 @@ If the [assistant](assistant) is available, it can manage the hot bar the same w
 - "Add Maps to my hot bar."
 - "Remove Camera from the hot bar."
 - "Put Phone first in the hot bar."
+- "Turn on most used apps for the hot bar." (or off)
+- "What's in my hot bar?" It lists the apps actually shown.
 
 [All How Tos](./)
