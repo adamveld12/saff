@@ -20,7 +20,7 @@ You can also share a photo from another app to Saffron. Saffron copies it, then 
 - Gallery and shared photos are copied into Saffron first, and only `content://` photos up to 20 MB are accepted; anything else shows an error.
 - If a photo can't be read, the chat shows an error and nothing else changes.
 - If there is no camera app, Saffron shows "No camera app found".
-- If the model refuses photos, the **+** button disappears and stays hidden after restarts, until the on-device model is updated. Saffron then tries photos again.
+- If the model refuses photos, the **+** button disappears and stays hidden after restarts, until the on-device model is updated. Saffron then tries photos again. If Saffron could not tell the model version when it refused, photos stay off.
 - If a reply is interrupted, **Retry** asks the same question again. It isn't offered for a photo question in a chat you reopened from history, because the photo is gone.
 
 [All How Tos](./)
