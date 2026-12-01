@@ -18,6 +18,7 @@ The app declares only these permissions, used only when you grant them:
 
 - `RECORD_AUDIO`: for voice search only. When you tap the mic button, the app asks Android's speech recognizer to listen. The app itself does not record, keep or transmit audio. The speech recognizer is a system service provided by your device (for example Google), and it may process audio under its own provider's privacy policy.
 - `WRITE_SETTINGS`: to change screen brightness from device actions you trigger.
+- `READ_CALENDAR`: lets the on-device assistant read events from the calendars you pick, to answer calendar questions. Events are read on demand and are not stored or transmitted by the app.
 - `ACCESS_NOTIFICATION_POLICY`: to turn Do Not Disturb on or off from device actions you trigger.
 
 Package visibility queries (`<queries>`) let the app see which apps are installed so it can list and launch them, find the wallpaper picker, and find the system speech recognizer. This list is used on-device only and is never sent anywhere.

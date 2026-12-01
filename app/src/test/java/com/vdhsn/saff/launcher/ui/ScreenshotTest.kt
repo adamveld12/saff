@@ -16,6 +16,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.vdhsn.saff.designsystem.theme.SaffronTheme
 import com.vdhsn.saff.launcher.AppEntry
 import com.vdhsn.saff.launcher.AppId
+import com.vdhsn.saff.launcher.CalendarInfo
 import com.vdhsn.saff.launcher.ChatMessage
 import com.vdhsn.saff.launcher.ChatSummary
 import com.vdhsn.saff.launcher.HistoryLimit
@@ -121,6 +122,11 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w411dp-h1300dp-xxhdpi") fun assistantSettings() = capture("assistant-settings", scrollTo = "Developer") {
         SaffronTheme { SearchSettingsScreen(availableState, {}) }
+    }
+
+    @Test fun calendars() = capture("calendars") {
+        val calendars = listOf(CalendarInfo(1, "Personal", "me@example.com"), CalendarInfo(2, "Work", "me@work.example"), CalendarInfo(3, "Birthdays", "Contacts"))
+        CalendarsScreen(availableState.copy(calendars = calendars, settings = SearchSettings(calendarIds = setOf(1L, 2L))), {})
     }
 
     private val clock = ComponentName("com.example.clock", "ClockWidget")

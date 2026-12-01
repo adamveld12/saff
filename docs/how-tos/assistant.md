@@ -30,6 +30,7 @@ You can also type in the **All** tab and tap **Ask the assistant: "..."** at the
 - Add, remove and reorder apps in a drawer.
 - Show how often you launch apps.
 - Set timers and alarms in your clock app, and open its timers or alarms. Do Not Disturb is one of the device actions above. See [Timers, alarms and Do Not Disturb](clock-and-dnd).
+- List, find and read calendar events, and start a new event in your calendar app. See [Calendar](assistant-calendar).
 - Read a photo you attach with **+**. See [Ask the assistant about a photo](assistant-photos).
 - Show or change search settings. It can't change the custom search URL or its own approval setting.
 
@@ -59,13 +60,14 @@ The assistant can make mistakes, so review its changes.
 Open **Search settings** by long-pressing the search bar on home. The **Assistant** card has:
 
 1. **Approvals**: the three modes above.
-2. **System prompt**: extra instructions for the assistant. They apply to new chats.
-3. **Chat history**: how many saved chats to keep: **0**, **30**, **100** or **All**.
-4. **Resume chat**: when opening search resumes the last chat. Choose **Always**, **New chat after 30s**, **New chat after 1 min**, **New chat after 5 min** or **New chat always**.
-5. **Retain multi-turn chats only**: saves only chats with at least two questions.
-6. **Wipe history**: deletes all saved chats and the current chat, after you confirm.
+2. **Calendars**: which calendars the assistant may read. See [Calendar](assistant-calendar).
+3. **System prompt**: extra instructions for the assistant. They apply to new chats.
+4. **Chat history**: how many saved chats to keep: **0**, **30**, **100** or **All**.
+5. **Resume chat**: when opening search resumes the last chat. Choose **Always**, **New chat after 30s**, **New chat after 1 min**, **New chat after 5 min** or **New chat always**.
+6. **Retain multi-turn chats only**: saves only chats with at least two questions.
+7. **Wipe history**: deletes all saved chats and the current chat, after you confirm.
 
-![The Assistant card in Search settings: Approvals, System prompt, Chat history, Resume chat, Retain multi-turn chats only and Wipe history.](images/assistant-settings.png)
+![The Assistant card in Search settings: Approvals, Calendars, System prompt, Chat history, Resume chat, Retain multi-turn chats only and Wipe history.](images/assistant-settings.png)
 
 ## Privacy
 

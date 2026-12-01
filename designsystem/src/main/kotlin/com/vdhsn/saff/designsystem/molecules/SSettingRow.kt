@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.airbnb.android.showkase.annotation.ShowkaseComposable
+import com.vdhsn.saff.designsystem.atoms.SCheckbox
 import com.vdhsn.saff.designsystem.atoms.SRadio
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.SToggle
@@ -24,15 +25,17 @@ import com.vdhsn.saff.designsystem.theme.Saffron
 /** What a [SSettingRow] shows at its end, and how the row reacts to a tap. */
 sealed interface SSettingControl {
     data class Toggle(val checked: Boolean, val onChange: (Boolean) -> Unit) : SSettingControl
+    data class Check(val checked: Boolean, val onChange: (Boolean) -> Unit) : SSettingControl
     data class Radio(val selected: Boolean, val onClick: () -> Unit) : SSettingControl
     data class Value(val text: String, val onClick: (() -> Unit)? = null) : SSettingControl
 }
 
-/** A label with a toggle, radio or value at the end; the whole row is the tap target. */
+/** A label with a toggle, checkbox, radio or value at the end; the whole row is the tap target. */
 @Composable
 fun SSettingRow(label: String, control: SSettingControl, modifier: Modifier = Modifier) {
     val tap = when (control) {
         is SSettingControl.Toggle -> Modifier.toggleable(control.checked, role = Role.Switch, onValueChange = control.onChange)
+        is SSettingControl.Check -> Modifier.toggleable(control.checked, role = Role.Checkbox, onValueChange = control.onChange)
         is SSettingControl.Radio -> Modifier.selectable(control.selected, role = Role.RadioButton, onClick = control.onClick)
         is SSettingControl.Value -> if (control.onClick != null) Modifier.clickable(role = Role.Button, onClick = control.onClick) else Modifier
     }
@@ -42,11 +45,12 @@ fun SSettingRow(label: String, control: SSettingControl, modifier: Modifier = Mo
         horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.md),
     ) {
         if (control is SSettingControl.Radio) SRadio(control.selected, onClick = control.onClick)
+        if (control is SSettingControl.Check) SCheckbox(control.checked, onCheckedChange = control.onChange)
         SText(label, Modifier.weight(1f))
         when (control) {
             is SSettingControl.Toggle -> SToggle(control.checked, onCheckedChange = control.onChange)
             is SSettingControl.Value -> SText(control.text, color = Saffron.colors.textSecondary)
-            is SSettingControl.Radio -> Unit
+            is SSettingControl.Radio, is SSettingControl.Check -> Unit
         }
     }
 }
@@ -60,6 +64,8 @@ fun SSettingRowStates() = PreviewBackdrop {
         SSettingRow("Haptics", SSettingControl.Toggle(false) {})
         SSettingRow("Rows", SSettingControl.Radio(true) {})
         SSettingRow("Columns", SSettingControl.Radio(false) {})
+        SSettingRow("Work", SSettingControl.Check(true) {})
+        SSettingRow("Birthdays", SSettingControl.Check(false) {})
         SSettingRow("Columns per row", SSettingControl.Value("4") {})
         SSettingRow("Version", SSettingControl.Value("1.2.3"))
     }

@@ -138,6 +138,7 @@ data class DeviceState(
     val musicActive: Boolean = false,
     /** Ids of the actions whose intent an installed app handles. */
     val resolvable: Set<String> = emptySet(),
+    val canReadCalendar: Boolean = false,
 )
 
 /** In the order the Search settings page walks through them. */

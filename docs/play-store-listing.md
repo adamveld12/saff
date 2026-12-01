@@ -32,6 +32,7 @@ Permissions, all optional and used only when you grant them
 - Microphone: voice search through Android's speech recognizer
 - Modify system settings: screen brightness
 - Do Not Disturb access: toggling Do Not Disturb
+- Calendar: the assistant reads events from calendars you choose
 
 Source code: https://github.com/adamveld12/saff
 
@@ -59,4 +60,4 @@ Launcher, Home screen, Minimal, Productivity, Customization, Privacy
 - Can users request data deletion? Not applicable, no data is collected; local data is removed on uninstall.
 - Audio / voice: do not declare as collected. The app does not receive or store audio. Voice search is handled by Android's system speech recognizer, which is outside the app's own data handling. If Play review asks, explain that the app only starts the system recognizer and receives the resulting text on-device.
 - App access, ads, content rating: no ads; no login needed; answer the rating questionnaire (expect Everyone).
-- Permissions declaration: justify RECORD_AUDIO (voice search), WRITE_SETTINGS (brightness), ACCESS_NOTIFICATION_POLICY (Do Not Disturb). Package visibility: the app is a launcher and must list installed apps (declared via queries, not QUERY_ALL_PACKAGES).
+- Permissions declaration: justify RECORD_AUDIO (voice search), WRITE_SETTINGS (brightness), ACCESS_NOTIFICATION_POLICY (Do Not Disturb), READ_CALENDAR (assistant calendar questions). Package visibility: the app is a launcher and must list installed apps (declared via queries, not QUERY_ALL_PACKAGES).

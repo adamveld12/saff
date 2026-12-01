@@ -104,6 +104,7 @@ class SystemActionsService(private val context: Context) : ActionsService {
                     torchMax,
                     audio.isMusicActive,
                     SEARCH_ACTIONS.filter { action -> action.probe.any { intentOf(it).resolveActivity(context.packageManager) != null } }.mapTo(HashSet()) { it.id },
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
                 ),
             )
         }
