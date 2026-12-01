@@ -22,6 +22,8 @@ sealed interface AssistantEvent {
     data class Raw(val kind: RawKind) : AssistantEvent
     /** The agent used up its [turns] without a final reply. */
     data class TurnsExhausted(val turns: Int) : AssistantEvent
+    /** The model refused a photo: it can't take images. */
+    data object ImagesUnsupported : AssistantEvent
 }
 
 fun chatEventOf(event: AssistantEvent) = when (event) {
@@ -32,7 +34,31 @@ fun chatEventOf(event: AssistantEvent) = when (event) {
     is AssistantEvent.ToolReturned -> ChatEvent.ToolReturned(event.name, event.result)
     is AssistantEvent.TurnsExhausted -> ChatEvent.TurnsExhausted(event.turns)
     is AssistantEvent.Raw -> ChatEvent.Raw(event.kind)
+    AssistantEvent.ImagesUnsupported -> ChatEvent.ImagesUnsupported
 }
+
+/** What a question with a photo shows in the transcript: the photo is not stored, only this marker. */
+const val PHOTO_LABEL = "\uD83D\uDCF7 Photo"
+
+/** The longest side, in pixels, of a photo sent to the model. */
+const val MAX_PHOTO_SIDE = 768
+
+/** [width] x [height] shrunk to fit [max] on the long side, keeping the shape; unchanged when it already fits. */
+fun fitWithin(width: Int, height: Int, max: Int = MAX_PHOTO_SIDE): Pair<Int, Int> {
+    val long = maxOf(width, height)
+    if (long <= max) return width to height
+    val scale = max.toFloat() / long
+    return maxOf(1, Math.round(width * scale)) to maxOf(1, Math.round(height * scale))
+}
+
+/** The transcript text of a question: [text] under the photo marker when it has a photo. */
+fun photoMessage(text: String, hasPhoto: Boolean) = if (hasPhoto) listOf(PHOTO_LABEL, text).filter { it.isNotBlank() }.joinToString("\n") else text
+
+/** What the model is asked for a transcript [text]: the photo marker is dropped, and a photo alone asks to describe it. */
+fun questionText(text: String) = text.removePrefix(PHOTO_LABEL).trim().ifEmpty { "Describe this photo." }
+
+/** Whether the chat can take a photo: the model is ready and has not refused images. */
+fun canAttach(chat: ChatState) = chat.model == ModelStatus.Available && chat.imagesSupported
 
 // The model sometimes writes a tool call as text, like <ctrl42>call:tool_launcher:create_drawer{name:"x"}<ctrl43>; it may still be streaming, so the end is optional.
 private val rawToolCall = Regex("<ctrl\\d+>call:.*?(<ctrl\\d+>|\\z)", RegexOption.DOT_MATCHES_ALL)
@@ -89,6 +115,12 @@ data class ChatState(
     val interrupted: String? = null,
     /** When a message was last added, in epoch millis; null while the chat is empty. */
     val lastMessageAt: Long? = null,
+    /** The photo (a uri) attached to the next question; one at most, and never stored. */
+    val image: String? = null,
+    /** The photo (a uri) sent with the question being answered. */
+    val sentImage: String? = null,
+    /** False once the model has refused a photo, which hides the attach button. */
+    val imagesSupported: Boolean = true,
 )
 
 sealed interface ChatEvent {
@@ -121,15 +153,22 @@ sealed interface ChatEvent {
     data class ConfirmRequested(val confirmation: Confirmation) : ChatEvent
     data object Confirmed : ChatEvent
     data object Rejected : ChatEvent
+    /** A photo at [uri] replaces any attached one. */
+    data class Attach(val uri: String) : ChatEvent
+    data object Detach : ChatEvent
+    data object ImagesUnsupported : ChatEvent
 }
 
 fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
-    ChatEvent.NewChat -> state.copy(id = null, messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet(), stoppedAfter = null, interrupted = null, lastMessageAt = null)
+    ChatEvent.NewChat -> state.copy(id = null, messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet(), stoppedAfter = null, interrupted = null, lastMessageAt = null, image = null, sentImage = null)
+    is ChatEvent.Attach -> state.copy(image = event.uri)
+    ChatEvent.Detach -> state.copy(image = null)
+    ChatEvent.ImagesUnsupported -> state.copy(imagesSupported = false, image = null)
     is ChatEvent.ToolToggled -> state.copy(expanded = if (event.index in state.expanded) state.expanded - event.index else state.expanded + event.index)
     // One question at a time.
     is ChatEvent.Submit ->
-        if (event.text.isBlank() || state.streaming || state.model != ModelStatus.Available) state
-        else state.copy(messages = state.messages + ChatMessage(true, event.text.trim()), streaming = true, error = null, stoppedAfter = null, rawCounts = emptyMap(), interrupted = null, lastMessageAt = event.at ?: state.lastMessageAt)
+        if (event.text.isBlank() && state.image == null || state.streaming || state.model != ModelStatus.Available) state
+        else state.copy(messages = state.messages + ChatMessage(true, photoMessage(event.text.trim(), state.image != null)), image = null, sentImage = state.image, streaming = true, error = null, stoppedAfter = null, rawCounts = emptyMap(), interrupted = null, lastMessageAt = event.at ?: state.lastMessageAt)
     // Streamed text is deltas; it continues the last reply, or starts a new one after a question or a tool card.
     // Raw tool-call text stays in the message, since later tokens continue it; the chat shows it stripped.
     is ChatEvent.Token -> state.messages.lastOrNull()?.takeIf { !it.fromUser && it.tool == null }.let { last ->
@@ -161,7 +200,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     ChatEvent.Stop -> state.copy(streaming = false, pendingConfirmation = null)
     ChatEvent.Retry -> state.interrupted?.let { question ->
         val trimmed = state.copy(messages = state.messages.take(state.messages.indexOfLast { it.fromUser }.coerceAtLeast(0)))
-        reduceChat(trimmed, ChatEvent.Submit(question))
+        reduceChat(trimmed.copy(image = state.sentImage), ChatEvent.Submit(question.removePrefix(PHOTO_LABEL)))
     } ?: state
     ChatEvent.Interrupted -> state.copy(streaming = false, pendingConfirmation = null, error = INTERRUPTED_TEXT, interrupted = state.messages.lastOrNull { it.fromUser }?.text)
     is ChatEvent.ConfirmRequested -> state.copy(pendingConfirmation = event.confirmation)

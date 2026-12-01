@@ -62,6 +62,7 @@ import com.vdhsn.saff.designsystem.atoms.SSlider
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.SToggle
 import com.vdhsn.saff.designsystem.atoms.scrollFade
+import com.vdhsn.saff.designsystem.molecules.SAttachmentChip
 import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.ActionKind
 import com.vdhsn.saff.launcher.AppId
@@ -76,6 +77,7 @@ import com.vdhsn.saff.launcher.Swipe
 import com.vdhsn.saff.launcher.actionTitle
 import com.vdhsn.saff.launcher.assistantPillLabel
 import com.vdhsn.saff.launcher.availableActions
+import com.vdhsn.saff.launcher.canAttach
 import com.vdhsn.saff.launcher.columnsOrder
 import com.vdhsn.saff.launcher.search
 import com.vdhsn.saff.launcher.visibleTabs
@@ -118,6 +120,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                     SChip(if (tab == SearchTab.Assistant) assistantPillLabel(state.chat) else tab.name, { onEvent(LauncherEvent.SearchTabSelected(tab)) }, selected = tab == state.searchTab)
                 }
             }
+            if (chatTab) state.chat.image?.let { Row(Modifier.padding(horizontal = Saffron.spacing.xl)) { SAttachmentChip("Photo", { onEvent(LauncherEvent.Chat(ChatEvent.Detach)) }) } }
             val grid = rememberLazyGridState()
             val blank = state.query.isBlank()
             val ordered = remember(results, columns, state.searchTab, cols, blank) {
@@ -171,7 +174,8 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
         LauncherSearchBar(
             null, { onEvent(LauncherEvent.MicClicked()) }.takeIf { state.voiceAvailable && state.device.canRecord }, voiceLevel.takeIf { state.listening },
             Modifier.offset { IntOffset(0, (barStart * (1f - t)).roundToPx()) },
-            chatTab, { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { chatTab }, flat = true,
+            chatTab, { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }.takeIf { chatTab },
+            { onEvent(LauncherEvent.ShowDialog(Dialog.PhotoMenu)) }.takeIf { chatTab && canAttach(state.chat) }, flat = true,
         ) {
             BasicTextField(
                 state.query, { onEvent(LauncherEvent.QueryChanged(it)) },
@@ -181,7 +185,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = {
-                    if (state.query.isBlank()) return@KeyboardActions
+                    if (state.query.isBlank() && state.chat.image == null) return@KeyboardActions
                     if (state.searchTab == SearchTab.Assistant) return@KeyboardActions onEvent(LauncherEvent.Chat(ChatEvent.Submit(state.query)))
                     when (val first = results.firstOrNull()) {
                         is SearchResult.App -> onEvent(LauncherEvent.AppClicked(first.app.id, boundsOf(first.app.id)))

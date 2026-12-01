@@ -106,6 +106,8 @@ sealed interface Dialog {
     /** Full-screen app picker for the hot bar. */
     data object HotBarPicker : Dialog
     data object HotBarSettings : Dialog
+    /** Camera or gallery, for the chat's photo. */
+    data object PhotoMenu : Dialog
 }
 
 /** A step of adding a widget that the system answers: allowing the bind, then the provider's setup screen. */
@@ -158,6 +160,8 @@ sealed interface LauncherEvent {
     /** The search bar was tapped. */
     /** [now] is the time it happened, stamped on as it is sent. */
     data class OpenSearch(val now: Long = 0) : LauncherEvent
+    /** A photo at [uri] was shared in from another app: the Assistant tab opens with it attached. */
+    data class PhotoShared(val uri: String, val now: Long = 0) : LauncherEvent
     data class QueryChanged(val text: String) : LauncherEvent
     data class SearchTabSelected(val tab: SearchTab) : LauncherEvent
     data class Chat(val event: ChatEvent) : LauncherEvent
@@ -272,6 +276,7 @@ private fun withSettings(state: LauncherState, settings: SearchSettings) = state
 /** [event] with the time [at] it was sent put on the events that carry one. */
 fun stamped(event: LauncherEvent, at: Long) = when {
     event is LauncherEvent.OpenSearch -> event.copy(now = at)
+    event is LauncherEvent.PhotoShared -> event.copy(now = at)
     event is LauncherEvent.MicClicked -> event.copy(now = at)
     event is LauncherEvent.Chat -> LauncherEvent.Chat(
         when (val chat = event.event) {
@@ -296,6 +301,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.CloseSearch -> closeSearch(state)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     is LauncherEvent.OpenSearch -> (if (resumeExpired(state.chat, state.settings.chatResume, event.now)) reduce(state, LauncherEvent.Chat(ChatEvent.NewChat)) else state).copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab.takeIf { it in visibleTabs(state.assistantAvailable) } ?: SearchTab.All, query = "")
+    is LauncherEvent.PhotoShared -> reduce(reduce(state, LauncherEvent.OpenSearch(event.now)).copy(searchTab = SearchTab.Assistant, searchSettingsOpen = false, viewed = null), LauncherEvent.Chat(ChatEvent.Attach(event.uri)))
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
     is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted), micBlocked = event.blocked).let { if (event.granted) askDone(it) else ask(it, null, false) }
