@@ -282,7 +282,10 @@ abstract class AssistantTools : AppFunctionService() {
         val action = availableActions(device, withInput = true).find { it.id == id.trim() } ?: return "No action with id $id"
         val parsed = parseArgs(args) ?: return "args must be a JSON object of text values"
         val effect = actionEffect(action, parsed, device).getOrElse { return it.message.orEmpty() }
-        return confirmed("runAction", mapOf("action" to action.label) + parsed, tier = action.tier) { actionOutcome(action, parsed, effect, device, app.actions.perform(effect)) }
+        return confirmed("runAction", mapOf("action" to action.label) + parsed, tier = action.tier) {
+            if (effect is ActionEffect.Open || effect is ActionEffect.StartIntent) handoff()
+            actionOutcome(action, parsed, effect, device, app.actions.perform(effect))
+        }
     }
 
     /**
@@ -294,6 +297,7 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun openApp(app: String): String {
         val entry = appNamed(this.app.apps.cached(), app) ?: return "No installed app named $app"
+        handoff()
         if (!this.app.apps.launch(entry.id, null)) return "Couldn't open ${entry.label}"
         this.app.searchSettings.recordLaunch(entry.id, this.app.clock.nowMillis())
         return "Opened ${entry.label}"
@@ -307,11 +311,14 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun openWebSearch(query: String): String =
-        webSearchUrl(app.searchSettings.settings(), query)?.let { if (app.systemApps.openUrl(it)) "Opened $it" else "No browser found" }
+        webSearchUrl(app.searchSettings.settings(), query)?.let { handoff(); if (app.systemApps.openUrl(it)) "Opened $it" else "No browser found" }
             ?: "Web search is off in Search settings"
 
+    /** Notes that the tool about to run starts another app, so the launcher pausing is expected. */
+    private fun handoff() = app.turnLog.handoff(app.clock.nowMillis())
+
     private suspend fun clock(request: Result<ClockRequest>, done: String) =
-        request.fold({ if (app.systemApps.clock(it)) done else "No clock app can handle this" }, { it.message.orEmpty() })
+        request.fold({ handoff(); if (app.systemApps.clock(it)) done else "No clock app can handle this" }, { it.message.orEmpty() })
 
     /** Refuses a call identical to one already sent this turn; [call] is its tool and arguments. */
     private suspend fun oncePerTurn(call: String, action: suspend () -> String) = if (app.turnLog.seen(call)) "Already sent that this turn" else action()
@@ -413,7 +420,7 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun createEvent(title: String, start: String, end: String, allDay: Boolean, location: String, notes: String): String =
         eventExtras(title, start, end, allDay, location, notes, ZoneId.systemDefault()).fold(
-            { app.systemApps.insertEvent(it).fold({ "Opened the calendar app with the event filled in; tap Save to add it." }, { e -> if (e is SecurityException) "The calendar app refused to open the event" else "No calendar app found" }) },
+            { handoff(); app.systemApps.insertEvent(it).fold({ "Opened the calendar app with the event filled in; tap Save to add it." }, { e -> if (e is SecurityException) "The calendar app refused to open the event" else "No calendar app found" }) },
             { it.message.orEmpty() },
         )
 

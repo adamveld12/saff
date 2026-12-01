@@ -208,10 +208,31 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
         val trimmed = state.copy(messages = state.messages.take(state.messages.indexOfLast { it.fromUser }.coerceAtLeast(0)))
         reduceChat(trimmed.copy(image = state.sentImage), ChatEvent.Submit(question.removePrefix(PHOTO_LABEL)))
     } ?: state
-    ChatEvent.Interrupted -> state.copy(streaming = false, pendingConfirmation = null, error = INTERRUPTED_TEXT, interrupted = state.messages.lastOrNull { it.fromUser }?.text)
+    // After a tool with side effects ran, a retry would repeat it: end on its result instead.
+    ChatEvent.Interrupted ->
+        if (ranSideEffect(state)) state.copy(streaming = false, pendingConfirmation = null, messages = state.messages + listOfNotNull(lastToolResult(state)?.let { ChatMessage(false, it) }))
+        else state.copy(streaming = false, pendingConfirmation = null, error = INTERRUPTED_TEXT, interrupted = state.messages.lastOrNull { it.fromUser }?.text)
     is ChatEvent.ConfirmRequested -> state.copy(pendingConfirmation = event.confirmation)
     ChatEvent.Confirmed, ChatEvent.Rejected -> state.copy(pendingConfirmation = null)
 }
+
+private val READ_ONLY_TOOLS = setOf("listDrawers", "getDrawer", "listInstalledApps", "getAppUsage", "getDatetime", "getSearchSettings", "search", "findActions", "listEvents", "findEvents", "getEvent")
+
+private fun replyTools(chat: ChatState) = chat.messages.takeLastWhile { !it.fromUser }.mapNotNull { it.tool }
+
+/** A tool that changes something was called in the current reply. */
+fun ranSideEffect(chat: ChatState) = replyTools(chat).any { it.name.substringAfterLast(':') !in READ_ONLY_TOOLS }
+
+private fun lastToolResult(chat: ChatState) = replyTools(chat).lastOrNull { it.result != null }?.result
+
+/** A pause within this long of a tool starting another app is that handoff, not the user leaving. */
+const val HANDOFF_WINDOW_MS = 1_000L
+
+/** How long the launcher may stay away after a handoff before the reply is ended. */
+const val HANDOFF_GRACE_MS = 3_000L
+
+/** The launcher pausing at [now] is the tool's handoff started at [handoffAt]. */
+fun expectedHandoff(handoffAt: Long?, now: Long) = handoffAt != null && now - handoffAt in 0..HANDOFF_WINDOW_MS
 
 const val INTERRUPTED_TEXT = "Stopped because you left the launcher. On-device AI only runs while it's on screen."
 
