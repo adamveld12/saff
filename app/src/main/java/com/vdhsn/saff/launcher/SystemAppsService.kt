@@ -18,8 +18,8 @@ interface SystemAppsService {
     fun openUrl(url: String): Boolean
     /** Sends [request] to the default clock app; false if there is none. */
     fun clock(request: ClockRequest): Boolean
-    /** Opens the calendar app's new event screen with [extras] filled in; false if there is none. */
-    fun insertEvent(extras: Map<String, Any>): Boolean
+    /** Opens the calendar app's new event screen with [extras] filled in; fails with [ActivityNotFoundException] if there is no calendar app, or [SecurityException] if it refuses. */
+    fun insertEvent(extras: Map<String, Any>): Result<Unit>
 }
 
 class IntentSystemAppsService(private val context: Context) : SystemAppsService {
@@ -42,7 +42,7 @@ class IntentSystemAppsService(private val context: Context) : SystemAppsService 
 
     override fun clock(request: ClockRequest) = start(Intent(request.action).putExtras(request.extras))
 
-    override fun insertEvent(extras: Map<String, Any>) = start(Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).putExtras(extras))
+    override fun insertEvent(extras: Map<String, Any>) = launch(Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).putExtras(extras))
 
     private fun Intent.putExtras(extras: Map<String, Any>) = apply {
         extras.forEach { (key, value) ->
@@ -56,12 +56,13 @@ class IntentSystemAppsService(private val context: Context) : SystemAppsService 
         }
     }
 
-    private fun start(intent: Intent) = try {
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    } catch (_: SecurityException) {
-        false
+    private fun launch(intent: Intent) = try {
+        Result.success(context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)))
+    } catch (e: ActivityNotFoundException) {
+        Result.failure(e)
+    } catch (e: SecurityException) {
+        Result.failure(e)
     }
+
+    private fun start(intent: Intent) = launch(intent).isSuccess
 }

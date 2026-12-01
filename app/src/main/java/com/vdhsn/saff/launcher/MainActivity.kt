@@ -27,6 +27,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -74,7 +77,7 @@ class MainActivity : ComponentActivity() {
 
     private val microphonePrompt = registerForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.send(LauncherEvent.MicPermissionResult(it, !it && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO))) }
     private val calendarPrompt = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.send(LauncherEvent.CalendarPermissionResult(it))
+        viewModel.send(LauncherEvent.CalendarPermissionResult(it, !it && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)))
         if (!it) viewModel.send(LauncherEvent.ActionFailed("Calendar access was denied"))
     }
     private val permissions = object : PermissionRequester {
@@ -136,7 +139,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
             LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
-            LaunchedEffect(state.calendarAsks) { if (state.calendarAsks > 0 && !state.device.canReadCalendar) permissions.requestCalendar() }
+            // A rotation recreates this effect; the count it saved says which asks it already launched.
+            var calendarAsked by rememberSaveable { mutableIntStateOf(0) }
+            LaunchedEffect(state.calendarAsks) { if (state.calendarAsks > calendarAsked) { calendarAsked = state.calendarAsks; if (!state.device.canReadCalendar) permissions.requestCalendar() } }
             LaunchedEffect(state.widgetAsks) {
                 val widgets = (application as SaffApp).widgets
                 if (state.widgetLaunched == state.widgetAsks) return@LaunchedEffect
