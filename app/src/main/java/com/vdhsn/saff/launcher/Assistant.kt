@@ -37,6 +37,9 @@ fun chatEventOf(event: AssistantEvent) = when (event) {
     AssistantEvent.ImagesUnsupported -> ChatEvent.ImagesUnsupported
 }
 
+/** What the chat says when the model can't read photos. */
+const val PHOTOS_UNSUPPORTED = "This device's model can't read photos."
+
 /** What a question with a photo shows in the transcript: the photo is not stored, only this marker. */
 const val PHOTO_LABEL = "\uD83D\uDCF7 Photo"
 
@@ -58,7 +61,10 @@ fun photoMessage(text: String, hasPhoto: Boolean) = if (hasPhoto) listOf(PHOTO_L
 fun questionText(text: String) = text.removePrefix(PHOTO_LABEL).trim().ifEmpty { "Describe this photo." }
 
 /** Whether the chat can take a photo: the model is ready and has not refused images. */
-fun canAttach(chat: ChatState) = chat.model == ModelStatus.Available && chat.imagesSupported
+fun canAttach(state: LauncherState) = state.chat.model == ModelStatus.Available && state.settings.imagesSupported
+
+/** Whether the interrupted question can be asked again: a photo question needs its photo, which a reloaded chat no longer has. */
+fun canRetry(chat: ChatState) = chat.interrupted?.let { !it.startsWith(PHOTO_LABEL) || chat.sentImage != null } == true
 
 // The model sometimes writes a tool call as text, like <ctrl42>call:tool_launcher:create_drawer{name:"x"}<ctrl43>; it may still be streaming, so the end is optional.
 private val rawToolCall = Regex("<ctrl\\d+>call:.*?(<ctrl\\d+>|\\z)", RegexOption.DOT_MATCHES_ALL)
@@ -119,8 +125,6 @@ data class ChatState(
     val image: String? = null,
     /** The photo (a uri) sent with the question being answered. */
     val sentImage: String? = null,
-    /** False once the model has refused a photo, which hides the attach button. */
-    val imagesSupported: Boolean = true,
 )
 
 sealed interface ChatEvent {
@@ -163,7 +167,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     ChatEvent.NewChat -> state.copy(id = null, messages = emptyList(), streaming = false, pendingConfirmation = null, error = null, expanded = emptySet(), stoppedAfter = null, interrupted = null, lastMessageAt = null, image = null, sentImage = null)
     is ChatEvent.Attach -> state.copy(image = event.uri)
     ChatEvent.Detach -> state.copy(image = null)
-    ChatEvent.ImagesUnsupported -> state.copy(imagesSupported = false, image = null)
+    ChatEvent.ImagesUnsupported -> state.copy(image = null)
     is ChatEvent.ToolToggled -> state.copy(expanded = if (event.index in state.expanded) state.expanded - event.index else state.expanded + event.index)
     // One question at a time.
     is ChatEvent.Submit ->
@@ -198,7 +202,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     ChatEvent.Done -> state.copy(streaming = false, pendingConfirmation = null)
     is ChatEvent.Failed -> state.copy(streaming = false, pendingConfirmation = null, error = event.message)
     ChatEvent.Stop -> state.copy(streaming = false, pendingConfirmation = null)
-    ChatEvent.Retry -> state.interrupted?.let { question ->
+    ChatEvent.Retry -> state.interrupted?.takeIf { canRetry(state) }?.let { question ->
         val trimmed = state.copy(messages = state.messages.take(state.messages.indexOfLast { it.fromUser }.coerceAtLeast(0)))
         reduceChat(trimmed.copy(image = state.sentImage), ChatEvent.Submit(question.removePrefix(PHOTO_LABEL)))
     } ?: state

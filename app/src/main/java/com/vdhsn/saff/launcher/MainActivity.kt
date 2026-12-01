@@ -5,9 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.result.PickVisualMediaRequest
-import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
-import java.io.File
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import android.content.res.Configuration
@@ -46,6 +44,8 @@ import com.vdhsn.saff.launcher.ui.SearchScreen
 import com.vdhsn.saff.launcher.ui.SearchSettingsScreen
 import java.text.Collator
 
+private const val CAMERA_URI = "cameraUri"
+
 class MainActivity : ComponentActivity() {
     private val viewModel: LauncherViewModel by viewModels {
         object : ViewModelProvider.Factory {
@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
                     MlKitAgentAssistantService(applicationContext, confirmations) { searchSettings.settings().let { it.modelStage to it.modelSpeed } },
                     history,
                     catalogService(applicationContext),
+                    images,
                     SystemWallpaperService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),
                 ) } as T
@@ -75,13 +76,25 @@ class MainActivity : ComponentActivity() {
         override fun requestMicrophone() = microphonePrompt.launch(Manifest.permission.RECORD_AUDIO)
     }
 
-    private var cameraUri: Uri? = null
-    private val cameraResult = registerForActivityResult(ActivityResultContracts.TakePicture()) { taken -> if (taken) cameraUri?.let { attach(it) } }
+    private val images get() = (application as SaffApp).images
+    // Kept across process death, which can happen while the camera app is in front.
+    private var cameraUri: String? = null
+    private val cameraResult = registerForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        cameraUri?.let { if (taken) attach(Uri.parse(it)) else images.discard(it) }
+        cameraUri = null
+    }
     private val galleryResult = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(::attach) }
     private val photos = object : PhotoRequester {
         override fun camera() {
-            val file = File(cacheDir, "photos").apply { mkdirs() }.let { File.createTempFile("photo", ".jpg", it) }
-            cameraUri = FileProvider.getUriForFile(this@MainActivity, "$packageName.photos", file).also(cameraResult::launch)
+            val uri = images.newCameraUri() ?: return viewModel.send(LauncherEvent.ActionFailed("Couldn't open the camera"))
+            cameraUri = uri
+            try {
+                cameraResult.launch(Uri.parse(uri))
+            } catch (_: ActivityNotFoundException) {
+                images.discard(uri)
+                cameraUri = null
+                viewModel.send(LauncherEvent.ActionFailed("No camera app found"))
+            }
         }
         override fun gallery() = galleryResult.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
@@ -98,6 +111,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        cameraUri = savedInstanceState?.getString(CAMERA_URI)
         enableEdgeToEdge()
         if (savedInstanceState == null) sharedPhoto(intent)
         setContent {
@@ -155,6 +169,11 @@ class MainActivity : ComponentActivity() {
             }
             BackHandler { viewModel.send(LauncherEvent.BackPressed) }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(CAMERA_URI, cameraUri)
     }
 
     override fun onStart() {

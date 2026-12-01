@@ -52,7 +52,7 @@ private fun friendlyError(e: Throwable) = when (generateSequence(e) { it.cause }
     GenAiException.ErrorCode.NOT_AVAILABLE -> "On-device AI is unavailable right now. Check AICore, or try again in a moment."
     GenAiException.ErrorCode.BUSY -> "On-device AI is busy. Try again in a moment."
     GenAiException.ErrorCode.INVALID_INPUT_IMAGE -> "The model couldn't use that photo. Try another."
-    GenAiException.ErrorCode.NOT_SUPPORTED -> "This device's model can't read photos."
+    GenAiException.ErrorCode.NOT_SUPPORTED -> PHOTOS_UNSUPPORTED
     else -> null
 }
 
@@ -171,9 +171,9 @@ class MlKitAgentAssistantService(
             assistantEvent(raw)?.let { emit(it) }
         })
     }.catch { e ->
+        // ML Kit has no check for image input, so a refusal is how the model says it can't take photos.
+        if (image != null && hasCode(e, GenAiException.ErrorCode.NOT_SUPPORTED)) emit(AssistantEvent.ImagesUnsupported)
         when {
-            // ML Kit has no check for image input, so a refusal is how the model says it can't take photos.
-            image != null && hasCode(e, GenAiException.ErrorCode.NOT_SUPPORTED) -> { emit(AssistantEvent.ImagesUnsupported); emit(AssistantEvent.Failed("This device's model can't read photos.")) }
             isMaxTurns(e) -> emit(AssistantEvent.TurnsExhausted(MAX_TURNS))
             else -> friendlyError(e)?.let { emit(AssistantEvent.Failed(it)) } ?: throw e
         }

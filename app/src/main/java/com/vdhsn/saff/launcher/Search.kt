@@ -69,6 +69,8 @@ data class SearchSettings(
     val hotBarAdd: Boolean = true,
     /** Focus the text field and show the keyboard when search is opened by a swipe, as a tap on the bar does. */
     val focusOnSwipe: Boolean = true,
+    /** False once the model has refused a photo, which hides the attach button. */
+    val imagesSupported: Boolean = true,
 )
 
 /** AICore's model tracks: Stable ships with the phone; Preview needs the AICore Developer Preview. */
