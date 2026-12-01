@@ -81,7 +81,7 @@ private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to 
     "For device actions (torch, brightness, Do Not Disturb, maps, navigation, calling, texting, email, sharing text, music) call findActions with the request in a few words (such as navigate home), " +
     "then runAction with the id and the parameters as JSON, such as {\"query\": \"coffee\"}; never guess an id or parameter. " +
     "If a required parameter is missing, ask the user for it. " +
-    "Timers and alarms can be set but not listed or cancelled: use showTimers or showAlarms to open the clock app. Do Not Disturb is set with setDoNotDisturb."
+    "Timers and alarms can be set but not listed or cancelled: use showTimers or showAlarms to open the clock app."
 
 /** Gemini Nano through the ML Kit agent API; its tools are [AssistantTools], run as app functions. */
 class MlKitAgentAssistantService(

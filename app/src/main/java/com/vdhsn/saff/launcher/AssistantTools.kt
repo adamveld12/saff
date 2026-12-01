@@ -1,7 +1,6 @@
 package com.vdhsn.saff.launcher
 
 import android.provider.AlarmClock
-import android.provider.Settings
 import androidx.annotation.RequiresApi
 import androidx.appfunctions.AppFunctionAccessLevel
 import androidx.appfunctions.AppFunctionDeclaration
@@ -278,7 +277,7 @@ abstract class AssistantTools : AppFunctionService() {
         val action = availableActions(device, withInput = true).find { it.id == id.trim() } ?: return "No action with id $id"
         val parsed = parseArgs(args) ?: return "args must be a JSON object of text values"
         val effect = actionEffect(action, parsed, device).getOrElse { return it.message.orEmpty() }
-        return confirmed("runAction", mapOf("action" to action.label) + parsed, tier = action.tier) { if (app.actions.perform(effect)) "Done" else "Couldn't run ${action.label}" }
+        return confirmed("runAction", mapOf("action" to action.label) + parsed, tier = action.tier) { actionOutcome(action, effect, device, app.actions.perform(effect)) }
     }
 
     /**
@@ -349,23 +348,6 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun showAlarms(): String = clock(Result.success(ClockRequest(AlarmClock.ACTION_SHOW_ALARMS)), "Opened the clock app's alarms")
-
-    /** Says whether Do Not Disturb is on. */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun getDoNotDisturb(): String = if (app.actions.deviceState().first().dndOn) "Do Not Disturb is on" else "Do Not Disturb is off"
-
-    /**
-     * Turns Do Not Disturb on (priority interruptions only) or off.
-     *
-     * @param on True to turn it on, false to turn it off
-     */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun setDoNotDisturb(on: Boolean): String = confirmed("setDoNotDisturb", mapOf("on" to on.toString())) {
-        if (app.actions.deviceState().first().canControlDnd) { if (app.actions.setDnd(on)) "Done" else "Couldn't change Do Not Disturb" }
-        else { app.actions.open(listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); "Saffron needs Do Not Disturb access; tried to open its settings page for the user to allow it" }
-    }
 
     private companion object {
         val drawerWrites = Mutex()
