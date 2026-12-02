@@ -195,9 +195,9 @@ class LauncherViewModel(
                 canRelease(state.chat, chatJob?.isActive == true, downloadJob?.isActive == true) -> assistant.close()
             }
             LauncherEvent.RecentsCleared -> searchSettings.clearRecents()
-            is LauncherEvent.TorchStrengthChanged -> actions.setTorchLevel(state.device.torchLevel)
-            is LauncherEvent.BrightnessChanged -> actions.setBrightness(event.fraction)
-            is LauncherEvent.AutoBrightnessChanged -> actions.setAutoBrightness(event.on)
+            is LauncherEvent.ControlChanged -> SEARCH_ACTIONS.find { it.id == event.actionId }?.let { action ->
+                controlEffect(action, event.key, event.value, before.device).fold({ if (!actions.perform(it)) send(LauncherEvent.ActionFailed("Couldn't run ${action.label}")) }, { send(LauncherEvent.ActionFailed(it.message.orEmpty())) })
+            }
             is LauncherEvent.ActionFailed -> viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             LauncherEvent.SaveFailed, LauncherEvent.SettingsLabelSaveFailed -> {
                 // Show what is actually stored, undoing optimistic changes.
