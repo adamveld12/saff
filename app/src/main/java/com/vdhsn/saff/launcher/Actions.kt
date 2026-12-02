@@ -20,13 +20,22 @@ data class ActionParam(val name: String, val description: String, val required: 
 /** An intent to start: [uri] and [type] are its data, [extras] its string extras, [chooser] wraps it in the system app chooser. */
 data class IntentSpec(val action: String, val uri: String? = null, val type: String? = null, val extras: Map<String, String> = emptyMap(), val chooser: Boolean = false)
 
-/** What a control of a result row holds: a switch is on or off, a slider is at a fraction of 0..1, a status is text the app can only show. */
+enum class ControlIcon { Previous, Play, Pause, Next }
+
+/** A button of a row; pressing it sets [ControlValue.Press] with its [id]. */
+data class ControlButton(val id: String, val icon: ControlIcon, val description: String)
+
+/** What a control of a result row holds: a switch is on or off, a slider is at a fraction of 0..1, text is read-only, a status is text beside the title, buttons are pressed one at a time. */
 sealed interface ControlValue {
     data class Switch(val checked: Boolean) : ControlValue
     data class Slider(val fraction: Float) : ControlValue
+    data class Text(val text: String) : ControlValue
     data class Status(val text: String) : ControlValue
     /** One of [options] is at [selected]. */
     data class Picker(val options: List<String>, val selected: Int) : ControlValue
+    data class Buttons(val buttons: List<ControlButton>) : ControlValue
+    /** What pressing a button of [Buttons] sets. */
+    data class Press(val id: String) : ControlValue
 }
 
 /** How the phone alerts: rings, only vibrates, or is silent. */
@@ -88,6 +97,9 @@ private fun soundEffectOf(args: Map<String, String>, device: DeviceState): Resul
     }
 }
 
+/** What the active media player reports. */
+data class NowPlaying(val title: String, val artist: String, val playing: Boolean)
+
 /** One control shown inline in an action's row; [key] names it within the action and [label] sits before it. */
 data class ControlPart(val key: String, val value: ControlValue, val label: String? = null)
 
@@ -137,6 +149,11 @@ private fun bluetoothText(state: BluetoothState) = when (state) {
     BluetoothState.TurningOff -> "Turning off…"
 }
 
+/** Bluetooth's state, followed by the connected devices' names when it is on. */
+private fun bluetoothStatus(device: DeviceState) = device.bluetooth?.let { state ->
+    bluetoothText(state) + if (state == BluetoothState.On && device.bluetoothDevices.isNotEmpty()) " · ${device.bluetoothDevices.joinToString(", ")}" else ""
+}
+
 /** Whether the battery is unplugged, charging, full, or plugged in without charging. */
 enum class Charge { Unplugged, Charging, Full, PluggedIn }
 
@@ -167,10 +184,27 @@ private fun extras(vararg pairs: Pair<String, String?>) = pairs.mapNotNull { (ke
 
 private fun launch(vararg attempts: IntentSpec) = Result.success(ActionEffect.StartIntent(attempts.toList()))
 
-private fun mediaAction(id: String, label: String, keywords: String, key: Int) =
-    action(id, label, keywords, tier = ApprovalTier.Edit) { _, device ->
-        if (key == KeyEvent.KEYCODE_MEDIA_PLAY || device.musicActive) Result.success(ActionEffect.MediaKey(key)) else Result.failure(IllegalStateException("Nothing is playing"))
-    }
+private val MEDIA_KEYS = mapOf(
+    "play" to KeyEvent.KEYCODE_MEDIA_PLAY, "pause" to KeyEvent.KEYCODE_MEDIA_PAUSE, "toggle" to KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+    "next" to KeyEvent.KEYCODE_MEDIA_NEXT, "previous" to KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+)
+
+/** The key press for [command]; all but starting playback need something playing. */
+private fun mediaEffect(command: String, device: DeviceState) = MEDIA_KEYS[command]?.let { key ->
+    if (key == KeyEvent.KEYCODE_MEDIA_PLAY || key == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || device.musicActive || device.nowPlaying != null) Result.success(ActionEffect.MediaKey(key))
+    else Result.failure(IllegalStateException("Nothing is playing"))
+} ?: Result.failure(IllegalArgumentException("command must be ${MEDIA_KEYS.keys.joinToString(", ")}"))
+
+/** The track on one line: title and artist, whichever are known. */
+private fun trackText(track: NowPlaying) = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" \u2014 ")
+
+private fun mediaButtons(device: DeviceState) = ControlValue.Buttons(
+    listOf(
+        ControlButton("previous", ControlIcon.Previous, "Previous"),
+        if (device.nowPlaying?.playing ?: device.musicActive) ControlButton("toggle", ControlIcon.Pause, "Pause") else ControlButton("toggle", ControlIcon.Play, "Play"),
+        ControlButton("next", ControlIcon.Next, "Next"),
+    ),
+)
 
 /** The screen timeouts the picker offers, in milliseconds with their labels. */
 val SCREEN_TIMEOUTS = listOf(15_000 to "15s", 30_000 to "30s", 60_000 to "1m", 120_000 to "2m", 300_000 to "5m", 600_000 to "10m")
@@ -239,7 +273,9 @@ val SEARCH_ACTIONS = listOf(
     },
     systemSwitch("touch_vibration", "Touch vibration", "haptic, vibrate, feedback", { it.hasVibrator }, { it.hapticFeedback }, { ActionEffect.SetHaptics(it) }),
     settingsAction("wifi", "Wi-Fi", "wifi, wireless, internet, network", listOf(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS), Settings.Panel.ACTION_INTERNET_CONNECTIVITY) { it.wifiOn?.let(::onOff) },
-    settingsAction("bluetooth", "Bluetooth", "pair, headphones, devices", listOf(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)) { device -> device.bluetooth?.let(::bluetoothText) },
+    action("bluetooth", "Bluetooth", "pair, headphones, devices", permission = ActionPermission.Bluetooth,
+        control = { device -> listOfNotNull(bluetoothStatus(device)?.let { ControlPart("status", ControlValue.Status(it)) }) },
+    ) { _, device -> openSettings(null, listOf(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS), device) },
     settingsAction("airplane", "Airplane mode", "flight, plane, offline", listOf(Settings.ACTION_AIRPLANE_MODE_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)) { it.airplaneOn?.let(::onOff) },
     settingsAction("battery", "Battery", "power, charge, usage", listOf(Intent.ACTION_POWER_USAGE_SUMMARY)) { it.battery?.let(::batteryText) },
     settingsAction("battery_saver", "Battery saver", "power saving, low power", listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY)) { it.powerSaveOn?.let(::onOff) },
@@ -276,10 +312,12 @@ val SEARCH_ACTIONS = listOf(
     action("share", "Share text", "send, share, copy", params = listOf(ActionParam("text", "The text to share")), probe = listOf(IntentSpec(Intent.ACTION_SEND, type = "text/plain"))) { args, _ ->
         launch(IntentSpec(Intent.ACTION_SEND, type = "text/plain", extras = mapOf(Intent.EXTRA_TEXT to args.getValue("text")), chooser = true))
     },
-    mediaAction("media_play", "Play", "music, resume, media, song", KeyEvent.KEYCODE_MEDIA_PLAY),
-    mediaAction("media_pause", "Pause", "music, stop, media, song", KeyEvent.KEYCODE_MEDIA_PAUSE),
-    mediaAction("media_next", "Next track", "music, skip, media, song", KeyEvent.KEYCODE_MEDIA_NEXT),
-    mediaAction("media_previous", "Previous track", "music, back, media, song", KeyEvent.KEYCODE_MEDIA_PREVIOUS),
+    // Go toggles play and pause; the buttons and the assistant's command do the rest.
+    action("media", "Now playing", "play, pause, next, previous, skip, music, song, track, media, resume, stop, back", permission = ActionPermission.MediaAccess, tier = ApprovalTier.Edit,
+        params = listOf(ActionParam("command", "play, pause, toggle, next or previous; leave out to toggle", required = false)),
+        control = { listOfNotNull(it.nowPlaying?.let { track -> ControlPart("track", ControlValue.Text(trackText(track))) }, ControlPart("transport", mediaButtons(it))) },
+        onControl = { key, value, device -> if (key == "transport" && value is ControlValue.Press) mediaEffect(value.id, device) else Result.failure(IllegalArgumentException("Now playing has no control $key")) },
+    ) { args, device -> mediaEffect(args["command"] ?: "toggle", device) },
 )
 
 /** What the device reports about the actions that show or change state. */
@@ -317,19 +355,27 @@ data class DeviceState(
     val battery: Battery? = null,
     val powerSaveOn: Boolean? = null,
     val locationOn: Boolean? = null,
+    /** The active player's track; null without notification access or a player. */
+    val nowPlaying: NowPlaying? = null,
+    val canReadMedia: Boolean = false,
+    /** Whether names of connected Bluetooth devices can be read. */
+    val canBluetooth: Boolean = false,
+    val bluetoothDevices: List<String> = emptyList(),
     /** Ids of the actions whose intent an installed app handles. */
     val resolvable: Set<String> = emptySet(),
     val canReadCalendar: Boolean = false,
 )
 
 /** In the order the Search settings page walks through them. */
-enum class ActionPermission { WriteSettings, NotificationPolicy, Microphone, Calendar }
+enum class ActionPermission { WriteSettings, NotificationPolicy, Microphone, Calendar, MediaAccess, Bluetooth }
 
 fun permissionLabel(permission: ActionPermission) = when (permission) {
     ActionPermission.WriteSettings -> "Modify system settings"
     ActionPermission.NotificationPolicy -> "Do Not Disturb access"
     ActionPermission.Microphone -> "Microphone"
     ActionPermission.Calendar -> "Calendar"
+    ActionPermission.MediaAccess -> "Notification access (now playing)"
+    ActionPermission.Bluetooth -> "Nearby devices (Bluetooth)"
 }
 
 fun granted(permission: ActionPermission, device: DeviceState) = when (permission) {
@@ -337,6 +383,8 @@ fun granted(permission: ActionPermission, device: DeviceState) = when (permissio
     ActionPermission.NotificationPolicy -> device.canControlDnd
     ActionPermission.Microphone -> device.canRecord
     ActionPermission.Calendar -> device.canReadCalendar
+    ActionPermission.MediaAccess -> device.canReadMedia
+    ActionPermission.Bluetooth -> device.canBluetooth
 }
 
 /** The first permission still missing, or null. */
@@ -347,7 +395,8 @@ fun permissionPages(permission: ActionPermission, blocked: Set<ActionPermission>
     ActionPermission.WriteSettings -> listOf(Settings.ACTION_MANAGE_WRITE_SETTINGS)
     ActionPermission.NotificationPolicy -> listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
     // Asked with the runtime permission dialog, until that can't show any more.
-    ActionPermission.Microphone, ActionPermission.Calendar -> if (permission in blocked) listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) else emptyList()
+    ActionPermission.Microphone, ActionPermission.Calendar, ActionPermission.Bluetooth -> if (permission in blocked) listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) else emptyList()
+    ActionPermission.MediaAccess -> listOf(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
 }).let { if (it.isEmpty()) it else it + Settings.ACTION_SETTINGS }
 
 /** Pages that name saff itself, as a package: URI. */
@@ -420,12 +469,13 @@ private fun stateOf(action: SearchAction, device: DeviceState) = when (action.id
     "dnd" -> if (device.dndOn) "on" else "off"
     "brightness" -> "${(device.brightness * 100).roundToInt()}%, auto ${if (device.autoBrightness) "on" else "off"}"
     "wifi" -> device.wifiOn?.let(::onOff)
-    "bluetooth" -> device.bluetooth?.let(::bluetoothText)
+    "bluetooth" -> bluetoothStatus(device)
     "airplane" -> device.airplaneOn?.let(::onOff)
     "battery" -> device.battery?.let(::batteryText)
     "battery_saver" -> device.powerSaveOn?.let(::onOff)
     "location" -> device.locationOn?.let(::onOff)
     "sound" -> VOLUME_STREAMS.mapNotNull { (key, label) -> device.volumes[key]?.let { "${label.lowercase()} ${it.level * 100 / it.max}%" } }.takeIf { it.isNotEmpty() }?.joinToString(", ", postfix = ", ringer ${device.ringer.name.lowercase()}")
+    "media" -> device.nowPlaying?.let { "${if (it.playing) "playing" else "paused"}: ${trackText(it)}" } ?: if (device.musicActive) "playing" else "nothing playing"
     else -> null
 }
 

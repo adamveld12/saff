@@ -1,7 +1,14 @@
 package com.vdhsn.saff.launcher
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationManager
+import android.bluetooth.BluetoothA2dp
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothHeadset
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.content.ComponentName
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -13,9 +20,11 @@ import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.database.ContentObserver
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothManager
 import android.location.LocationManager
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
@@ -26,8 +35,12 @@ import android.os.Looper
 import android.os.Vibrator
 import android.provider.Settings
 import android.view.KeyEvent
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -38,7 +51,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlin.math.roundToInt
 
 interface ActionsService {
-    /** Emits the current state now, which re-reads every permission, and whenever the torch, Do Not Disturb, volume, ringer, a system setting such as brightness, rotation, screen timeout or touch vibration, airplane mode, Wi-Fi, Bluetooth, battery, battery saver or location change. */
+    /** Emits the current state now, which re-reads every permission, and whenever the torch, Do Not Disturb, volume, ringer, a system setting such as brightness, rotation, screen timeout or touch vibration, airplane mode, Wi-Fi, Bluetooth, battery, battery saver location, the track playing or the connected Bluetooth devices change. */
     fun deviceState(): Flow<DeviceState>
     /** Each setter returns false if the device refused; never throws. */
     fun setTorch(on: Boolean): Boolean
@@ -62,7 +75,7 @@ interface ActionsService {
     fun open(intentActions: List<String>): Boolean
     /** Starts the first of [attempts] that an app handles; false if none does. */
     fun startIntent(attempts: List<IntentSpec>): Boolean
-    /** Sends a media key press to the active player. */
+    /** Presses a media key on the active player: with notification access its transport controls, else a media key event. */
     fun mediaKey(code: Int): Boolean
 }
 
@@ -94,6 +107,41 @@ class SystemActionsService(private val context: Context) : ActionsService {
     private val vibrator = context.getSystemService(Vibrator::class.java)
 
     private val streams = mapOf("media" to AudioManager.STREAM_MUSIC, "ring" to AudioManager.STREAM_RING, "alarm" to AudioManager.STREAM_ALARM, "notification" to AudioManager.STREAM_NOTIFICATION)
+
+    private val sessions = context.getSystemService(MediaSessionManager::class.java)
+    private val listener = ComponentName(context, SaffNotificationListener::class.java)
+
+    private fun mediaAccess() = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+    /** Bluetooth names can be read: from API 31 with the runtime permission, before it the install-time one. */
+    private fun bluetoothAccess() = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+
+    /** The sessions of the players that are running, or none without notification access. */
+    private fun controllers() = if (!mediaAccess()) emptyList() else try {
+        sessions.getActiveSessions(listener)
+    } catch (_: SecurityException) {
+        emptyList()
+    }
+
+    /** The one playing, else the most recent. */
+    private fun List<MediaController>.primary() = firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: firstOrNull()
+
+    private fun MediaController.nowPlaying() = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.let {
+        NowPlaying(it, metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), playbackState?.state == PlaybackState.STATE_PLAYING)
+    }
+
+    // Kept for as long as the app lives: a fresh proxy connects too late for a one-off read of the state.
+    private val bluetoothProxies = ConcurrentHashMap<Int, BluetoothProfile>()
+    private val bluetoothConnecting = AtomicBoolean(false)
+    private val bluetoothChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val proxyListener = object : BluetoothProfile.ServiceListener {
+        override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) { bluetoothProxies[profile] = proxy; bluetoothChanged.tryEmit(Unit) }
+        override fun onServiceDisconnected(profile: Int) { bluetoothProxies.remove(profile); bluetoothChanged.tryEmit(Unit) }
+    }
+
+    // A refused read is caught by safely.
+    @SuppressLint("MissingPermission")
+    private fun connectedDevices() = safely { bluetoothProxies.values.flatMap { it.connectedDevices }.mapNotNull { it.name }.distinct() }.orEmpty()
 
     private fun intentOf(spec: IntentSpec) = Intent(spec.action).apply {
         if (spec.uri != null && spec.type != null) setDataAndType(Uri.parse(spec.uri), spec.type) else if (spec.uri != null) data = Uri.parse(spec.uri) else if (spec.type != null) type = spec.type
@@ -141,6 +189,9 @@ class SystemActionsService(private val context: Context) : ActionsService {
         var torchOn = false
         var last: DeviceState? = null
         fun publish(state: DeviceState) { last = state; trySend(state) }
+        var watched = emptyList<MediaController>()
+        val canBluetooth = bluetoothAccess()
+        if (canBluetooth && bluetoothConnecting.compareAndSet(false, true)) listOf(BluetoothProfile.A2DP, BluetoothProfile.HEADSET).forEach { bluetooth?.getProfileProxy(context, proxyListener, it) }
         fun emit() {
             // Sticky, so registering without a receiver reads the latest.
             val battery = safely { batteryOf(context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))) }
@@ -175,11 +226,27 @@ class SystemActionsService(private val context: Context) : ActionsService {
                     battery,
                     safely { power.isPowerSaveMode },
                     safely { LocationManagerCompat.isLocationEnabled(location) },
+                    watched.primary()?.nowPlaying(),
+                    mediaAccess(),
+                    canBluetooth,
+                    if (canBluetooth) connectedDevices() else emptyList(),
                     SEARCH_ACTIONS.filter { action -> action.probe.any { intentOf(it).resolveActivity(context.packageManager) != null } }.mapTo(HashSet()) { it.id },
                     ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
                 ),
             )
         }
+        val controllerCallback = object : MediaController.Callback() {
+            override fun onMetadataChanged(metadata: MediaMetadata?) { launch { emit() } }
+            override fun onPlaybackStateChanged(state: PlaybackState?) { launch { emit() } }
+        }
+        val main = Handler(Looper.getMainLooper())
+        /** Follows the sessions that are running now. */
+        fun watch() {
+            watched.forEach { it.unregisterCallback(controllerCallback) }
+            watched = controllers()
+            watched.forEach { it.registerCallback(controllerCallback, main) }
+        }
+        val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { launch { watch(); emit() } }
         val torchCallback = object : CameraManager.TorchCallback() {
             override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
                 if (cameraId == torch) { torchOn = enabled; launch { emit() } }
@@ -207,12 +274,22 @@ class SystemActionsService(private val context: Context) : ActionsService {
                 listOf(
                     NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED, Intent.ACTION_AIRPLANE_MODE_CHANGED, WifiManager.WIFI_STATE_CHANGED_ACTION,
                     BluetoothAdapter.ACTION_STATE_CHANGED, Intent.ACTION_BATTERY_CHANGED, PowerManager.ACTION_POWER_SAVE_MODE_CHANGED, LocationManager.MODE_CHANGED_ACTION, AudioManager.RINGER_MODE_CHANGED_ACTION,
+                    BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED, BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED, BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED,
                 ).forEach(::addAction)
             },
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+        if (mediaAccess()) try {
+            sessions.addOnActiveSessionsChangedListener(sessionsListener, this@SystemActionsService.listener, main)
+        } catch (_: SecurityException) {
+            // Access was taken away just now; the next resume reads it again.
+        }
+        launch { bluetoothChanged.collect { emit() } }
+        watch()
         emit()
         awaitClose {
+            sessions.removeOnActiveSessionsChangedListener(sessionsListener)
+            watched.forEach { it.unregisterCallback(controllerCallback) }
             camera.unregisterTorchCallback(torchCallback)
             context.contentResolver.unregisterContentObserver(settingsObserver)
             context.unregisterReceiver(receiver)
@@ -313,6 +390,17 @@ class SystemActionsService(private val context: Context) : ActionsService {
     }
 
     override fun mediaKey(code: Int): Boolean {
+        controllers().primary()?.let { controller ->
+            val controls = controller.transportControls
+            when (code) {
+                KeyEvent.KEYCODE_MEDIA_PLAY -> controls.play()
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> controls.pause()
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (controller.playbackState?.state == PlaybackState.STATE_PLAYING) controls.pause() else controls.play()
+                KeyEvent.KEYCODE_MEDIA_NEXT -> controls.skipToNext()
+                else -> controls.skipToPrevious()
+            }
+            return true
+        }
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
         return true

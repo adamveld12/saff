@@ -8,8 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.airbnb.android.showkase.annotation.ShowkaseComposable
+import com.vdhsn.saff.designsystem.R
+import com.vdhsn.saff.designsystem.atoms.SIconButton
 import com.vdhsn.saff.designsystem.atoms.SSlider
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.SToggle
@@ -26,22 +30,38 @@ sealed interface InlineControl {
     data class Slider(override val key: String, val value: Float, override val label: String? = null) : InlineControl
     /** One of [options] is [selected]. */
     data class Picker(override val key: String, val options: List<String>, val selected: Int, override val label: String? = null) : InlineControl
+    /** Read-only text on one line, such as the track playing. */
+    data class Text(override val key: String, val text: String, override val label: String? = null) : InlineControl
+    /** A run of icon buttons; pressing one reports its [InlineButton.id]. */
+    data class Buttons(override val key: String, val buttons: List<InlineButton>, override val label: String? = null) : InlineControl
 }
 
-private fun startsLine(control: InlineControl) = control !is InlineControl.Switch
+enum class InlineIcon { Previous, Play, Pause, Next }
 
-/** A slider or picker starts a line; the switches after it share that line, at its trailing edge. */
+data class InlineButton(val id: String, val icon: InlineIcon, val description: String)
+
+private fun iconOf(icon: InlineIcon) = when (icon) {
+    InlineIcon.Previous -> R.drawable.saffron_ic_previous
+    InlineIcon.Play -> R.drawable.saffron_ic_play
+    InlineIcon.Pause -> R.drawable.saffron_ic_pause
+    InlineIcon.Next -> R.drawable.saffron_ic_next
+}
+
+private fun startsLine(control: InlineControl) = control is InlineControl.Slider || control is InlineControl.Picker || control is InlineControl.Text
+
+/** A slider, picker or text starts a line; the switches and buttons after it share that line, at its trailing edge. */
 private fun lines(controls: List<InlineControl>) = controls.fold(emptyList<List<InlineControl>>()) { lines, control ->
     if (startsLine(control) || lines.isEmpty()) lines + listOf(listOf(control)) else lines.dropLast(1) + listOf(lines.last() + control)
 }
 
 /**
- * The controls of a result row, one line per slider or picker, every line centred vertically with one gap between parts and lines.
- * A slider's or picker's label sits above it, so they start and end on the same edges line after line. They take the width left; switches and their labels keep their size and end at the trailing edge.
+ * The controls of a result row, one line per slider, picker or text, every line centred vertically with one gap between parts and lines.
+ * A slider's or picker's label sits above it, so they start and end on the same edges line after line. They take the width left; switches, buttons and their labels keep their size and end at the trailing edge.
  */
 @Composable
 fun SInlineControls(
-    controls: List<InlineControl>, onSwitch: (key: String, checked: Boolean) -> Unit, onSlider: (key: String, value: Float) -> Unit, onPick: (key: String, index: Int) -> Unit, modifier: Modifier = Modifier,
+    controls: List<InlineControl>, onSwitch: (key: String, checked: Boolean) -> Unit, onSlider: (key: String, value: Float) -> Unit, onPick: (key: String, index: Int) -> Unit,
+    onButton: (key: String, id: String) -> Unit, modifier: Modifier = Modifier,
 ) =
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
         lines(controls).forEach { line ->
@@ -57,6 +77,10 @@ fun SInlineControls(
                         }
                         is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f))
                         is InlineControl.Picker -> SSegmentedControl(control.options, control.selected, { onPick(control.key, it) }, Modifier.weight(1f))
+                        is InlineControl.Text -> SText(control.text, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        is InlineControl.Buttons -> Row(horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                            control.buttons.forEach { SIconButton(painterResource(iconOf(it.icon)), it.description, { onButton(control.key, it.id) }, bare = true) }
+                        }
                     }
                 }
             }
@@ -68,15 +92,22 @@ fun SInlineControls(
 @Composable
 fun SInlineControlsStates() = PreviewBackdrop {
     Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.lg)) {
-        SInlineControls(listOf(InlineControl.Switch("on", true)), { _, _ -> }, { _, _ -> }, { _, _ -> })
-        SInlineControls(listOf(InlineControl.Slider("level", 0.6f), InlineControl.Switch("on", true)), { _, _ -> }, { _, _ -> }, { _, _ -> })
-        SInlineControls(listOf(InlineControl.Slider("level", 0.4f), InlineControl.Switch("auto", false, "Auto")), { _, _ -> }, { _, _ -> }, { _, _ -> })
+        SInlineControls(listOf(InlineControl.Switch("on", true)), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> })
+        SInlineControls(listOf(InlineControl.Slider("level", 0.6f), InlineControl.Switch("on", true)), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> })
+        SInlineControls(listOf(InlineControl.Slider("level", 0.4f), InlineControl.Switch("auto", false, "Auto")), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> })
         SInlineControls(
             listOf(
                 InlineControl.Picker("mode", listOf("Ring", "Vibrate", "Silent"), 1, "Ringer"), InlineControl.Slider("media", 0.2f, "Media"), InlineControl.Slider("ring", 0.8f, "Ring"),
                 InlineControl.Slider("alarm", 0.5f, "Alarm"), InlineControl.Slider("notification", 0f, "Notifications"),
             ),
-            { _, _ -> }, { _, _ -> }, { _, _ -> },
+            { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> },
+        )
+        SInlineControls(
+            listOf(
+                InlineControl.Text("track", "Blinding Lights \u2014 The Weeknd"),
+                InlineControl.Buttons("transport", listOf(InlineButton("previous", InlineIcon.Previous, "Previous"), InlineButton("toggle", InlineIcon.Pause, "Pause"), InlineButton("next", InlineIcon.Next, "Next"))),
+            ),
+            { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> },
         )
     }
 }

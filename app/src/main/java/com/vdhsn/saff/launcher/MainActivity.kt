@@ -80,10 +80,12 @@ class MainActivity : ComponentActivity() {
         viewModel.send(LauncherEvent.PermissionResult(ActionPermission.Calendar, it, !it && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)))
         if (!it) viewModel.send(LauncherEvent.ActionFailed("Calendar access was denied"))
     }
+    private val bluetoothPrompt = registerForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.send(LauncherEvent.PermissionResult(ActionPermission.Bluetooth, it, !it && !shouldShowRequestPermissionRationale(Manifest.permission.BLUETOOTH_CONNECT))) }
     private val permissions = object : PermissionRequester {
         override fun request(permission: ActionPermission) = when (permission) {
             ActionPermission.Microphone -> microphonePrompt.launch(Manifest.permission.RECORD_AUDIO)
             ActionPermission.Calendar -> calendarPrompt.launch(Manifest.permission.READ_CALENDAR)
+            ActionPermission.Bluetooth -> bluetoothPrompt.launch(Manifest.permission.BLUETOOTH_CONNECT)
             else -> Unit
         }
     }
