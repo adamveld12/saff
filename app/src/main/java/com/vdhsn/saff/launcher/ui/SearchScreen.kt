@@ -230,4 +230,5 @@ private fun QueryRow(@DrawableRes icon: Int, text: String, inset: Dp, onClick: (
 private fun inlineControl(part: ControlPart) = when (val value = part.value) {
     is ControlValue.Switch -> InlineControl.Switch(part.key, value.checked, part.label)
     is ControlValue.Slider -> InlineControl.Slider(part.key, value.fraction, part.label)
+    is ControlValue.Status -> InlineControl.Status(part.key, value.text, part.label)
 }

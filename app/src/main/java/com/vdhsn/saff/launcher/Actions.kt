@@ -18,10 +18,11 @@ data class ActionParam(val name: String, val description: String, val required: 
 /** An intent to start: [uri] and [type] are its data, [extras] its string extras, [chooser] wraps it in the system app chooser. */
 data class IntentSpec(val action: String, val uri: String? = null, val type: String? = null, val extras: Map<String, String> = emptyMap(), val chooser: Boolean = false)
 
-/** What a control of a result row holds: a switch is on or off, a slider is at a fraction of 0..1. */
+/** What a control of a result row holds: a switch is on or off, a slider is at a fraction of 0..1, a status is text the app can only show. */
 sealed interface ControlValue {
     data class Switch(val checked: Boolean) : ControlValue
     data class Slider(val fraction: Float) : ControlValue
+    data class Status(val text: String) : ControlValue
 }
 
 /** One control shown inline in an action's row; [key] names it within the action and [label] sits before it. */
@@ -58,8 +59,12 @@ private fun openSettings(panel: String?, fallbacks: List<String>, device: Device
     Result.success(ActionEffect.Open(listOfNotNull(panel.takeIf { device.panels }) + fallbacks + Settings.ACTION_SETTINGS))
 
 /** Opens a Settings panel or page: [panel] is preferred from API 29, then [fallbacks] from specific to broad. */
-private fun settingsAction(id: String, label: String, keywords: String, fallbacks: List<String>, panel: String? = null) =
-    action(id, label, keywords) { _, device -> openSettings(panel, fallbacks, device) }
+private fun settingsAction(id: String, label: String, keywords: String, fallbacks: List<String>, panel: String? = null, status: (DeviceState) -> String? = { null }) =
+    action(id, label, keywords, control = { device -> listOfNotNull(status(device)?.let { ControlPart("status", ControlValue.Status(it)) }) }) { _, device -> openSettings(panel, fallbacks, device) }
+
+private fun onOff(on: Boolean) = if (on) "On" else "Off"
+
+private fun batteryText(device: DeviceState) = "${device.batteryPercent}%" + if (device.charging) " · Charging" else ""
 
 private fun flag(args: Map<String, String>, name: String, current: Boolean) =
     args[name]?.let { it.toBooleanStrictOrNull()?.let { on -> Result.success(on) } ?: Result.failure(IllegalArgumentException("$name must be true or false")) } ?: Result.success(!current)
@@ -109,11 +114,11 @@ val SEARCH_ACTIONS = listOf(
             else -> openSettings(null, listOf(Settings.ACTION_DISPLAY_SETTINGS), device)
         }
     },
-    settingsAction("wifi", "Wi-Fi", "wifi, wireless, internet, network", listOf(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS), Settings.Panel.ACTION_INTERNET_CONNECTIVITY),
-    settingsAction("bluetooth", "Bluetooth", "pair, headphones, devices", listOf(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)),
-    settingsAction("airplane", "Airplane mode", "flight, plane, offline", listOf(Settings.ACTION_AIRPLANE_MODE_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)),
-    settingsAction("battery", "Battery", "power, charge, usage", listOf(Intent.ACTION_POWER_USAGE_SUMMARY)),
-    settingsAction("battery_saver", "Battery saver", "power saving, low power", listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY)),
+    settingsAction("wifi", "Wi-Fi", "wifi, wireless, internet, network", listOf(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS), Settings.Panel.ACTION_INTERNET_CONNECTIVITY) { onOff(it.wifiOn) },
+    settingsAction("bluetooth", "Bluetooth", "pair, headphones, devices", listOf(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)) { device -> device.bluetoothOn?.let(::onOff) },
+    settingsAction("airplane", "Airplane mode", "flight, plane, offline", listOf(Settings.ACTION_AIRPLANE_MODE_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)) { onOff(it.airplaneOn) },
+    settingsAction("battery", "Battery", "power, charge, usage", listOf(Intent.ACTION_POWER_USAGE_SUMMARY)) { batteryText(it) },
+    settingsAction("battery_saver", "Battery saver", "power saving, low power", listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY)) { onOff(it.powerSaveOn) },
     settingsAction("display", "Display", "screen, dark mode, theme, font size", listOf(Settings.ACTION_DISPLAY_SETTINGS)),
     settingsAction("sound", "Sound", "volume, ringer, audio, mute, silent", listOf(Settings.ACTION_SOUND_SETTINGS), Settings.Panel.ACTION_VOLUME),
     settingsAction("notifications", "Notifications", "alerts, badges", listOf(Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS)),
@@ -124,7 +129,7 @@ val SEARCH_ACTIONS = listOf(
         if (device.canControlDnd) flag(args, "on", device.dndOn).map { ActionEffect.SetDnd(it) }
         else openSettings(null, listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), device)
     },
-    settingsAction("location", "Location", "gps, position, maps", listOf(Settings.ACTION_LOCATION_SOURCE_SETTINGS)),
+    settingsAction("location", "Location", "gps, position, maps", listOf(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) { onOff(it.locationOn) },
     action("maps", "Maps", "map, place, address, find, show", params = listOf(QUERY), probe = listOf(IntentSpec(Intent.ACTION_VIEW, "geo:0,0"))) { args, _ ->
         launch(IntentSpec(Intent.ACTION_VIEW, "geo:0,0?q=${enc(args.getValue("query"))}"))
     },
@@ -170,6 +175,15 @@ data class DeviceState(
     val torchMax: Int = 1,
     /** Something is playing audio, so media keys have a player to reach. */
     val musicActive: Boolean = false,
+    val airplaneOn: Boolean = false,
+    /** Whether Wi-Fi is switched on, not whether it is connected. */
+    val wifiOn: Boolean = false,
+    /** Null when there is no Bluetooth adapter. */
+    val bluetoothOn: Boolean? = null,
+    val batteryPercent: Int = 0,
+    val charging: Boolean = false,
+    val powerSaveOn: Boolean = false,
+    val locationOn: Boolean = false,
     /** Ids of the actions whose intent an installed app handles. */
     val resolvable: Set<String> = emptySet(),
     val canReadCalendar: Boolean = false,
@@ -254,11 +268,17 @@ fun actionOutcome(action: SearchAction, args: Map<String, String>, effect: Actio
     else -> "Done"
 }
 
-/** The state of a toggle or slider, e.g. "on" or "40%, auto off"; null for other actions. */
+/** The state of a toggle, slider or status, e.g. "on", "40%, auto off" or "On"; null for other actions. */
 private fun stateOf(action: SearchAction, device: DeviceState) = when (action.id) {
     "flashlight" -> if (device.torchOn) "on" else "off"
     "dnd" -> if (device.dndOn) "on" else "off"
     "brightness" -> "${(device.brightness * 100).roundToInt()}%, auto ${if (device.autoBrightness) "on" else "off"}"
+    "wifi" -> onOff(device.wifiOn)
+    "bluetooth" -> device.bluetoothOn?.let(::onOff)
+    "airplane" -> onOff(device.airplaneOn)
+    "battery" -> batteryText(device)
+    "battery_saver" -> onOff(device.powerSaveOn)
+    "location" -> onOff(device.locationOn)
     else -> null
 }
 
