@@ -2,6 +2,7 @@ package com.vdhsn.saff.launcher
 
 import android.content.Intent
 import android.net.Uri
+import android.os.BatteryManager
 import android.provider.Settings
 import android.view.KeyEvent
 import java.net.URLEncoder
@@ -64,7 +65,36 @@ private fun settingsAction(id: String, label: String, keywords: String, fallback
 
 private fun onOff(on: Boolean) = if (on) "On" else "Off"
 
-private fun batteryText(device: DeviceState) = "${device.batteryPercent}%" + if (device.charging) " · Charging" else ""
+/** Bluetooth is switching for a moment between on and off. */
+enum class BluetoothState { Off, TurningOn, On, TurningOff }
+
+private fun bluetoothText(state: BluetoothState) = when (state) {
+    BluetoothState.Off -> "Off"
+    BluetoothState.TurningOn -> "Turning on…"
+    BluetoothState.On -> "On"
+    BluetoothState.TurningOff -> "Turning off…"
+}
+
+/** Whether the battery is unplugged, charging, full, or plugged in without charging. */
+enum class Charge { Unplugged, Charging, Full, PluggedIn }
+
+/** The battery's charge in percent and whether it is taking power. */
+data class Battery(val percent: Int, val charge: Charge)
+
+/** From the battery broadcast's `status` and `plugged` extras. */
+fun chargeOf(status: Int, plugged: Int) = when {
+    plugged == 0 -> Charge.Unplugged
+    status == BatteryManager.BATTERY_STATUS_CHARGING -> Charge.Charging
+    status == BatteryManager.BATTERY_STATUS_FULL -> Charge.Full
+    else -> Charge.PluggedIn
+}
+
+private fun batteryText(battery: Battery) = "${battery.percent}%" + when (battery.charge) {
+    Charge.Unplugged -> ""
+    Charge.Charging -> " · Charging"
+    Charge.Full -> " · Full"
+    Charge.PluggedIn -> " · Plugged in"
+}
 
 private fun flag(args: Map<String, String>, name: String, current: Boolean) =
     args[name]?.let { it.toBooleanStrictOrNull()?.let { on -> Result.success(on) } ?: Result.failure(IllegalArgumentException("$name must be true or false")) } ?: Result.success(!current)
@@ -114,11 +144,11 @@ val SEARCH_ACTIONS = listOf(
             else -> openSettings(null, listOf(Settings.ACTION_DISPLAY_SETTINGS), device)
         }
     },
-    settingsAction("wifi", "Wi-Fi", "wifi, wireless, internet, network", listOf(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS), Settings.Panel.ACTION_INTERNET_CONNECTIVITY) { onOff(it.wifiOn) },
-    settingsAction("bluetooth", "Bluetooth", "pair, headphones, devices", listOf(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)) { device -> device.bluetoothOn?.let(::onOff) },
-    settingsAction("airplane", "Airplane mode", "flight, plane, offline", listOf(Settings.ACTION_AIRPLANE_MODE_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)) { onOff(it.airplaneOn) },
-    settingsAction("battery", "Battery", "power, charge, usage", listOf(Intent.ACTION_POWER_USAGE_SUMMARY)) { batteryText(it) },
-    settingsAction("battery_saver", "Battery saver", "power saving, low power", listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY)) { onOff(it.powerSaveOn) },
+    settingsAction("wifi", "Wi-Fi", "wifi, wireless, internet, network", listOf(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS), Settings.Panel.ACTION_INTERNET_CONNECTIVITY) { it.wifiOn?.let(::onOff) },
+    settingsAction("bluetooth", "Bluetooth", "pair, headphones, devices", listOf(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)) { device -> device.bluetooth?.let(::bluetoothText) },
+    settingsAction("airplane", "Airplane mode", "flight, plane, offline", listOf(Settings.ACTION_AIRPLANE_MODE_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)) { it.airplaneOn?.let(::onOff) },
+    settingsAction("battery", "Battery", "power, charge, usage", listOf(Intent.ACTION_POWER_USAGE_SUMMARY)) { it.battery?.let(::batteryText) },
+    settingsAction("battery_saver", "Battery saver", "power saving, low power", listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY)) { it.powerSaveOn?.let(::onOff) },
     settingsAction("display", "Display", "screen, dark mode, theme, font size", listOf(Settings.ACTION_DISPLAY_SETTINGS)),
     settingsAction("sound", "Sound", "volume, ringer, audio, mute, silent", listOf(Settings.ACTION_SOUND_SETTINGS), Settings.Panel.ACTION_VOLUME),
     settingsAction("notifications", "Notifications", "alerts, badges", listOf(Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS)),
@@ -129,7 +159,7 @@ val SEARCH_ACTIONS = listOf(
         if (device.canControlDnd) flag(args, "on", device.dndOn).map { ActionEffect.SetDnd(it) }
         else openSettings(null, listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), device)
     },
-    settingsAction("location", "Location", "gps, position, maps", listOf(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) { onOff(it.locationOn) },
+    settingsAction("location", "Location", "gps, position, maps", listOf(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) { it.locationOn?.let(::onOff) },
     action("maps", "Maps", "map, place, address, find, show", params = listOf(QUERY), probe = listOf(IntentSpec(Intent.ACTION_VIEW, "geo:0,0"))) { args, _ ->
         launch(IntentSpec(Intent.ACTION_VIEW, "geo:0,0?q=${enc(args.getValue("query"))}"))
     },
@@ -175,15 +205,14 @@ data class DeviceState(
     val torchMax: Int = 1,
     /** Something is playing audio, so media keys have a player to reach. */
     val musicActive: Boolean = false,
-    val airplaneOn: Boolean = false,
+    /** The status reads are null when the device has no such thing or refuses the read, so only that row shows no status. */
+    val airplaneOn: Boolean? = null,
     /** Whether Wi-Fi is switched on, not whether it is connected. */
-    val wifiOn: Boolean = false,
-    /** Null when there is no Bluetooth adapter. */
-    val bluetoothOn: Boolean? = null,
-    val batteryPercent: Int = 0,
-    val charging: Boolean = false,
-    val powerSaveOn: Boolean = false,
-    val locationOn: Boolean = false,
+    val wifiOn: Boolean? = null,
+    val bluetooth: BluetoothState? = null,
+    val battery: Battery? = null,
+    val powerSaveOn: Boolean? = null,
+    val locationOn: Boolean? = null,
     /** Ids of the actions whose intent an installed app handles. */
     val resolvable: Set<String> = emptySet(),
     val canReadCalendar: Boolean = false,
@@ -273,12 +302,12 @@ private fun stateOf(action: SearchAction, device: DeviceState) = when (action.id
     "flashlight" -> if (device.torchOn) "on" else "off"
     "dnd" -> if (device.dndOn) "on" else "off"
     "brightness" -> "${(device.brightness * 100).roundToInt()}%, auto ${if (device.autoBrightness) "on" else "off"}"
-    "wifi" -> onOff(device.wifiOn)
-    "bluetooth" -> device.bluetoothOn?.let(::onOff)
-    "airplane" -> onOff(device.airplaneOn)
-    "battery" -> batteryText(device)
-    "battery_saver" -> onOff(device.powerSaveOn)
-    "location" -> onOff(device.locationOn)
+    "wifi" -> device.wifiOn?.let(::onOff)
+    "bluetooth" -> device.bluetooth?.let(::bluetoothText)
+    "airplane" -> device.airplaneOn?.let(::onOff)
+    "battery" -> device.battery?.let(::batteryText)
+    "battery_saver" -> device.powerSaveOn?.let(::onOff)
+    "location" -> device.locationOn?.let(::onOff)
     else -> null
 }
 

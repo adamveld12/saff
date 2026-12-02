@@ -99,15 +99,35 @@ class SystemActionsService(private val context: Context) : ActionsService {
         else torchId?.let { camera.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL) }?.takeIf { it > 1 } ?: 1
     }
 
+    /** A status read that a locked-down device refuses is null, so it hides only its own row's status. */
+    private fun <T> safely(read: () -> T) = try {
+        read()
+    } catch (_: RuntimeException) {
+        null
+    }
+
+    private fun bluetoothOf(state: Int) = when (state) {
+        BluetoothAdapter.STATE_ON -> BluetoothState.On
+        BluetoothAdapter.STATE_TURNING_ON -> BluetoothState.TurningOn
+        BluetoothAdapter.STATE_TURNING_OFF -> BluetoothState.TurningOff
+        else -> BluetoothState.Off
+    }
+
+    private fun batteryOf(intent: Intent?) = intent?.let {
+        val scale = it.getIntExtra(BatteryManager.EXTRA_SCALE, 100).takeIf { scale -> scale > 0 } ?: 100
+        Battery(it.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / scale, chargeOf(it.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN), it.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)))
+    }
+
     override fun deviceState(): Flow<DeviceState> = callbackFlow {
         // Looked up here, not first from a camera callback on the main thread.
         val torch = torchId
         var torchOn = false
+        var last: DeviceState? = null
+        fun publish(state: DeviceState) { last = state; trySend(state) }
         fun emit() {
             // Sticky, so registering without a receiver reads the latest.
-            val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100)?.takeIf { it > 0 } ?: 100
-            trySend(
+            val battery = safely { batteryOf(context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))) }
+            publish(
                 DeviceState(
                     torchOn,
                     Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 0) / MAX_BRIGHTNESS.toFloat(),
@@ -121,14 +141,13 @@ class SystemActionsService(private val context: Context) : ActionsService {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && torchMax > 1 && torchId != null) camera.getTorchStrengthLevel(torchId!!) else 1,
                     torchMax,
                     audio.isMusicActive,
-                    Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0,
-                    wifi.isWifiEnabled,
-                    // isEnabled needs no BLUETOOTH_CONNECT.
-                    bluetooth?.let { it.state == BluetoothAdapter.STATE_ON || it.state == BluetoothAdapter.STATE_TURNING_ON },
-                    (battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0) * 100 / scale,
-                    (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0,
-                    power.isPowerSaveMode,
-                    LocationManagerCompat.isLocationEnabled(location),
+                    safely { Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0 },
+                    safely { wifi.isWifiEnabled },
+                    // The state needs no BLUETOOTH_CONNECT.
+                    safely { bluetooth?.let { bluetoothOf(it.state) } },
+                    battery,
+                    safely { power.isPowerSaveMode },
+                    safely { LocationManagerCompat.isLocationEnabled(location) },
                     SEARCH_ACTIONS.filter { action -> action.probe.any { intentOf(it).resolveActivity(context.packageManager) != null } }.mapTo(HashSet()) { it.id },
                     ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
                 ),
@@ -144,7 +163,10 @@ class SystemActionsService(private val context: Context) : ActionsService {
             }
         }
         val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) { launch { emit() } }
+            // A battery change only changes the battery, so it does not re-read the rest.
+            override fun onReceive(context: Context, intent: Intent) {
+                launch { if (intent.action == Intent.ACTION_BATTERY_CHANGED) last?.let { publish(it.copy(battery = batteryOf(intent))) } else emit() }
+            }
         }
         val brightnessObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) { launch { emit() } }
