@@ -63,6 +63,7 @@ import com.vdhsn.saff.designsystem.atoms.scrollFade
 import com.vdhsn.saff.designsystem.molecules.InlineControl
 import com.vdhsn.saff.designsystem.molecules.SAttachmentChip
 import com.vdhsn.saff.designsystem.molecules.SInlineControls
+import com.vdhsn.saff.designsystem.molecules.SRowTitle
 import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.ChatEvent
@@ -152,10 +153,11 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                 .clickable { onEvent(LauncherEvent.ActionClicked(result.action.id)) }
                                 .padding(horizontal = inset, vertical = Saffron.spacing.md),
                         ) {
-                            SText(result.action.label)
-                            result.action.control(state.device).takeIf { it.isNotEmpty() }?.let { parts ->
+                            val parts = result.action.control(state.device)
+                            SRowTitle(result.action.label, parts.firstNotNullOfOrNull { (it.value as? ControlValue.Status)?.text })
+                            parts.mapNotNull(::inlineControl).takeIf { it.isNotEmpty() }?.let { controls ->
                                 SInlineControls(
-                                    parts.map(::inlineControl), { key, on -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Switch(on))) },
+                                    controls, { key, on -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Switch(on))) },
                                     { key, fraction -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Slider(fraction))) },
                                     Modifier.padding(top = Saffron.spacing.sm),
                                 )
@@ -227,8 +229,9 @@ private fun QueryRow(@DrawableRes icon: Int, text: String, inset: Dp, onClick: (
     SText(text, Modifier.padding(start = Saffron.spacing.lg), maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
+/** A status is not a control: it sits beside the title. */
 private fun inlineControl(part: ControlPart) = when (val value = part.value) {
     is ControlValue.Switch -> InlineControl.Switch(part.key, value.checked, part.label)
     is ControlValue.Slider -> InlineControl.Slider(part.key, value.fraction, part.label)
-    is ControlValue.Status -> InlineControl.Status(part.key, value.text, part.label)
+    is ControlValue.Status -> null
 }
