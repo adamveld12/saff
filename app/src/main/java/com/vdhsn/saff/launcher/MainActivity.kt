@@ -75,14 +75,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val microphonePrompt = registerForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.send(LauncherEvent.MicPermissionResult(it, !it && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO))) }
+    private val microphonePrompt = registerForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.send(LauncherEvent.PermissionResult(ActionPermission.Microphone, it, !it && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO))) }
     private val calendarPrompt = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.send(LauncherEvent.CalendarPermissionResult(it, !it && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)))
+        viewModel.send(LauncherEvent.PermissionResult(ActionPermission.Calendar, it, !it && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)))
         if (!it) viewModel.send(LauncherEvent.ActionFailed("Calendar access was denied"))
     }
     private val permissions = object : PermissionRequester {
-        override fun requestMicrophone() = microphonePrompt.launch(Manifest.permission.RECORD_AUDIO)
-        override fun requestCalendar() = calendarPrompt.launch(Manifest.permission.READ_CALENDAR)
+        override fun request(permission: ActionPermission) = when (permission) {
+            ActionPermission.Microphone -> microphonePrompt.launch(Manifest.permission.RECORD_AUDIO)
+            ActionPermission.Calendar -> calendarPrompt.launch(Manifest.permission.READ_CALENDAR)
+            else -> Unit
+        }
     }
 
     private val images get() = (application as SaffApp).images
@@ -138,10 +141,13 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = light
                 }
             }
-            LaunchedEffect(state.permissionAsks) { if (state.permissionAsk == ActionPermission.Microphone && !state.micBlocked) permissions.requestMicrophone() }
             // A rotation recreates this effect; the count it saved says which asks it already launched.
-            var calendarAsked by rememberSaveable { mutableIntStateOf(0) }
-            LaunchedEffect(state.calendarAsks) { if (state.calendarAsks > calendarAsked) { calendarAsked = state.calendarAsks; if (!state.device.canReadCalendar) permissions.requestCalendar() } }
+            var permissionAsked by rememberSaveable { mutableIntStateOf(0) }
+            LaunchedEffect(state.permissionAsks) {
+                if (state.permissionAsks <= permissionAsked) return@LaunchedEffect
+                permissionAsked = state.permissionAsks
+                state.permissionAsk?.takeIf { it !in state.blockedPermissions }?.let(permissions::request)
+            }
             LaunchedEffect(state.widgetAsks) {
                 val widgets = (application as SaffApp).widgets
                 if (state.widgetLaunched == state.widgetAsks) return@LaunchedEffect
