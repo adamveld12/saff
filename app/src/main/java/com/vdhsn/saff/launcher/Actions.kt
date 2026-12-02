@@ -24,6 +24,57 @@ sealed interface ControlValue {
     data class Switch(val checked: Boolean) : ControlValue
     data class Slider(val fraction: Float) : ControlValue
     data class Status(val text: String) : ControlValue
+    /** One of [options] is at [selected]. */
+    data class Picker(val options: List<String>, val selected: Int) : ControlValue
+}
+
+/** How the phone alerts: rings, only vibrates, or is silent. */
+enum class RingerMode { Ring, Vibrate, Silent }
+
+/** A volume stream: the current [level] of its 0..[max] range. */
+data class Volume(val level: Int, val max: Int)
+
+/** The volume streams the Sound row sets, as key to label, in the order shown. */
+val VOLUME_STREAMS = listOf("media" to "Media", "ring" to "Ring", "alarm" to "Alarm", "notification" to "Notifications")
+
+/** The ringer modes the device can be in or change to: Silent needs Do Not Disturb access, Vibrate a vibrator; the current one always shows. */
+fun ringerOptions(device: DeviceState) = RingerMode.entries.filter {
+    it == device.ringer || it == RingerMode.Ring || (it == RingerMode.Vibrate && device.hasVibrator) || (it == RingerMode.Silent && device.canControlDnd)
+}
+
+/** The volume level for a slider [fraction] of 0..1. */
+fun volumeLevel(fraction: Float, max: Int) = (fraction * max).roundToInt().coerceIn(0, max)
+
+/** The Sound row: a ringer picker and a slider per volume stream the device lets us change; nothing when the volume is fixed. */
+private fun soundControls(device: DeviceState) = if (device.volumes.isEmpty()) emptyList() else {
+    val modes = ringerOptions(device)
+    listOf(ControlPart("mode", ControlValue.Picker(modes.map { it.name }, modes.indexOf(device.ringer)), "Ringer")) +
+        VOLUME_STREAMS.mapNotNull { (key, label) -> device.volumes[key]?.let { ControlPart(key, ControlValue.Slider(it.level / it.max.toFloat()), label) } }
+}
+
+private fun soundControl(key: String, value: ControlValue, device: DeviceState) = when {
+    key == "mode" && value is ControlValue.Picker -> Result.success(ActionEffect.SetRinger(RingerMode.valueOf(value.options[value.selected])))
+    value is ControlValue.Slider && device.volumes[key] != null -> Result.success(ActionEffect.SetVolume(key, volumeLevel(value.fraction, device.volumes.getValue(key).max)))
+    else -> Result.failure(IllegalArgumentException("Sound has no control $key"))
+}
+
+/** What the assistant's sound call does: set a ringer [mode], or a volume [stream] to a [level] of 0 to 100, or with neither open the Sound settings. */
+private fun soundEffect(args: Map<String, String>, device: DeviceState): Result<ActionEffect> {
+    val mode = args["mode"]?.let { name -> RingerMode.entries.find { it.name.equals(name, ignoreCase = true) } }
+    val level = args["level"]?.toIntOrNull()?.takeIf { it in 0..100 }
+    return when {
+        args["mode"] != null -> when {
+            mode == null -> Result.failure(IllegalArgumentException("mode must be ring, vibrate or silent"))
+            mode !in ringerOptions(device) -> Result.failure(IllegalStateException(if (mode == RingerMode.Silent) "Silent needs Do Not Disturb access; allow it in Search settings" else "This device can't ${mode.name.lowercase()}"))
+            else -> Result.success(ActionEffect.SetRinger(mode))
+        }
+        args["stream"] != null || args["level"] != null -> when {
+            args["stream"] !in device.volumes -> Result.failure(IllegalArgumentException("stream must be one of ${device.volumes.keys.joinToString()}"))
+            level == null -> Result.failure(IllegalArgumentException("level must be a number from 0 to 100"))
+            else -> Result.success(ActionEffect.SetVolume(args.getValue("stream"), volumeLevel(level / 100f, device.volumes.getValue(args.getValue("stream")).max)))
+        }
+        else -> openSettings(Settings.Panel.ACTION_VOLUME, listOf(Settings.ACTION_SOUND_SETTINGS), device)
+    }
 }
 
 /** One control shown inline in an action's row; [key] names it within the action and [label] sits before it. */
@@ -150,7 +201,10 @@ val SEARCH_ACTIONS = listOf(
     settingsAction("battery", "Battery", "power, charge, usage", listOf(Intent.ACTION_POWER_USAGE_SUMMARY)) { it.battery?.let(::batteryText) },
     settingsAction("battery_saver", "Battery saver", "power saving, low power", listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY)) { it.powerSaveOn?.let(::onOff) },
     settingsAction("display", "Display", "screen, dark mode, theme, font size", listOf(Settings.ACTION_DISPLAY_SETTINGS)),
-    settingsAction("sound", "Sound", "volume, ringer, audio, mute, silent", listOf(Settings.ACTION_SOUND_SETTINGS), Settings.Panel.ACTION_VOLUME),
+    action("sound", "Sound", "volume, ringer, audio, mute, silent", ActionKind.Slider, params = listOf(
+        ActionParam("stream", "media, ring, alarm or notification; with level", required = false), ActionParam("level", "0 to 100, for the stream", required = false),
+        ActionParam("mode", "ring, vibrate or silent; leave all out to open Sound settings", required = false),
+    ), tier = ApprovalTier.Edit, control = ::soundControls, onControl = ::soundControl, build = ::soundEffect),
     settingsAction("notifications", "Notifications", "alerts, badges", listOf(Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS)),
     action("dnd", "Do Not Disturb", "dnd, silence, focus, quiet", ActionKind.Toggle, ActionPermission.NotificationPolicy, listOf(ActionParam("on", "true or false; leave out to toggle", required = false)), ApprovalTier.Edit,
         control = { if (it.canControlDnd) listOf(ControlPart("on", ControlValue.Switch(it.dndOn))) else emptyList() },
@@ -195,6 +249,10 @@ data class DeviceState(
     val canWriteSettings: Boolean = false,
     val canControlDnd: Boolean = false,
     val canRecord: Boolean = false,
+    /** The volume streams we may change, by key from [VOLUME_STREAMS]; empty when the volume is fixed. */
+    val volumes: Map<String, Volume> = emptyMap(),
+    val ringer: RingerMode = RingerMode.Ring,
+    val hasVibrator: Boolean = false,
     /** Settings panels exist (API 29+). */
     val panels: Boolean = false,
     /** A torch-capable camera exists. */
@@ -265,6 +323,8 @@ sealed interface ActionEffect {
     data class SetBrightness(val fraction: Float) : ActionEffect
     data class SetAutoBrightness(val on: Boolean) : ActionEffect
     data class SetTorchLevel(val level: Int) : ActionEffect
+    data class SetVolume(val stream: String, val level: Int) : ActionEffect
+    data class SetRinger(val mode: RingerMode) : ActionEffect
     /** Settings intent actions to try in order; the first the device resolves wins. */
     data class Open(val intentActions: List<String>) : ActionEffect
     /** Intents to try in order; the first an app handles wins. */
@@ -285,6 +345,8 @@ fun withEffect(device: DeviceState, effect: ActionEffect) = when (effect) {
     is ActionEffect.SetBrightness -> device.copy(brightness = effect.fraction, autoBrightness = false)
     is ActionEffect.SetAutoBrightness -> device.copy(autoBrightness = effect.on)
     is ActionEffect.SetDnd -> device.copy(dndOn = effect.on)
+    is ActionEffect.SetVolume -> device.copy(volumes = device.volumes + (effect.stream to device.volumes.getValue(effect.stream).copy(level = effect.level)))
+    is ActionEffect.SetRinger -> device.copy(ringer = effect.mode)
     else -> device
 }
 
@@ -308,6 +370,7 @@ private fun stateOf(action: SearchAction, device: DeviceState) = when (action.id
     "battery" -> device.battery?.let(::batteryText)
     "battery_saver" -> device.powerSaveOn?.let(::onOff)
     "location" -> device.locationOn?.let(::onOff)
+    "sound" -> VOLUME_STREAMS.mapNotNull { (key, label) -> device.volumes[key]?.let { "${label.lowercase()} ${it.level * 100 / it.max}%" } }.takeIf { it.isNotEmpty() }?.joinToString(", ", postfix = ", ringer ${device.ringer.name.lowercase()}")
     else -> null
 }
 

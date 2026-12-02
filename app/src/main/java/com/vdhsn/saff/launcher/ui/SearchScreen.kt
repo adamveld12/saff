@@ -159,6 +159,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                 SInlineControls(
                                     controls, { key, on -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Switch(on))) },
                                     { key, fraction -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Slider(fraction))) },
+                                    { key, index -> (parts.first { it.key == key }.value as? ControlValue.Picker)?.let { onEvent(LauncherEvent.ControlChanged(result.action.id, key, it.copy(selected = index))) } },
                                     Modifier.padding(top = Saffron.spacing.sm),
                                 )
                             }
@@ -234,4 +235,5 @@ private fun inlineControl(part: ControlPart) = when (val value = part.value) {
     is ControlValue.Switch -> InlineControl.Switch(part.key, value.checked, part.label)
     is ControlValue.Slider -> InlineControl.Slider(part.key, value.fraction, part.label)
     is ControlValue.Status -> null
+    is ControlValue.Picker -> InlineControl.Picker(part.key, value.options, value.selected, part.label)
 }

@@ -23,6 +23,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.os.Handler
 import android.os.Looper
+import android.os.Vibrator
 import android.provider.Settings
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
@@ -37,7 +38,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlin.math.roundToInt
 
 interface ActionsService {
-    /** Emits the current state now, which re-reads every permission, and whenever the torch, Do Not Disturb, brightness, airplane mode, Wi-Fi, Bluetooth, battery, battery saver or location change. */
+    /** Emits the current state now, which re-reads every permission, and whenever the torch, Do Not Disturb, brightness, volume, ringer, airplane mode, Wi-Fi, Bluetooth, battery, battery saver or location change. */
     fun deviceState(): Flow<DeviceState>
     /** Each setter returns false if the device refused; never throws. */
     fun setTorch(on: Boolean): Boolean
@@ -49,6 +50,10 @@ interface ActionsService {
     fun setAutoBrightness(on: Boolean): Boolean
     /** Needs Do Not Disturb access. */
     fun setDnd(on: Boolean): Boolean
+    /** Sets the volume [stream] (a key of [VOLUME_STREAMS]) to [level]; false if the device refused, e.g. silencing ring or notifications without Do Not Disturb access. */
+    fun setVolume(stream: String, level: Int): Boolean
+    /** Silent needs Do Not Disturb access. */
+    fun setRinger(mode: RingerMode): Boolean
     /** Starts the first of the Settings screens or panels in [intentActions] that the device handles; false if none does. */
     fun open(intentActions: List<String>): Boolean
     /** Starts the first of [attempts] that an app handles; false if none does. */
@@ -64,6 +69,8 @@ fun ActionsService.perform(effect: ActionEffect) = when (effect) {
     is ActionEffect.SetBrightness -> setBrightness(effect.fraction)
     is ActionEffect.SetAutoBrightness -> setAutoBrightness(effect.on)
     is ActionEffect.SetTorchLevel -> setTorchLevel(effect.level)
+    is ActionEffect.SetVolume -> setVolume(effect.stream, effect.level)
+    is ActionEffect.SetRinger -> setRinger(effect.mode)
     is ActionEffect.Open -> open(effect.intentActions)
     is ActionEffect.StartIntent -> startIntent(effect.attempts)
     is ActionEffect.MediaKey -> mediaKey(effect.code)
@@ -77,6 +84,9 @@ class SystemActionsService(private val context: Context) : ActionsService {
     private val bluetooth = context.getSystemService(BluetoothManager::class.java)?.adapter
     private val power = context.getSystemService(PowerManager::class.java)
     private val location = context.getSystemService(LocationManager::class.java)
+    private val vibrator = context.getSystemService(Vibrator::class.java)
+
+    private val streams = mapOf("media" to AudioManager.STREAM_MUSIC, "ring" to AudioManager.STREAM_RING, "alarm" to AudioManager.STREAM_ALARM, "notification" to AudioManager.STREAM_NOTIFICATION)
 
     private fun intentOf(spec: IntentSpec) = Intent(spec.action).apply {
         if (spec.uri != null && spec.type != null) setDataAndType(Uri.parse(spec.uri), spec.type) else if (spec.uri != null) data = Uri.parse(spec.uri) else if (spec.type != null) type = spec.type
@@ -136,6 +146,13 @@ class SystemActionsService(private val context: Context) : ActionsService {
                     Settings.System.canWrite(context),
                     notifications.isNotificationPolicyAccessGranted,
                     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
+                    if (audio.isVolumeFixed) emptyMap() else streams.mapValues { (_, stream) -> Volume(audio.getStreamVolume(stream), audio.getStreamMaxVolume(stream)) }.filterValues { it.max > 0 },
+                    when (audio.ringerMode) {
+                        AudioManager.RINGER_MODE_VIBRATE -> RingerMode.Vibrate
+                        AudioManager.RINGER_MODE_SILENT -> RingerMode.Silent
+                        else -> RingerMode.Ring
+                    },
+                    vibrator.hasVibrator(),
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
                     torchId != null,
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && torchMax > 1 && torchId != null) camera.getTorchStrengthLevel(torchId!!) else 1,
@@ -168,19 +185,18 @@ class SystemActionsService(private val context: Context) : ActionsService {
                 launch { if (intent.action == Intent.ACTION_BATTERY_CHANGED) last?.let { publish(it.copy(battery = batteryOf(intent))) } else emit() }
             }
         }
-        val brightnessObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        val settingsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) { launch { emit() } }
         }
-        listOf(Settings.System.SCREEN_BRIGHTNESS, Settings.System.SCREEN_BRIGHTNESS_MODE).forEach {
-            context.contentResolver.registerContentObserver(Settings.System.getUriFor(it), false, brightnessObserver)
-        }
+        // Volume changes, from the keys too, write to Settings.System.
+        context.contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, settingsObserver)
         camera.registerTorchCallback(torchCallback, Handler(Looper.getMainLooper()))
         ContextCompat.registerReceiver(
             context, receiver,
             IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED).apply {
                 listOf(
                     NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED, Intent.ACTION_AIRPLANE_MODE_CHANGED, WifiManager.WIFI_STATE_CHANGED_ACTION,
-                    BluetoothAdapter.ACTION_STATE_CHANGED, Intent.ACTION_BATTERY_CHANGED, PowerManager.ACTION_POWER_SAVE_MODE_CHANGED, LocationManager.MODE_CHANGED_ACTION,
+                    BluetoothAdapter.ACTION_STATE_CHANGED, Intent.ACTION_BATTERY_CHANGED, PowerManager.ACTION_POWER_SAVE_MODE_CHANGED, LocationManager.MODE_CHANGED_ACTION, AudioManager.RINGER_MODE_CHANGED_ACTION,
                 ).forEach(::addAction)
             },
             ContextCompat.RECEIVER_NOT_EXPORTED,
@@ -188,7 +204,7 @@ class SystemActionsService(private val context: Context) : ActionsService {
         emit()
         awaitClose {
             camera.unregisterTorchCallback(torchCallback)
-            context.contentResolver.unregisterContentObserver(brightnessObserver)
+            context.contentResolver.unregisterContentObserver(settingsObserver)
             context.unregisterReceiver(receiver)
         }
     }
@@ -228,6 +244,24 @@ class SystemActionsService(private val context: Context) : ActionsService {
 
     override fun setDnd(on: Boolean) = try {
         notifications.setInterruptionFilter(if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
+        true
+    } catch (_: SecurityException) {
+        false
+    }
+
+    override fun setVolume(stream: String, level: Int) = try {
+        audio.setStreamVolume(streams.getValue(stream), level, 0)
+        true
+    } catch (_: SecurityException) {
+        false
+    }
+
+    override fun setRinger(mode: RingerMode) = try {
+        audio.ringerMode = when (mode) {
+            RingerMode.Ring -> AudioManager.RINGER_MODE_NORMAL
+            RingerMode.Vibrate -> AudioManager.RINGER_MODE_VIBRATE
+            RingerMode.Silent -> AudioManager.RINGER_MODE_SILENT
+        }
         true
     } catch (_: SecurityException) {
         false
