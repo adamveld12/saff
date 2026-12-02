@@ -29,7 +29,7 @@ Tap an app to open it. Long-press an app for **New drawer with this app** or **A
 
 Actions match word by word, so typing `navigate to home` finds Navigate. Short filler words such as "to", "the" and "my" are ignored, and results that match more of your words come first.
 
-Actions: Flashlight, Brightness, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb, Location, Maps, Navigate, Dial, Text message, Email, Share text and the music controls Play, Pause, Next track and Previous track. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. 
+Actions: Flashlight, Brightness, Auto-rotate, Screen timeout, Touch vibration, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb, Location, Maps, Navigate, Dial, Text message, Email, Share text and the music controls Play, Pause, Next track and Previous track. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. 
 
 Some actions show their controls in the result row, so you can change them without leaving search. The controls follow the device, so they update when you change the setting elsewhere (for example from the quick settings).
 
@@ -38,6 +38,7 @@ Some actions show their controls in the result row, so you can change them witho
 - **Do Not Disturb** has an on/off switch once you grant **Do Not Disturb access**.
 
 - **Sound** shows a **Ringer** picker and a slider each for **Media**, **Ring**, **Alarm** and **Notifications** right in its row. The sliders follow the volume keys. Streams your phone doesn't let apps change are left out, and a phone with fixed volume shows no controls. The picker offers **Ring** and **Vibrate** (only if the phone can vibrate), and **Silent** once you grant **Do Not Disturb access**. Setting Ring or Notifications to 0 needs that access too; without it you see "Saffron needs Do Not Disturb access" instead. Press Go on the row to open the Sound settings page instead.
+- **Auto-rotate** and **Touch vibration** are switches in the result row, and **Screen timeout** is a picker (15s, 30s, 1m, 2m, 5m, 10m). They need **Modify system settings**; until you grant it, they open Display settings (or the page for the permission) instead. If your timeout is not one of the choices, the nearest one is selected. Touch vibration only appears on a phone that can vibrate.
 
 - **Airplane mode**, **Wi-Fi**, **Bluetooth**, **Battery**, **Battery saver** and **Location** show their current state on the title line, at the right end of the result row: On or Off, **Turning on…** or **Turning off…** for Bluetooth while it switches, and for Battery the charge with **Charging**, **Full** or **Plugged in** when the phone is plugged in, such as `82% · Charging`. If your phone refuses to tell Saffron one of these, only that row shows no state. Wi-Fi shows only whether it is on, never the network name. Android doesn't let apps change these, so tapping the row opens the matching settings page or panel. The state updates by itself when it changes. If the phone has no Bluetooth, that row shows no state.
 

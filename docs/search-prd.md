@@ -47,6 +47,9 @@ Each action does the job in place when Android allows it and saff has permission
 |---|---|---|
 | Flashlight | Inline switch, plus a strength slider when supported (no permission needed) | — |
 | Brightness | Inline slider and Auto switch in the result row ("Modify system settings") | Display settings |
+| Auto-rotate | Inline switch in the result row ("Modify system settings") | Display settings |
+| Screen timeout | Inline picker, 15s to 10m ("Modify system settings") | Display settings |
+| Touch vibration | Inline switch, only on a phone that can vibrate ("Modify system settings") | Display settings |
 | Wi-Fi | Shows On or Off; quick panel slides up (Android 10+) | Wi-Fi settings |
 | Bluetooth | Shows On or Off | Bluetooth settings |
 | Airplane mode | Shows On or Off | Airplane mode settings |
@@ -75,7 +78,7 @@ A full-screen page, styled like the drawer Settings page.
 - **Default tab:** All (default), Apps or Actions.
 - **Recents:** a switch to track recent apps, plus "Clear recent apps".
 - **Permissions:** one section that lists every optional permission with its status and a single **"Grant permissions"** button that walks through them in order:
-  - Modify system settings (brightness);
+  - Modify system settings (brightness, auto-rotate, screen timeout, touch vibration);
   - Do Not Disturb access;
   - Microphone (voice).
 
