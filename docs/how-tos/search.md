@@ -44,7 +44,7 @@ Some actions show their controls in the result row, so you can change them witho
 
 - **Dial**, **Text message**, **Email**, **Maps** and **Navigate** open your phone, messages, email or maps app. They only appear when an app on your phone can handle them. Saffron never places a call or sends a message itself.
 - **Now playing** has Previous, Play or Pause, and Next buttons in its result row. Search `play`, `pause`, `next`, `skip`, `music`, `song` or `track` to find it. Press Go to play or pause. Once you allow **Notification access (now playing)**, the row also shows the title and artist and the buttons control that player directly. Without it, the buttons press the phone's media keys. Pause, Next and Previous say **Nothing is playing** when no player is running.
-- **Bluetooth** lists the names of connected Bluetooth devices in its result row once you grant **Nearby devices (Bluetooth)**. Tapping it opens Bluetooth settings.
+- **Bluetooth** also adds the names of connected Bluetooth devices to its state once you grant **Nearby devices (Bluetooth)**, such as `On · Pixel Buds`.
 - Actions that need something typed (a number, an address, the text to share) open the **Assistant** tab with the action's name already in the box, such as `Navigate: `. Finish the sentence and press Go. These actions appear only when the [assistant](assistant) is available.
 
 ## Web
