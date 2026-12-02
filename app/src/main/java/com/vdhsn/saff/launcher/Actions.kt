@@ -31,7 +31,7 @@ data class ControlPart(val key: String, val value: ControlValue, val label: Stri
  * One entry of the catalog that search and the assistant share.
  * [build] turns the args into what to do, or an error to show as is. The action exists only when [requires] holds and, if [probe] is not empty, one of its intents resolves.
  * [permission] is the one the Search settings page asks for.
- * [control] is what the row shows inline for the device as it is: nothing, or a part per control, left out when the device cannot do it.
+ * [onControl] maps a control being set to what to do. [control] is what the row shows inline for the device as it is: nothing, or a part per control, left out when the device cannot do it.
  */
 data class SearchAction(
     val id: String,
@@ -44,13 +44,15 @@ data class SearchAction(
     val probe: List<IntentSpec>,
     val requires: (DeviceState) -> Boolean,
     val control: (DeviceState) -> List<ControlPart>,
+    val onControl: (key: String, value: ControlValue, device: DeviceState) -> Result<ActionEffect>,
     val build: (Map<String, String>, DeviceState) -> Result<ActionEffect>,
 )
 
 private fun action(
     id: String, label: String, keywords: String, kind: ActionKind = ActionKind.Open, permission: ActionPermission? = null, params: List<ActionParam> = emptyList(),
-    tier: ApprovalTier = ApprovalTier.Read, probe: List<IntentSpec> = emptyList(), requires: (DeviceState) -> Boolean = { true }, control: (DeviceState) -> List<ControlPart> = { emptyList() }, build: (Map<String, String>, DeviceState) -> Result<ActionEffect>,
-) = SearchAction(id, label, keywords.split(", "), kind, permission, params, tier, probe, requires, control, build)
+    tier: ApprovalTier = ApprovalTier.Read, probe: List<IntentSpec> = emptyList(), requires: (DeviceState) -> Boolean = { true }, control: (DeviceState) -> List<ControlPart> = { emptyList() },
+    onControl: (String, ControlValue, DeviceState) -> Result<ActionEffect> = { key, _, _ -> Result.failure(IllegalArgumentException("$label has no control $key")) }, build: (Map<String, String>, DeviceState) -> Result<ActionEffect>,
+) = SearchAction(id, label, keywords.split(", "), kind, permission, params, tier, probe, requires, control, onControl, build)
 
 private fun openSettings(panel: String?, fallbacks: List<String>, device: DeviceState) =
     Result.success(ActionEffect.Open(listOfNotNull(panel.takeIf { device.panels }) + fallbacks + Settings.ACTION_SETTINGS))
@@ -80,11 +82,25 @@ val SEARCH_ACTIONS = listOf(
     // A torch has no settings page, so only the Settings home is left.
     action("flashlight", "Flashlight", "torch, light, flash, lamp", ActionKind.Toggle, params = listOf(ActionParam("on", "true or false; leave out to toggle", required = false)), tier = ApprovalTier.Edit, requires = { it.hasTorch },
         control = { listOfNotNull(ControlPart("level", ControlValue.Slider(it.torchLevel / it.torchMax.toFloat())).takeIf { _ -> it.torchMax > 1 }, ControlPart("on", ControlValue.Switch(it.torchOn))) },
+        onControl = { key, value, device ->
+            when {
+                key == "on" && value is ControlValue.Switch -> Result.success(ActionEffect.SetTorch(value.checked))
+                key == "level" && value is ControlValue.Slider -> Result.success(ActionEffect.SetTorchLevel(torchLevel(value.fraction, device.torchMax)))
+                else -> Result.failure(IllegalArgumentException("Flashlight has no control $key"))
+            }
+        },
     ) { args, device ->
         flag(args, "on", device.torchOn).map { ActionEffect.SetTorch(it) }
     },
     action("brightness", "Brightness", "screen, dim, bright, backlight", ActionKind.Slider, ActionPermission.WriteSettings, listOf(ActionParam("level", "0 to 100; leave out to open Display settings", required = false)), ApprovalTier.Edit,
         control = { if (it.canWriteSettings) listOf(ControlPart("level", ControlValue.Slider(it.brightness)), ControlPart("auto", ControlValue.Switch(it.autoBrightness), "Auto")) else emptyList() },
+        onControl = { key, value, _ ->
+            when {
+                key == "level" && value is ControlValue.Slider -> Result.success(ActionEffect.SetBrightness(value.fraction))
+                key == "auto" && value is ControlValue.Switch -> Result.success(ActionEffect.SetAutoBrightness(value.checked))
+                else -> Result.failure(IllegalArgumentException("Brightness has no control $key"))
+            }
+        },
     ) { args, device ->
         val level = args["level"]?.toIntOrNull()?.takeIf { it in 0..100 }
         when {
@@ -103,6 +119,7 @@ val SEARCH_ACTIONS = listOf(
     settingsAction("notifications", "Notifications", "alerts, badges", listOf(Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS)),
     action("dnd", "Do Not Disturb", "dnd, silence, focus, quiet", ActionKind.Toggle, ActionPermission.NotificationPolicy, listOf(ActionParam("on", "true or false; leave out to toggle", required = false)), ApprovalTier.Edit,
         control = { if (it.canControlDnd) listOf(ControlPart("on", ControlValue.Switch(it.dndOn))) else emptyList() },
+        onControl = { key, value, _ -> if (key == "on" && value is ControlValue.Switch) Result.success(ActionEffect.SetDnd(value.checked)) else Result.failure(IllegalArgumentException("Do Not Disturb has no control $key")) },
     ) { args, device ->
         if (device.canControlDnd) flag(args, "on", device.dndOn).map { ActionEffect.SetDnd(it) }
         else openSettings(null, listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), device)
@@ -216,16 +233,6 @@ sealed interface ActionEffect {
 fun actionEffect(action: SearchAction, args: Map<String, String>, device: DeviceState): Result<ActionEffect> {
     val missing = action.params.filter { it.required && args[it.name].isNullOrBlank() }
     return if (missing.isNotEmpty()) Result.failure(IllegalArgumentException("Missing ${missing.joinToString { it.name }}")) else action.build(args, device)
-}
-
-/** What to do when the control [key] of [action] is set to [value], else why it can't. */
-fun controlEffect(action: SearchAction, key: String, value: ControlValue, device: DeviceState): Result<ActionEffect> = when {
-    action.id == "flashlight" && key == "on" && value is ControlValue.Switch -> Result.success(ActionEffect.SetTorch(value.checked))
-    action.id == "flashlight" && key == "level" && value is ControlValue.Slider -> Result.success(ActionEffect.SetTorchLevel(torchLevel(value.fraction, device.torchMax)))
-    action.id == "brightness" && key == "level" && value is ControlValue.Slider -> Result.success(ActionEffect.SetBrightness(value.fraction))
-    action.id == "brightness" && key == "auto" && value is ControlValue.Switch -> Result.success(ActionEffect.SetAutoBrightness(value.checked))
-    action.id == "dnd" && key == "on" && value is ControlValue.Switch -> Result.success(ActionEffect.SetDnd(value.checked))
-    else -> Result.failure(IllegalArgumentException("${action.label} has no control $key"))
 }
 
 /** The device as it will be once [effect] lands, so the control follows the finger before the system reports back. */

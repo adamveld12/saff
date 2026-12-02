@@ -357,7 +357,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
             else -> ask(it, null, false)
         }
     }
-    is LauncherEvent.ControlChanged -> SEARCH_ACTIONS.find { it.id == event.actionId }?.let { controlEffect(it, event.key, event.value, state.device).getOrNull() }
+    is LauncherEvent.ControlChanged -> SEARCH_ACTIONS.find { it.id == event.actionId }?.let { it.onControl(event.key, event.value, state.device).getOrNull() }
         ?.let { state.copy(device = withEffect(state.device, it)) } ?: state
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab, viewed = null)
     is LauncherEvent.HistoryLoaded -> state.copy(history = event.chats)
