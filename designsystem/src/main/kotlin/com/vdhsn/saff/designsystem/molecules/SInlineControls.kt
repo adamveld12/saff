@@ -16,7 +16,7 @@ import com.vdhsn.saff.designsystem.atoms.SToggle
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
 import com.vdhsn.saff.designsystem.theme.Saffron
 
-/** One control of a row. [key] names it in the change callbacks; [label] names it, above a slider and before a switch. New kinds of control are new variants here and a branch in [SInlineControls]. */
+/** One control of a row. [key] names it in the change callbacks; [label] names it, above a slider or picker and before a switch. New kinds of control are new variants here and a branch in [SInlineControls]. */
 sealed interface InlineControl {
     val key: String
     val label: String?
@@ -24,25 +24,31 @@ sealed interface InlineControl {
     data class Switch(override val key: String, val checked: Boolean, override val label: String? = null) : InlineControl
     /** [value] is 0..1. */
     data class Slider(override val key: String, val value: Float, override val label: String? = null) : InlineControl
+    /** One of [options] is [selected]. */
+    data class Picker(override val key: String, val options: List<String>, val selected: Int, override val label: String? = null) : InlineControl
 }
 
-/** A slider starts a line; the switches after it share that line, at its trailing edge. */
+private fun startsLine(control: InlineControl) = control !is InlineControl.Switch
+
+/** A slider or picker starts a line; the switches after it share that line, at its trailing edge. */
 private fun lines(controls: List<InlineControl>) = controls.fold(emptyList<List<InlineControl>>()) { lines, control ->
-    if (control is InlineControl.Slider || lines.isEmpty()) lines + listOf(listOf(control)) else lines.dropLast(1) + listOf(lines.last() + control)
+    if (startsLine(control) || lines.isEmpty()) lines + listOf(listOf(control)) else lines.dropLast(1) + listOf(lines.last() + control)
 }
 
 /**
- * The controls of a result row, one line per slider, every line centred vertically with one gap between parts and lines.
- * Sliders take the width left; switches and labels keep their size and end at the trailing edge.
+ * The controls of a result row, one line per slider or picker, every line centred vertically with one gap between parts and lines.
+ * A slider's or picker's label sits above it, so they start and end on the same edges line after line. They take the width left; switches and their labels keep their size and end at the trailing edge.
  */
 @Composable
-fun SInlineControls(controls: List<InlineControl>, onSwitch: (key: String, checked: Boolean) -> Unit, onSlider: (key: String, value: Float) -> Unit, modifier: Modifier = Modifier) =
+fun SInlineControls(
+    controls: List<InlineControl>, onSwitch: (key: String, checked: Boolean) -> Unit, onSlider: (key: String, value: Float) -> Unit, onPick: (key: String, index: Int) -> Unit, modifier: Modifier = Modifier,
+) =
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
         lines(controls).forEach { line ->
-            // A slider's label sits above it so every slider starts and ends on the same edges; a switch's label sits before it.
-            (line.first() as? InlineControl.Slider)?.label?.let { SText(it, style = Saffron.typography.caption) }
+            // A slider's or picker's label sits above it so every one starts and ends on the same edges; a switch's label sits before it.
+            line.first().takeIf(::startsLine)?.label?.let { SText(it, style = Saffron.typography.caption) }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Saffron.spacing.sm), Alignment.CenterVertically) {
-                if (line.none { it is InlineControl.Slider }) Spacer(Modifier.weight(1f))
+                if (!startsLine(line.first())) Spacer(Modifier.weight(1f))
                 line.forEach { control ->
                     when (control) {
                         is InlineControl.Switch -> {
@@ -50,6 +56,7 @@ fun SInlineControls(controls: List<InlineControl>, onSwitch: (key: String, check
                             SToggle(control.checked, { onSwitch(control.key, it) })
                         }
                         is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f))
+                        is InlineControl.Picker -> SSegmentedControl(control.options, control.selected, { onPick(control.key, it) }, Modifier.weight(1f))
                     }
                 }
             }
@@ -61,12 +68,15 @@ fun SInlineControls(controls: List<InlineControl>, onSwitch: (key: String, check
 @Composable
 fun SInlineControlsStates() = PreviewBackdrop {
     Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.lg)) {
-        SInlineControls(listOf(InlineControl.Switch("on", true)), { _, _ -> }, { _, _ -> })
-        SInlineControls(listOf(InlineControl.Slider("level", 0.6f), InlineControl.Switch("on", true)), { _, _ -> }, { _, _ -> })
-        SInlineControls(listOf(InlineControl.Slider("level", 0.4f), InlineControl.Switch("auto", false, "Auto")), { _, _ -> }, { _, _ -> })
+        SInlineControls(listOf(InlineControl.Switch("on", true)), { _, _ -> }, { _, _ -> }, { _, _ -> })
+        SInlineControls(listOf(InlineControl.Slider("level", 0.6f), InlineControl.Switch("on", true)), { _, _ -> }, { _, _ -> }, { _, _ -> })
+        SInlineControls(listOf(InlineControl.Slider("level", 0.4f), InlineControl.Switch("auto", false, "Auto")), { _, _ -> }, { _, _ -> }, { _, _ -> })
         SInlineControls(
-            listOf(InlineControl.Slider("a", 0.2f, "Media"), InlineControl.Slider("b", 0.8f, "Ring")),
-            { _, _ -> }, { _, _ -> },
+            listOf(
+                InlineControl.Picker("mode", listOf("Ring", "Vibrate", "Silent"), 1, "Ringer"), InlineControl.Slider("media", 0.2f, "Media"), InlineControl.Slider("ring", 0.8f, "Ring"),
+                InlineControl.Slider("alarm", 0.5f, "Alarm"), InlineControl.Slider("notification", 0f, "Notifications"),
+            ),
+            { _, _ -> }, { _, _ -> }, { _, _ -> },
         )
     }
 }
