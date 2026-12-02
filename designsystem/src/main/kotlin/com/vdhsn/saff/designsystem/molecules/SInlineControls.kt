@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +33,7 @@ sealed interface InlineControl {
     data class Picker(override val key: String, val options: List<String>, val selected: Int, override val label: String? = null) : InlineControl
     /** Read-only text on one line, such as the track playing. */
     data class Text(override val key: String, val text: String, override val label: String? = null) : InlineControl
-    /** A run of icon buttons; pressing one reports its [InlineButton.id]. */
+    /** A run of icon buttons on a line of their own, from the leading edge; pressing one reports its [InlineButton.id]. */
     data class Buttons(override val key: String, val buttons: List<InlineButton>, override val label: String? = null) : InlineControl
 }
 
@@ -47,16 +48,16 @@ private fun iconOf(icon: InlineIcon) = when (icon) {
     InlineIcon.Next -> R.drawable.saffron_ic_next
 }
 
-private fun startsLine(control: InlineControl) = control is InlineControl.Slider || control is InlineControl.Picker || control is InlineControl.Text
+private fun startsLine(control: InlineControl) = control !is InlineControl.Switch
 
-/** A slider, picker or text starts a line; the switches and buttons after it share that line, at its trailing edge. */
+/** Everything but a switch starts a line; the switches after it share that line, at its trailing edge. */
 private fun lines(controls: List<InlineControl>) = controls.fold(emptyList<List<InlineControl>>()) { lines, control ->
     if (startsLine(control) || lines.isEmpty()) lines + listOf(listOf(control)) else lines.dropLast(1) + listOf(lines.last() + control)
 }
 
 /**
- * The controls of a result row, one line per slider, picker or text, every line centred vertically with one gap between parts and lines.
- * A slider's or picker's label sits above it, so they start and end on the same edges line after line. They take the width left; switches, buttons and their labels keep their size and end at the trailing edge.
+ * The controls of a result row, one line per slider, picker, text or run of buttons, every line centred vertically with one gap between parts and lines.
+ * A slider's or picker's label sits above it, so they start and end on the same edges line after line. They take the width left; switches and their labels keep their size and end at the trailing edge.
  */
 @Composable
 fun SInlineControls(
@@ -78,7 +79,9 @@ fun SInlineControls(
                         is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f))
                         is InlineControl.Picker -> SSegmentedControl(control.options, control.selected, { onPick(control.key, it) }, Modifier.weight(1f))
                         is InlineControl.Text -> SText(control.text, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        is InlineControl.Buttons -> Row(horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                        is InlineControl.Buttons -> Row(
+                            // The first icon, not its touch target, sits on the leading edge.
+                            Modifier.offset(x = (Saffron.sizes.icon - Saffron.sizes.touchTarget) / 2), horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.xl), verticalAlignment = Alignment.CenterVertically) {
                             control.buttons.forEach { SIconButton(painterResource(iconOf(it.icon)), it.description, { onButton(control.key, it.id) }, bare = true) }
                         }
                     }
