@@ -121,6 +121,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     if (!state.device.canReadCalendar) SButton("Allow calendar access", { onEvent(LauncherEvent.CalendarAccessRequested) }, variant = SButtonVariant.Ghost)
                     else {
                         val enabled = calendarsEnabled(state.calendars, s.calendarIds)
+                        if (state.calendars.isEmpty()) SText("No calendars found", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                         state.calendars.forEach { c ->
                             SSettingRow(listOf(c.name, c.account).filter { it.isNotBlank() }.joinToString(" \u2014 "), SSettingControl.Check(c.id in enabled) {
                                 change(s.copy(calendarIds = toggledCalendars(state.calendars, s.calendarIds, c.id, it)))

@@ -7,7 +7,7 @@ The assistant can read your calendar and start new events. It reads events only 
 1. Long-press the search bar on home to open **Search settings**.
 2. In the **Calendar** card, tap **Allow calendar access**.
 3. Allow the calendar permission when Android asks. You can also grant it from **Calendar** under **Permissions** in Search settings, or with **Grant permissions**. If you refuse, the button stays and Saffron says calendar access was denied. If you refused so often that Android no longer shows the prompt, tapping **Allow calendar access** (or **Calendar** under **Permissions**) opens Saffron's app settings page instead: allow Calendar there.
-4. The calendars list in the card. Tick the ones the assistant may read. By default every visible calendar is on. Unticked calendars are never read. A calendar that no longer exists is dropped from your choice when the list loads.
+4. The calendars list in the card. Tick the ones the assistant may read. By default every visible calendar is on. Unticked calendars are never read. A calendar that no longer exists is dropped from your choice when the list loads. The list refreshes when you come back to Saffron, so calendars you add or remove elsewhere show up. If no calendars exist, the card says "No calendars found". If you take the permission away in Android settings, the card goes back to **Allow calendar access**; your choice of calendars is kept.
 
 ![The Calendar card in Search settings: a checkbox for each calendar, with its account.](images/calendars.png)
 

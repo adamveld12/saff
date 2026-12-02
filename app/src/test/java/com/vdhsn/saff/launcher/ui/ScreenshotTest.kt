@@ -129,6 +129,10 @@ class ScreenshotTest {
         SaffronTheme { SearchSettingsScreen(availableState.copy(device = availableState.device.copy(canReadCalendar = true), calendars = calendars, settings = SearchSettings(calendarIds = setOf(1L, 2L))), {}) }
     }
 
+    @Test @Config(qualifiers = "w411dp-h1300dp-xxhdpi") fun calendarsEmpty() = capture("calendars-empty", scrollTo = "Developer") {
+        SaffronTheme { SearchSettingsScreen(availableState.copy(device = availableState.device.copy(canReadCalendar = true), calendars = emptyList()), {}) }
+    }
+
     private val clock = ComponentName("com.example.clock", "ClockWidget")
     private val weather = ComponentName("com.example.weather", "WeatherWidget")
     private val widgetProviders = listOf(WidgetProvider(clock, "Clock"), WidgetProvider(weather, "Weather"))

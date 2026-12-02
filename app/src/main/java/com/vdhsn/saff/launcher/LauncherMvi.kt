@@ -345,7 +345,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1, visible = true, resumeCheck = state.permissionAsk != null)
     LauncherEvent.Paused -> state.copy(visible = false, listening = false, voiceLevel = 0f)
     // After a resume while asking: granted ends the ask (the walk-through goes on), anything else ends it all.
-    is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device).let {
+    is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device, calendars = state.calendars.takeIf { event.device.canReadCalendar } ?: emptyList()).let {
         when {
             !it.resumeCheck -> it
             it.permissionAsk?.let { ask -> granted(ask, event.device) } == true -> askDone(it)

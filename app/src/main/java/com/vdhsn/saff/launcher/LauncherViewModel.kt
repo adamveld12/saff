@@ -225,6 +225,12 @@ class LauncherViewModel(
             LauncherEvent.ModelCheckRequested -> checkModel()
             is LauncherEvent.PermissionResult -> if (event.permission == ActionPermission.Calendar && event.granted) loadCalendars()
             is LauncherEvent.CalendarsLoaded -> if (before.settings != state.settings) searchSettings.save(state.settings)
+            // Calendar access can be changed in system settings, and calendars added or removed, while we were away.
+            LauncherEvent.Resumed -> if (state.searchSettingsOpen) launchIo {
+                val device = actions.deviceState().first()
+                send(LauncherEvent.DeviceStateChanged(device))
+                if (device.canReadCalendar) loadCalendars()
+            }
             LauncherEvent.CatalogRequested -> catalog.open()
             LauncherEvent.WebsiteRequested -> if (!systemApps.openUrl(WEBSITE_URL)) send(LauncherEvent.ActionFailed("No browser found"))
             LauncherEvent.SearchSettingsRequested -> {
