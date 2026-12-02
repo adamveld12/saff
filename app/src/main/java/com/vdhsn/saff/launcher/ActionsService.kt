@@ -38,7 +38,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlin.math.roundToInt
 
 interface ActionsService {
-    /** Emits the current state now, which re-reads every permission, and whenever the torch, Do Not Disturb, brightness, volume, ringer, airplane mode, Wi-Fi, Bluetooth, battery, battery saver or location change. */
+    /** Emits the current state now, which re-reads every permission, and whenever the torch, Do Not Disturb, volume, ringer, a system setting such as brightness, rotation, screen timeout or touch vibration, airplane mode, Wi-Fi, Bluetooth, battery, battery saver or location change. */
     fun deviceState(): Flow<DeviceState>
     /** Each setter returns false if the device refused; never throws. */
     fun setTorch(on: Boolean): Boolean
@@ -54,6 +54,10 @@ interface ActionsService {
     fun setVolume(stream: String, level: Int): Boolean
     /** Silent needs Do Not Disturb access. */
     fun setRinger(mode: RingerMode): Boolean
+    /** Each of these three needs "Modify system settings". */
+    fun setAutoRotate(on: Boolean): Boolean
+    fun setScreenTimeout(millis: Int): Boolean
+    fun setHaptics(on: Boolean): Boolean
     /** Starts the first of the Settings screens or panels in [intentActions] that the device handles; false if none does. */
     fun open(intentActions: List<String>): Boolean
     /** Starts the first of [attempts] that an app handles; false if none does. */
@@ -71,6 +75,9 @@ fun ActionsService.perform(effect: ActionEffect) = when (effect) {
     is ActionEffect.SetTorchLevel -> setTorchLevel(effect.level)
     is ActionEffect.SetVolume -> setVolume(effect.stream, effect.level)
     is ActionEffect.SetRinger -> setRinger(effect.mode)
+    is ActionEffect.SetAutoRotate -> setAutoRotate(effect.on)
+    is ActionEffect.SetScreenTimeout -> setScreenTimeout(effect.millis)
+    is ActionEffect.SetHaptics -> setHaptics(effect.on)
     is ActionEffect.Open -> open(effect.intentActions)
     is ActionEffect.StartIntent -> startIntent(effect.attempts)
     is ActionEffect.MediaKey -> mediaKey(effect.code)
@@ -153,6 +160,9 @@ class SystemActionsService(private val context: Context) : ActionsService {
                         else -> RingerMode.Ring
                     },
                     vibrator.hasVibrator(),
+                    Settings.System.getInt(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1,
+                    Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, 30_000),
+                    Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 1,
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
                     torchId != null,
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && torchMax > 1 && torchId != null) camera.getTorchStrengthLevel(torchId!!) else 1,
@@ -255,6 +265,18 @@ class SystemActionsService(private val context: Context) : ActionsService {
     } catch (_: SecurityException) {
         false
     }
+
+    private fun putSetting(name: String, value: Int) = try {
+        Settings.System.putInt(context.contentResolver, name, value)
+    } catch (_: SecurityException) {
+        false
+    }
+
+    override fun setAutoRotate(on: Boolean) = putSetting(Settings.System.ACCELEROMETER_ROTATION, if (on) 1 else 0)
+
+    override fun setScreenTimeout(millis: Int) = putSetting(Settings.System.SCREEN_OFF_TIMEOUT, millis)
+
+    override fun setHaptics(on: Boolean) = putSetting(Settings.System.HAPTIC_FEEDBACK_ENABLED, if (on) 1 else 0)
 
     override fun setRinger(mode: RingerMode) = try {
         audio.ringerMode = when (mode) {
