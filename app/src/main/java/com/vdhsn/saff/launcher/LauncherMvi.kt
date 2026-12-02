@@ -33,18 +33,14 @@ data class LauncherState(
     val voiceAvailable: Boolean = false,
     /** The permission being asked for now; fulfilled outside the reducer, null when none. */
     val permissionAsk: ActionPermission? = null,
-    /** Bumped each time the Calendars row needs the calendar permission, which the activity asks for. */
-    val calendarAsks: Int = 0,
-    /** The calendar permission was denied and Android won't show its dialog again, so only the app settings page can grant it. */
-    val calendarBlocked: Boolean = false,
     /** The visible calendars, listed when the Calendars screen opens. */
     val calendars: List<CalendarInfo> = emptyList(),
     /** Bumped on every ask, so asking for the same permission again still fires. */
     val permissionAsks: Int = 0,
     /** After a grant, go on to the next missing permission. */
     val walkThrough: Boolean = false,
-    /** The microphone dialog can't show any more; the app's own settings page grants it. */
-    val micBlocked: Boolean = false,
+    /** Runtime permissions whose dialog can't show any more; the app's own settings page grants them. */
+    val blockedPermissions: Set<ActionPermission> = emptySet(),
     /** The app resumed while asking; the next device state says whether [permissionAsk] was granted. */
     val resumeCheck: Boolean = false,
     /** The Search settings page is open. */
@@ -207,12 +203,11 @@ sealed interface LauncherEvent {
     data object GrantPermissionsRequested : LauncherEvent
     /** Asks for just [permission]. */
     data class PermissionRequested(val permission: ActionPermission) : LauncherEvent
-    /** The microphone permission dialog answered. */
-    /** [blocked]: denied for good, so the dialog can't show again. */
+    /** Opens the Calendars screen, asking for the calendar permission first if it's missing. */
     data object CalendarsRequested : LauncherEvent
-    data class CalendarPermissionResult(val granted: Boolean, val blocked: Boolean) : LauncherEvent
+    /** The runtime permission dialog for [permission] answered; [blocked]: denied for good, so the dialog can't show again. */
+    data class PermissionResult(val permission: ActionPermission, val granted: Boolean, val blocked: Boolean) : LauncherEvent
     data class CalendarsLoaded(val calendars: List<CalendarInfo>) : LauncherEvent
-    data class MicPermissionResult(val granted: Boolean, val blocked: Boolean) : LauncherEvent
     data object HomePressed : LauncherEvent
     data object BackPressed : LauncherEvent
     data class AppClicked(val id: AppId, val bounds: IntRect?) : LauncherEvent
@@ -317,10 +312,22 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.PhotoImported -> reduce(reduce(state, LauncherEvent.OpenSearch(event.now)).copy(searchTab = SearchTab.Assistant, searchSettingsOpen = false, viewed = null), LauncherEvent.Chat(ChatEvent.Attach(event.uri)))
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
-    LauncherEvent.CalendarsRequested -> if (state.device.canReadCalendar) state.copy(dialog = Dialog.Calendars) else if (state.calendarBlocked) state else state.copy(calendarAsks = state.calendarAsks + 1)
-    is LauncherEvent.CalendarPermissionResult -> state.copy(device = state.device.copy(canReadCalendar = event.granted), calendarBlocked = event.blocked, dialog = if (event.granted) Dialog.Calendars else state.dialog)
+    LauncherEvent.CalendarsRequested -> if (state.device.canReadCalendar) state.copy(dialog = Dialog.Calendars) else ask(state, ActionPermission.Calendar, false)
     is LauncherEvent.CalendarsLoaded -> state.copy(calendars = event.calendars, settings = state.settings.copy(calendarIds = prunedCalendars(event.calendars, state.settings.calendarIds)))
-    is LauncherEvent.MicPermissionResult -> state.copy(device = state.device.copy(canRecord = event.granted), micBlocked = event.blocked).let { if (event.granted) askDone(it) else ask(it, null, false) }
+    is LauncherEvent.PermissionResult -> state.copy(
+        device = when (event.permission) {
+            ActionPermission.Calendar -> state.device.copy(canReadCalendar = event.granted)
+            else -> state.device.copy(canRecord = event.granted)
+        },
+        blockedPermissions = if (event.blocked) state.blockedPermissions + event.permission else state.blockedPermissions - event.permission,
+    ).let {
+        when {
+            !event.granted -> ask(it, null, false)
+            // Granted from the Calendars row on its own: go on to the calendars.
+            event.permission == ActionPermission.Calendar && !it.walkThrough -> askDone(it).copy(dialog = Dialog.Calendars)
+            else -> askDone(it)
+        }
+    }
     is LauncherEvent.WebSearchRequested, LauncherEvent.ModelCheckRequested, LauncherEvent.CatalogRequested, LauncherEvent.WebsiteRequested -> state
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     is LauncherEvent.SearchSettingsChanged -> withSettings(state, event.settings)

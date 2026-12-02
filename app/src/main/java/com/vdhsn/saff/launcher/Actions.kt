@@ -142,29 +142,31 @@ data class DeviceState(
 )
 
 /** In the order the Search settings page walks through them. */
-enum class ActionPermission { WriteSettings, NotificationPolicy, Microphone }
+enum class ActionPermission { WriteSettings, NotificationPolicy, Microphone, Calendar }
 
 fun permissionLabel(permission: ActionPermission) = when (permission) {
     ActionPermission.WriteSettings -> "Modify system settings"
     ActionPermission.NotificationPolicy -> "Do Not Disturb access"
     ActionPermission.Microphone -> "Microphone"
+    ActionPermission.Calendar -> "Calendar"
 }
 
 fun granted(permission: ActionPermission, device: DeviceState) = when (permission) {
     ActionPermission.WriteSettings -> device.canWriteSettings
     ActionPermission.NotificationPolicy -> device.canControlDnd
     ActionPermission.Microphone -> device.canRecord
+    ActionPermission.Calendar -> device.canReadCalendar
 }
 
 /** The first permission still missing, or null. */
 fun nextPermission(device: DeviceState) = ActionPermission.entries.firstOrNull { !granted(it, device) }
 
 /** Where the user grants [permission], from specific to broad. */
-fun permissionPages(permission: ActionPermission, micBlocked: Boolean) = (when (permission) {
+fun permissionPages(permission: ActionPermission, blocked: Set<ActionPermission>) = (when (permission) {
     ActionPermission.WriteSettings -> listOf(Settings.ACTION_MANAGE_WRITE_SETTINGS)
     ActionPermission.NotificationPolicy -> listOf(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
     // Asked with the runtime permission dialog, until that can't show any more.
-    ActionPermission.Microphone -> if (micBlocked) listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) else emptyList()
+    ActionPermission.Microphone, ActionPermission.Calendar -> if (permission in blocked) listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) else emptyList()
 }).let { if (it.isEmpty()) it else it + Settings.ACTION_SETTINGS }
 
 /** Pages that name saff itself, as a package: URI. */

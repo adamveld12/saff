@@ -58,7 +58,7 @@ Long-press the search bar on home to open the settings page. Tap **Back** to lea
 7. **Hot bar**: **Show add button & hint**, **Most used** and **Edit apps** for the home [hot bar](hot-bar).
 8. **Assistant**: only shown when the assistant is available. See [Use the on-device assistant](assistant).
 9. **Developer**: **Enable dev mode** shows diagnostics.
-10. **Permissions**: **Modify system settings**, **Do Not Disturb access** and **Microphone**, each marked **Granted** or **Not granted**. Tap a missing one, or **Grant permissions**, to fix it.
+10. **Permissions**: **Modify system settings**, **Do Not Disturb access**, **Microphone** and **Calendar**, each marked **Granted** or **Not granted**. Tap a missing one, or **Grant permissions**, to fix it.
 
 
 [All How Tos](./)
