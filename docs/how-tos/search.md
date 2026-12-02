@@ -29,7 +29,13 @@ Tap an app to open it. Long-press an app for **New drawer with this app** or **A
 
 Actions match word by word, so typing `navigate to home` finds Navigate. Short filler words such as "to", "the" and "my" are ignored, and results that match more of your words come first.
 
-Actions: Flashlight, Brightness, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb, Location, Maps, Navigate, Dial, Text message, Email, Share text and the music controls Play, Pause, Next track and Previous track. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. Brightness has a slider in the result row once you grant **Modify system settings**.
+Actions: Flashlight, Brightness, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb, Location, Maps, Navigate, Dial, Text message, Email, Share text and the music controls Play, Pause, Next track and Previous track. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. 
+
+Some actions show their controls in the result row, so you can change them without leaving search. The controls follow the device, so they update when you change the setting elsewhere (for example from the quick settings).
+
+- **Flashlight** has an on/off switch, plus a strength slider on phones that support it. Moving the slider turns the flashlight on at that strength.
+- **Brightness** has a slider and an **Auto** switch, once you grant **Modify system settings**. Moving the slider turns automatic brightness off.
+- **Do Not Disturb** has an on/off switch once you grant **Do Not Disturb access**.
 
 - **Dial**, **Text message**, **Email**, **Maps** and **Navigate** open your phone, messages, email or maps app. They only appear when an app on your phone can handle them. Saffron never places a call or sends a message itself.
 - **Play**, **Pause**, **Next track** and **Previous track** control the app that is playing music. If nothing is playing, you see **Nothing is playing**.

@@ -45,8 +45,8 @@ Each action does the job in place when Android allows it and saff has permission
 
 | Action | In place (with permission) | Fallback |
 |---|---|---|
-| Flashlight | Toggle on or off (no permission needed) | — |
-| Brightness | Inline slider in the result row ("Modify system settings") | Display settings |
+| Flashlight | Inline switch, plus a strength slider when supported (no permission needed) | — |
+| Brightness | Inline slider and Auto switch in the result row ("Modify system settings") | Display settings |
 | Wi-Fi | Quick panel slides up (Android 10+) | Wi-Fi settings |
 | Bluetooth | — | Bluetooth settings |
 | Airplane mode | — | Airplane mode settings |
@@ -55,10 +55,10 @@ Each action does the job in place when Android allows it and saff has permission
 | Display | — | Display settings |
 | Sound / volume | Volume quick panel (Android 10+) | Sound settings |
 | Notifications | — | Notification settings |
-| Do Not Disturb | Toggle on or off ("Do Not Disturb access") | DND settings |
+| Do Not Disturb | Inline switch ("Do Not Disturb access") | DND settings |
 | Location | — | Location settings |
 
-- Toggle results show their current state, for example "Flashlight · On".
+- Rows show their controls inline (switches and sliders) and keep them in step with the device; tapping the row still runs the action.
 - Android doesn't let apps switch Wi-Fi, Bluetooth or airplane mode directly, so those always open a panel or a settings page.
 
 ## 4. Voice
@@ -83,7 +83,7 @@ A full-screen page, styled like the drawer Settings page.
 
 ## 6. Data and architecture
 - **Search is pure:** `search(query, tab, apps, actions, recents, settings) -> results` is a pure function, reusing `filterApps` and the collator.
-- **Actions** are a static catalog: id, label, keywords, kind (toggle, slider or open), required permission and fallback intent. An `ActionsService` interface hides the Android APIs: `CameraManager` torch, `Settings.System` brightness, `NotificationManager` DND, `Settings.Panel` intents, and the settings intents.
+- **Actions** are a static catalog: id, label, keywords, kind (toggle, slider or open), the inline controls it shows for the device state and how a change maps to an effect, required permission and fallback intent. An `ActionsService` interface hides the Android APIs: `CameraManager` torch, `Settings.System` brightness, `NotificationManager` DND, `Settings.Panel` intents, and the settings intents.
 - **Settings and recents** persist through a `SearchSettingsService`. This is a small Room table, or a new Room version with a migration. Recents record the launch time of each app.
 - **Voice** runs through a `VoiceService` interface wrapping `SpeechRecognizer`, emitting partial and final text and its level.
 - **State** follows MVI: everything goes through the reducer, including the query, tab, overlay state, listening state and permission states.

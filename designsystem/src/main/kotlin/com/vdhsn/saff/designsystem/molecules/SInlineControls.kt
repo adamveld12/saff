@@ -16,7 +16,7 @@ import com.vdhsn.saff.designsystem.atoms.SToggle
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
 import com.vdhsn.saff.designsystem.theme.Saffron
 
-/** One control of a row. [key] names it in the change callbacks; [label] sits just before the control. New kinds of control are new variants here and a branch in [SInlineControls]. */
+/** One control of a row. [key] names it in the change callbacks; [label] names it, above a slider and before a switch. New kinds of control are new variants here and a branch in [SInlineControls]. */
 sealed interface InlineControl {
     val key: String
     val label: String?
@@ -39,12 +39,16 @@ private fun lines(controls: List<InlineControl>) = controls.fold(emptyList<List<
 fun SInlineControls(controls: List<InlineControl>, onSwitch: (key: String, checked: Boolean) -> Unit, onSlider: (key: String, value: Float) -> Unit, modifier: Modifier = Modifier) =
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
         lines(controls).forEach { line ->
+            // A slider's label sits above it so every slider starts and ends on the same edges; a switch's label sits before it.
+            (line.first() as? InlineControl.Slider)?.label?.let { SText(it, style = Saffron.typography.caption) }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Saffron.spacing.sm), Alignment.CenterVertically) {
                 if (line.none { it is InlineControl.Slider }) Spacer(Modifier.weight(1f))
                 line.forEach { control ->
-                    control.label?.let { SText(it, style = Saffron.typography.caption) }
                     when (control) {
-                        is InlineControl.Switch -> SToggle(control.checked, { onSwitch(control.key, it) })
+                        is InlineControl.Switch -> {
+                            control.label?.let { SText(it, style = Saffron.typography.caption) }
+                            SToggle(control.checked, { onSwitch(control.key, it) })
+                        }
                         is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f))
                     }
                 }
