@@ -53,7 +53,7 @@ Each action does the job in place when Android allows it and saff has permission
 | Battery | Shows charge and charging | Battery settings or usage |
 | Battery saver | Shows On or Off | Battery saver settings |
 | Display | — | Display settings |
-| Sound / volume | Volume quick panel (Android 10+) | Sound settings |
+| Sound / volume | Inline ringer picker (Ring, Vibrate, Silent) and Media, Ring, Alarm and Notifications sliders in the result row; Silent needs "Do Not Disturb access" | Volume quick panel (Android 10+), Sound settings |
 | Notifications | — | Notification settings |
 | Do Not Disturb | Inline switch ("Do Not Disturb access") | DND settings |
 | Location | Shows On or Off | Location settings |
@@ -83,7 +83,7 @@ A full-screen page, styled like the drawer Settings page.
 
 ## 6. Data and architecture
 - **Search is pure:** `search(query, tab, apps, actions, recents, settings) -> results` is a pure function, reusing `filterApps` and the collator.
-- **Actions** are a static catalog: id, label, keywords, kind (toggle, slider or open), the inline controls it shows for the device state and how a change maps to an effect, required permission and fallback intent. An `ActionsService` interface hides the Android APIs: `CameraManager` torch, `Settings.System` brightness, `NotificationManager` DND, `Settings.Panel` intents, and the settings intents.
+- **Actions** are a static catalog: id, label, keywords, kind (toggle, slider or open), the inline controls it shows for the device state and how a change maps to an effect, required permission and fallback intent. An `ActionsService` interface hides the Android APIs: `CameraManager` torch, `Settings.System` brightness, `AudioManager` volumes and ringer, `NotificationManager` DND, `Settings.Panel` intents, and the settings intents.
 - **Settings and recents** persist through a `SearchSettingsService`. This is a small Room table, or a new Room version with a migration. Recents record the launch time of each app.
 - **Voice** runs through a `VoiceService` interface wrapping `SpeechRecognizer`, emitting partial and final text and its level.
 - **State** follows MVI: everything goes through the reducer, including the query, tab, overlay state, listening state and permission states.
