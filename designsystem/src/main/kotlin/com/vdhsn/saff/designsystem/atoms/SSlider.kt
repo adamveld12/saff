@@ -24,7 +24,7 @@ import com.airbnb.android.showkase.annotation.ShowkaseComposable
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
 import com.vdhsn.saff.designsystem.theme.Saffron
 
-/** An inset track, an accent fill and a round glowing knob. Touch anywhere on the track to set the value. [compact] is only as tall as the knob, with no touch padding above and below, so a label can sit a set gap above it. */
+/** An inset track, an accent fill and a round glowing knob. Touch anywhere on the track to set the value. [compact] is only as tall as the knob in layout, so a label can sit a set gap above it; touches still land within the 48dp minimum touch target Compose gives every pointer input, over the gaps above and below. */
 @Composable
 fun SSlider(
     value: Float,
