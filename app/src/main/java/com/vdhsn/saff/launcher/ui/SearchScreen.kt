@@ -60,7 +60,9 @@ import com.vdhsn.saff.designsystem.atoms.SChip
 import com.vdhsn.saff.designsystem.atoms.SIcon
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.scrollFade
+import com.vdhsn.saff.designsystem.molecules.InlineButton
 import com.vdhsn.saff.designsystem.molecules.InlineControl
+import com.vdhsn.saff.designsystem.molecules.InlineIcon
 import com.vdhsn.saff.designsystem.molecules.SAttachmentChip
 import com.vdhsn.saff.designsystem.molecules.SInlineControls
 import com.vdhsn.saff.designsystem.molecules.SRowTitle
@@ -160,6 +162,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                     controls, { key, on -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Switch(on))) },
                                     { key, fraction -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Slider(fraction))) },
                                     { key, index -> (parts.first { it.key == key }.value as? ControlValue.Picker)?.let { onEvent(LauncherEvent.ControlChanged(result.action.id, key, it.copy(selected = index))) } },
+                                    { key, id -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Press(id))) },
                                     Modifier.padding(top = Saffron.spacing.sm),
                                 )
                             }
@@ -236,4 +239,7 @@ private fun inlineControl(part: ControlPart) = when (val value = part.value) {
     is ControlValue.Slider -> InlineControl.Slider(part.key, value.fraction, part.label)
     is ControlValue.Status -> null
     is ControlValue.Picker -> InlineControl.Picker(part.key, value.options, value.selected, part.label)
+    is ControlValue.Text -> InlineControl.Text(part.key, value.text, part.label)
+    is ControlValue.Buttons -> InlineControl.Buttons(part.key, value.buttons.map { InlineButton(it.id, InlineIcon.valueOf(it.icon.name), it.description) }, part.label)
+    is ControlValue.Press -> error("A press is only ever sent, not shown")
 }

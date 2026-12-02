@@ -313,6 +313,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.PermissionResult -> state.copy(
         device = when (event.permission) {
             ActionPermission.Calendar -> state.device.copy(canReadCalendar = event.granted)
+            ActionPermission.Bluetooth -> state.device.copy(canBluetooth = event.granted)
             else -> state.device.copy(canRecord = event.granted)
         },
         blockedPermissions = if (event.blocked) state.blockedPermissions + event.permission else state.blockedPermissions - event.permission,
