@@ -47,19 +47,19 @@ Each action does the job in place when Android allows it and saff has permission
 |---|---|---|
 | Flashlight | Inline switch, plus a strength slider when supported (no permission needed) | — |
 | Brightness | Inline slider and Auto switch in the result row ("Modify system settings") | Display settings |
-| Wi-Fi | Quick panel slides up (Android 10+) | Wi-Fi settings |
-| Bluetooth | — | Bluetooth settings |
-| Airplane mode | — | Airplane mode settings |
-| Battery | — | Battery settings or usage |
-| Battery saver | — | Battery saver settings |
+| Wi-Fi | Shows On or Off; quick panel slides up (Android 10+) | Wi-Fi settings |
+| Bluetooth | Shows On or Off | Bluetooth settings |
+| Airplane mode | Shows On or Off | Airplane mode settings |
+| Battery | Shows charge and charging | Battery settings or usage |
+| Battery saver | Shows On or Off | Battery saver settings |
 | Display | — | Display settings |
 | Sound / volume | Volume quick panel (Android 10+) | Sound settings |
 | Notifications | — | Notification settings |
 | Do Not Disturb | Inline switch ("Do Not Disturb access") | DND settings |
-| Location | — | Location settings |
+| Location | Shows On or Off | Location settings |
 
-- Rows show their controls inline (switches and sliders) and keep them in step with the device; tapping the row still runs the action.
-- Android doesn't let apps switch Wi-Fi, Bluetooth or airplane mode directly, so those always open a panel or a settings page.
+- Rows show their controls inline (switches and sliders) and keep them in step with the device; tapping the row still runs the action. Rows with a state to report show it as a status in the row.
+- Android doesn't let apps switch Wi-Fi, Bluetooth or airplane mode directly, so those show their state in the result row and open a panel or a settings page when tapped.
 
 ## 4. Voice
 - **In-bar listening** uses Android's `SpeechRecognizer`, with a live level or waveform shown in the bar.

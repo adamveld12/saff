@@ -37,6 +37,8 @@ Some actions show their controls in the result row, so you can change them witho
 - **Brightness** has a slider and an **Auto** switch, once you grant **Modify system settings**. Moving the slider turns automatic brightness off.
 - **Do Not Disturb** has an on/off switch once you grant **Do Not Disturb access**.
 
+- **Airplane mode**, **Wi-Fi**, **Bluetooth**, **Battery**, **Battery saver** and **Location** show their current state at the right of the result row: On or Off, and for Battery the charge and whether it is charging, such as `82% · Charging`. Wi-Fi shows only whether it is on, never the network name. Android doesn't let apps change these, so tapping the row opens the matching settings page or panel. The state updates by itself when it changes. If the phone has no Bluetooth, that row shows no state.
+
 - **Dial**, **Text message**, **Email**, **Maps** and **Navigate** open your phone, messages, email or maps app. They only appear when an app on your phone can handle them. Saffron never places a call or sends a message itself.
 - **Play**, **Pause**, **Next track** and **Previous track** control the app that is playing music. If nothing is playing, you see **Nothing is playing**.
 - Actions that need something typed (a number, an address, the text to share) open the **Assistant** tab with the action's name already in the box, such as `Navigate: `. Finish the sentence and press Go. These actions appear only when the [assistant](assistant) is available.
