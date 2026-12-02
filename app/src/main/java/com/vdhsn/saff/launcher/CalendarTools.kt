@@ -115,9 +115,6 @@ fun toggledCalendars(all: List<CalendarInfo>, enabled: Set<Long>?, id: Long, on:
 /** The stored selection without calendars that no longer exist; unchanged when none were listed, as then access is off. */
 fun prunedCalendars(all: List<CalendarInfo>, enabled: Set<Long>?) = if (all.isEmpty()) enabled else enabled?.intersect(all.map { it.id }.toSet())
 
-/** What the Calendars row shows. */
-fun calendarsSummary(canRead: Boolean, enabled: Set<Long>?) = if (!canRead) "Off" else enabled?.let { "${it.size} selected" } ?: "All"
-
 /** The extras for the calendar app's "new event" screen, or why they can't be made. [start] and [end] are as [parseTime] reads them. */
 fun eventExtras(title: String, start: String, end: String, allDay: Boolean, location: String, notes: String, zone: ZoneId): Result<Map<String, Any>> {
     // An all-day event is dates in UTC, the way the calendar app keeps them.

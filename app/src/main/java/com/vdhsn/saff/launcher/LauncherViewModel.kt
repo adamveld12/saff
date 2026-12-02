@@ -232,14 +232,14 @@ class LauncherViewModel(
             }
             // AICore may not have been ready when the launcher started, so look again.
             LauncherEvent.ModelCheckRequested -> checkModel()
-            LauncherEvent.CalendarsRequested, is LauncherEvent.PermissionResult ->
-                if (state.dialog == Dialog.Calendars) launchIo { send(LauncherEvent.CalendarsLoaded(calendar.calendars())) }
+            is LauncherEvent.PermissionResult -> if (event.permission == ActionPermission.Calendar && event.granted) loadCalendars()
             is LauncherEvent.CalendarsLoaded -> if (before.settings != state.settings) searchSettings.save(state.settings)
             LauncherEvent.CatalogRequested -> catalog.open()
             LauncherEvent.WebsiteRequested -> if (!systemApps.openUrl(WEBSITE_URL)) send(LauncherEvent.ActionFailed("No browser found"))
             LauncherEvent.SearchSettingsRequested -> {
                 if (state.chat.model == ModelStatus.Unavailable) checkModel()
                 discoverTools()
+                if (state.device.canReadCalendar) loadCalendars()
             }
             is LauncherEvent.Chat -> when (val chat = event.event) {
                 is ChatEvent.Submit, ChatEvent.Retry -> if (accepted(before.chat, state.chat)) {
@@ -296,6 +296,8 @@ class LauncherViewModel(
             send(LauncherEvent.Chat(ChatEvent.ModelChecked(assistant.availability())))
         }
     }
+
+    private fun loadCalendars() = launchIo { send(LauncherEvent.CalendarsLoaded(calendar.calendars())) }
 
     /** Looks up the assistant's tools for the settings screen, the only place that shows them; not at start. */
     private fun discoverTools() {
