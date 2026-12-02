@@ -51,7 +51,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlin.math.roundToInt
 
 interface ActionsService {
-    /** Emits the current state now, which re-reads every permission, and whenever the torch, Do Not Disturb, volume, ringer, a system setting such as brightness, rotation, screen timeout or touch vibration, airplane mode, Wi-Fi, Bluetooth, battery, battery saver location, the track playing or the connected Bluetooth devices change. */
+    /** Emits the current state now, which re-reads every permission, and whenever the torch, Do Not Disturb, volume, ringer, a system setting such as brightness, rotation, screen timeout or touch vibration, airplane mode, Wi-Fi, Bluetooth, battery, battery saver, location, the track playing or the connected Bluetooth devices change. */
     fun deviceState(): Flow<DeviceState>
     /** Each setter returns false if the device refused; never throws. */
     fun setTorch(on: Boolean): Boolean

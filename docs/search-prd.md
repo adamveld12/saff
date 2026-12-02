@@ -51,10 +51,11 @@ Each action does the job in place when Android allows it and saff has permission
 | Screen timeout | Inline picker, 15s to 10m ("Modify system settings") | Display settings |
 | Touch vibration | Inline switch, only on a phone that can vibrate ("Modify system settings") | Display settings |
 | Wi-Fi | Shows On or Off; quick panel slides up (Android 10+) | Wi-Fi settings |
-| Bluetooth | Shows On or Off | Bluetooth settings |
+| Bluetooth | Shows On or Off, with the names of connected devices ("Nearby devices") | Bluetooth settings |
 | Airplane mode | Shows On or Off | Airplane mode settings |
 | Battery | Shows charge and charging | Battery settings or usage |
 | Battery saver | Shows On or Off | Battery saver settings |
+| Now playing | Previous, play or pause, and next buttons; title and artist ("Notification access") | Media keys |
 | Display | — | Display settings |
 | Sound / volume | Inline ringer picker (Ring, Vibrate, Silent) and Media, Ring, Alarm and Notifications sliders in the result row; Silent needs "Do Not Disturb access" | Volume quick panel (Android 10+), Sound settings |
 | Notifications | — | Notification settings |
@@ -80,13 +81,15 @@ A full-screen page, styled like the drawer Settings page.
 - **Permissions:** one section that lists every optional permission with its status and a single **"Grant permissions"** button that walks through them in order:
   - Modify system settings (brightness, auto-rotate, screen timeout, touch vibration);
   - Do Not Disturb access;
-  - Microphone (voice).
+  - Microphone (voice);
+  - Notification access (the track playing), granted on Android's notification access page;
+  - Nearby devices (Bluetooth device names).
 
   saff never asks at the point of use. Without a permission, the action falls back to opening the settings page.
 
 ## 6. Data and architecture
 - **Search is pure:** `search(query, tab, apps, actions, recents, settings) -> results` is a pure function, reusing `filterApps` and the collator.
-- **Actions** are a static catalog: id, label, keywords, kind (toggle, slider or open), the inline controls it shows for the device state and how a change maps to an effect, required permission and fallback intent. An `ActionsService` interface hides the Android APIs: `CameraManager` torch, `Settings.System` brightness, `AudioManager` volumes and ringer, `NotificationManager` DND, `Settings.Panel` intents, and the settings intents.
+- **Actions** are a static catalog: id, label, keywords, kind (toggle, slider or open), the inline controls it shows for the device state and how a change maps to an effect, required permission and fallback intent. An `ActionsService` interface hides the Android APIs: `CameraManager` torch, `Settings.System` brightness, `AudioManager` volumes and ringer, `NotificationManager` DND, `Settings.Panel` intents, `MediaSessionManager` for the track playing (through a minimal `NotificationListenerService`), `BluetoothAdapter` profile proxies for connected devices, and the settings intents.
 - **Settings and recents** persist through a `SearchSettingsService`. This is a small Room table, or a new Room version with a migration. Recents record the launch time of each app.
 - **Voice** runs through a `VoiceService` interface wrapping `SpeechRecognizer`, emitting partial and final text and its level.
 - **State** follows MVI: everything goes through the reducer, including the query, tab, overlay state, listening state and permission states.

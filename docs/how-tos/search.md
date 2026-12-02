@@ -29,7 +29,7 @@ Tap an app to open it. Long-press an app for **New drawer with this app** or **A
 
 Actions match word by word, so typing `navigate to home` finds Navigate. Short filler words such as "to", "the" and "my" are ignored, and results that match more of your words come first.
 
-Actions: Flashlight, Brightness, Auto-rotate, Screen timeout, Touch vibration, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb, Location, Maps, Navigate, Dial, Text message, Email, Share text and the music controls Play, Pause, Next track and Previous track. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. 
+Actions: Flashlight, Brightness, Auto-rotate, Screen timeout, Touch vibration, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb, Location, Maps, Navigate, Dial, Text message, Email, Share text and Now playing. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. 
 
 Some actions show their controls in the result row, so you can change them without leaving search. The controls follow the device, so they update when you change the setting elsewhere (for example from the quick settings).
 
@@ -43,7 +43,8 @@ Some actions show their controls in the result row, so you can change them witho
 - **Airplane mode**, **Wi-Fi**, **Bluetooth**, **Battery**, **Battery saver** and **Location** show their current state on the title line, at the right end of the result row: On or Off, **Turning on…** or **Turning off…** for Bluetooth while it switches, and for Battery the charge with **Charging**, **Full** or **Plugged in** when the phone is plugged in, such as `82% · Charging`. If your phone refuses to tell Saffron one of these, only that row shows no state. Wi-Fi shows only whether it is on, never the network name. Android doesn't let apps change these, so tapping the row opens the matching settings page or panel. The state updates by itself when it changes. If the phone has no Bluetooth, that row shows no state.
 
 - **Dial**, **Text message**, **Email**, **Maps** and **Navigate** open your phone, messages, email or maps app. They only appear when an app on your phone can handle them. Saffron never places a call or sends a message itself.
-- **Play**, **Pause**, **Next track** and **Previous track** control the app that is playing music. If nothing is playing, you see **Nothing is playing**.
+- **Now playing** has Previous, Play or Pause, and Next buttons in its result row. Search `play`, `pause`, `next`, `skip`, `music`, `song` or `track` to find it. Press Go to play or pause. Once you allow **Notification access (now playing)**, the row also shows the title and artist and the buttons control that player directly. Without it, the buttons press the phone's media keys. Pause, Next and Previous say **Nothing is playing** when no player is running.
+- **Bluetooth** lists the names of connected Bluetooth devices in its result row once you grant **Nearby devices (Bluetooth)**. Tapping it opens Bluetooth settings.
 - Actions that need something typed (a number, an address, the text to share) open the **Assistant** tab with the action's name already in the box, such as `Navigate: `. Finish the sentence and press Go. These actions appear only when the [assistant](assistant) is available.
 
 ## Web
@@ -70,7 +71,7 @@ Long-press the search bar on home to open the settings page. Tap **Back** to lea
 8. **Assistant**: only shown when the assistant is available. See [Use the on-device assistant](assistant).
 9. **Calendar**: only shown when the assistant is available. **Allow calendar access** asks for the permission, then each calendar is listed with a checkbox to pick which ones the assistant may read. See [Calendar](assistant-calendar).
 10. **Developer**: **Enable dev mode** shows diagnostics.
-11. **Permissions**: **Modify system settings**, **Do Not Disturb access**, **Microphone** and **Calendar**, each marked **Granted** or **Not granted**. Tap a missing one, or **Grant permissions**, to fix it.
+11. **Permissions**: **Modify system settings**, **Do Not Disturb access**, **Microphone**, **Calendar**, **Notification access (now playing)** and **Nearby devices (Bluetooth)**, each marked **Granted** or **Not granted**. Tap a missing one, or **Grant permissions**, to fix it.
 
 
 [All How Tos](./)
