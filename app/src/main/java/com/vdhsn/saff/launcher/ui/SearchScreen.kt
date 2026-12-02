@@ -58,13 +58,12 @@ import androidx.compose.ui.unit.roundToIntRect
 import com.vdhsn.saff.designsystem.R
 import com.vdhsn.saff.designsystem.atoms.SChip
 import com.vdhsn.saff.designsystem.atoms.SIcon
-import com.vdhsn.saff.designsystem.atoms.SSlider
 import com.vdhsn.saff.designsystem.atoms.SText
-import com.vdhsn.saff.designsystem.atoms.SToggle
 import com.vdhsn.saff.designsystem.atoms.scrollFade
+import com.vdhsn.saff.designsystem.molecules.InlineControl
 import com.vdhsn.saff.designsystem.molecules.SAttachmentChip
+import com.vdhsn.saff.designsystem.molecules.SInlineControls
 import com.vdhsn.saff.designsystem.theme.Saffron
-import com.vdhsn.saff.launcher.ActionKind
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.ChatEvent
 import com.vdhsn.saff.launcher.Dialog
@@ -74,7 +73,8 @@ import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.SearchResult
 import com.vdhsn.saff.launcher.SearchTab
 import com.vdhsn.saff.launcher.Swipe
-import com.vdhsn.saff.launcher.actionTitle
+import com.vdhsn.saff.launcher.ControlPart
+import com.vdhsn.saff.launcher.ControlValue
 import com.vdhsn.saff.launcher.assistantPillLabel
 import com.vdhsn.saff.launcher.availableActions
 import com.vdhsn.saff.launcher.canAttach
@@ -152,16 +152,13 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                 .clickable { onEvent(LauncherEvent.ActionClicked(result.action.id)) }
                                 .padding(horizontal = inset, vertical = Saffron.spacing.md),
                         ) {
-                            SText(actionTitle(result.action, state.device))
-                            if (result.action.id == "flashlight" && state.device.torchMax > 1) {
-                                SSlider(state.device.torchLevel / state.device.torchMax.toFloat(), { onEvent(LauncherEvent.TorchStrengthChanged(it)) })
-                            }
-                            if (result.action.kind == ActionKind.Slider && state.device.canWriteSettings) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    SSlider(state.device.brightness, { onEvent(LauncherEvent.BrightnessChanged(it)) }, Modifier.weight(1f))
-                                    SText("Auto", Modifier.padding(horizontal = Saffron.spacing.sm), style = Saffron.typography.caption)
-                                    SToggle(state.device.autoBrightness, { onEvent(LauncherEvent.AutoBrightnessChanged(it)) })
-                                }
+                            SText(result.action.label)
+                            result.action.control(state.device).takeIf { it.isNotEmpty() }?.let { parts ->
+                                SInlineControls(
+                                    parts.map(::inlineControl), { key, on -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Switch(on))) },
+                                    { key, fraction -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Slider(fraction))) },
+                                    Modifier.padding(top = Saffron.spacing.sm),
+                                )
                             }
                         }
                         is SearchResult.Web -> QueryRow(R.drawable.saffron_ic_web, "Search the web for \"${result.query}\"", inset) { onEvent(LauncherEvent.WebSearchRequested(result.query)) }
@@ -228,4 +225,9 @@ private fun QueryRow(@DrawableRes icon: Int, text: String, inset: Dp, onClick: (
 ) {
     Box(Modifier.size(Saffron.sizes.appIcon), contentAlignment = Alignment.Center) { SIcon(painterResource(icon), null) }
     SText(text, Modifier.padding(start = Saffron.spacing.lg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+private fun inlineControl(part: ControlPart) = when (val value = part.value) {
+    is ControlValue.Switch -> InlineControl.Switch(part.key, value.checked, part.label)
+    is ControlValue.Slider -> InlineControl.Slider(part.key, value.fraction, part.label)
 }

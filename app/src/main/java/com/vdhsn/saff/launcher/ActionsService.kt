@@ -13,6 +13,7 @@ import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.database.ContentObserver
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -28,7 +29,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlin.math.roundToInt
 
 interface ActionsService {
-    /** Emits the current state now, which re-reads every permission, and whenever the torch or Do Not Disturb change. */
+    /** Emits the current state now, which re-reads every permission, and whenever the torch, Do Not Disturb or brightness change. */
     fun deviceState(): Flow<DeviceState>
     /** Each setter returns false if the device refused; never throws. */
     fun setTorch(on: Boolean): Boolean
@@ -53,6 +54,8 @@ fun ActionsService.perform(effect: ActionEffect) = when (effect) {
     is ActionEffect.SetTorch -> setTorch(effect.on)
     is ActionEffect.SetDnd -> setDnd(effect.on)
     is ActionEffect.SetBrightness -> setBrightness(effect.fraction)
+    is ActionEffect.SetAutoBrightness -> setAutoBrightness(effect.on)
+    is ActionEffect.SetTorchLevel -> setTorchLevel(effect.level)
     is ActionEffect.Open -> open(effect.intentActions)
     is ActionEffect.StartIntent -> startIntent(effect.attempts)
     is ActionEffect.MediaKey -> mediaKey(effect.code)
@@ -120,6 +123,12 @@ class SystemActionsService(private val context: Context) : ActionsService {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) { launch { emit() } }
         }
+        val brightnessObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { launch { emit() } }
+        }
+        listOf(Settings.System.SCREEN_BRIGHTNESS, Settings.System.SCREEN_BRIGHTNESS_MODE).forEach {
+            context.contentResolver.registerContentObserver(Settings.System.getUriFor(it), false, brightnessObserver)
+        }
         camera.registerTorchCallback(torchCallback, Handler(Looper.getMainLooper()))
         ContextCompat.registerReceiver(
             context, receiver,
@@ -129,6 +138,7 @@ class SystemActionsService(private val context: Context) : ActionsService {
         emit()
         awaitClose {
             camera.unregisterTorchCallback(torchCallback)
+            context.contentResolver.unregisterContentObserver(brightnessObserver)
             context.unregisterReceiver(receiver)
         }
     }

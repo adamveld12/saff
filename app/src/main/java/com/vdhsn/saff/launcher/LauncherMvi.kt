@@ -181,10 +181,8 @@ sealed interface LauncherEvent {
     data object Resumed : LauncherEvent
     data object Paused : LauncherEvent
     data class DeviceStateChanged(val device: DeviceState) : LauncherEvent
-    /** The flashlight slider moved; turns the torch on at that strength. */
-    data class TorchStrengthChanged(val fraction: Float) : LauncherEvent
-    data class BrightnessChanged(val fraction: Float) : LauncherEvent
-    data class AutoBrightnessChanged(val on: Boolean) : LauncherEvent
+    /** The control [key] of the action [actionId] was set to [value]. */
+    data class ControlChanged(val actionId: String, val key: String, val value: ControlValue) : LauncherEvent
     /** The search bar was long-pressed. */
     data object SearchSettingsRequested : LauncherEvent
     /** Dev mode: look at the assistant model again. */
@@ -359,9 +357,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
             else -> ask(it, null, false)
         }
     }
-    is LauncherEvent.TorchStrengthChanged -> state.copy(device = state.device.copy(torchOn = true, torchLevel = torchLevel(event.fraction, state.device.torchMax)))
-    is LauncherEvent.BrightnessChanged -> state.copy(device = state.device.copy(brightness = event.fraction, autoBrightness = false))
-    is LauncherEvent.AutoBrightnessChanged -> state.copy(device = state.device.copy(autoBrightness = event.on))
+    is LauncherEvent.ControlChanged -> SEARCH_ACTIONS.find { it.id == event.actionId }?.let { controlEffect(it, event.key, event.value, state.device).getOrNull() }
+        ?.let { state.copy(device = withEffect(state.device, it)) } ?: state
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab, viewed = null)
     is LauncherEvent.HistoryLoaded -> state.copy(history = event.chats)
     is LauncherEvent.ChatOpened -> state
