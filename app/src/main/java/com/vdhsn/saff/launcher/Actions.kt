@@ -52,20 +52,30 @@ private fun soundControls(device: DeviceState) = if (device.volumes.isEmpty()) e
         VOLUME_STREAMS.mapNotNull { (key, label) -> device.volumes[key]?.let { ControlPart(key, ControlValue.Slider(it.level / it.max.toFloat()), label) } }
 }
 
-private fun soundControl(key: String, value: ControlValue, device: DeviceState) = when {
+/** Silent, or a ring or notification volume of 0, is Do Not Disturb to Android, so it fails naming the permission when we lack it. */
+private fun needsDndAccess(result: Result<ActionEffect>, device: DeviceState) = result.mapCatching { effect ->
+    check(device.canControlDnd || !(effect is ActionEffect.SetRinger && effect.mode == RingerMode.Silent || effect is ActionEffect.SetVolume && effect.level == 0 && effect.stream in setOf("ring", "notification"))) {
+        "Saffron needs ${permissionLabel(ActionPermission.NotificationPolicy)}; allow it in Search settings"
+    }
+    effect
+}
+
+private fun soundControl(key: String, value: ControlValue, device: DeviceState) = needsDndAccess(when {
     key == "mode" && value is ControlValue.Picker -> Result.success(ActionEffect.SetRinger(RingerMode.valueOf(value.options[value.selected])))
     value is ControlValue.Slider && device.volumes[key] != null -> Result.success(ActionEffect.SetVolume(key, volumeLevel(value.fraction, device.volumes.getValue(key).max)))
     else -> Result.failure(IllegalArgumentException("Sound has no control $key"))
-}
+}, device)
 
 /** What the assistant's sound call does: set a ringer [mode], or a volume [stream] to a [level] of 0 to 100, or with neither open the Sound settings. */
-private fun soundEffect(args: Map<String, String>, device: DeviceState): Result<ActionEffect> {
+private fun soundEffect(args: Map<String, String>, device: DeviceState): Result<ActionEffect> = needsDndAccess(soundEffectOf(args, device), device)
+
+private fun soundEffectOf(args: Map<String, String>, device: DeviceState): Result<ActionEffect> {
     val mode = args["mode"]?.let { name -> RingerMode.entries.find { it.name.equals(name, ignoreCase = true) } }
     val level = args["level"]?.toIntOrNull()?.takeIf { it in 0..100 }
     return when {
         args["mode"] != null -> when {
             mode == null -> Result.failure(IllegalArgumentException("mode must be ring, vibrate or silent"))
-            mode !in ringerOptions(device) -> Result.failure(IllegalStateException(if (mode == RingerMode.Silent) "Silent needs Do Not Disturb access; allow it in Search settings" else "This device can't ${mode.name.lowercase()}"))
+            mode != RingerMode.Silent && mode !in ringerOptions(device) -> Result.failure(IllegalStateException("This device can't ${mode.name.lowercase()}"))
             else -> Result.success(ActionEffect.SetRinger(mode))
         }
         args["stream"] != null || args["level"] != null -> when {
