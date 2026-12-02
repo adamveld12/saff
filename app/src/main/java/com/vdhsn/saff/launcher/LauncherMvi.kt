@@ -33,7 +33,7 @@ data class LauncherState(
     val voiceAvailable: Boolean = false,
     /** The permission being asked for now; fulfilled outside the reducer, null when none. */
     val permissionAsk: ActionPermission? = null,
-    /** The visible calendars, listed when the Calendars screen opens. */
+    /** The visible calendars, listed in the Calendar card of Search settings. */
     val calendars: List<CalendarInfo> = emptyList(),
     /** Bumped on every ask, so asking for the same permission again still fires. */
     val permissionAsks: Int = 0,
@@ -109,8 +109,6 @@ sealed interface Dialog {
     data object HotBarPicker : Dialog
     /** Camera or gallery, for the chat's photo. */
     data object PhotoMenu : Dialog
-    /** Full-screen list of calendars the assistant may read. */
-    data object Calendars : Dialog
 }
 
 /** A step of adding a widget that the system answers: allowing the bind, then the provider's setup screen. */
@@ -203,8 +201,8 @@ sealed interface LauncherEvent {
     data object GrantPermissionsRequested : LauncherEvent
     /** Asks for just [permission]. */
     data class PermissionRequested(val permission: ActionPermission) : LauncherEvent
-    /** Opens the Calendars screen, asking for the calendar permission first if it's missing. */
-    data object CalendarsRequested : LauncherEvent
+    /** Asks for the calendar permission from the Calendar card in Search settings. */
+    data object CalendarAccessRequested : LauncherEvent
     /** The runtime permission dialog for [permission] answered; [blocked]: denied for good, so the dialog can't show again. */
     data class PermissionResult(val permission: ActionPermission, val granted: Boolean, val blocked: Boolean) : LauncherEvent
     data class CalendarsLoaded(val calendars: List<CalendarInfo>) : LauncherEvent
@@ -312,7 +310,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.PhotoImported -> reduce(reduce(state, LauncherEvent.OpenSearch(event.now)).copy(searchTab = SearchTab.Assistant, searchSettingsOpen = false, viewed = null), LauncherEvent.Chat(ChatEvent.Attach(event.uri)))
     LauncherEvent.GrantPermissionsRequested -> ask(state, nextPermission(state.device), true)
     is LauncherEvent.PermissionRequested -> ask(state, event.permission, false)
-    LauncherEvent.CalendarsRequested -> if (state.device.canReadCalendar) state.copy(dialog = Dialog.Calendars) else ask(state, ActionPermission.Calendar, false)
+    LauncherEvent.CalendarAccessRequested -> ask(state, ActionPermission.Calendar, false)
     is LauncherEvent.CalendarsLoaded -> state.copy(calendars = event.calendars, settings = state.settings.copy(calendarIds = prunedCalendars(event.calendars, state.settings.calendarIds)))
     is LauncherEvent.PermissionResult -> state.copy(
         device = when (event.permission) {
@@ -321,12 +319,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         },
         blockedPermissions = if (event.blocked) state.blockedPermissions + event.permission else state.blockedPermissions - event.permission,
     ).let {
-        when {
-            !event.granted -> ask(it, null, false)
-            // Granted from the Calendars row on its own: go on to the calendars.
-            event.permission == ActionPermission.Calendar && !it.walkThrough -> askDone(it).copy(dialog = Dialog.Calendars)
-            else -> askDone(it)
-        }
+        if (event.granted) askDone(it) else ask(it, null, false)
     }
     is LauncherEvent.WebSearchRequested, LauncherEvent.ModelCheckRequested, LauncherEvent.CatalogRequested, LauncherEvent.WebsiteRequested -> state
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
@@ -378,7 +371,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     }
     LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
-        state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker || state.dialog is Dialog.HotBarPicker || state.dialog is Dialog.Calendars -> state.copy(dialog = null, input = "")
+        state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker || state.dialog is Dialog.HotBarPicker -> state.copy(dialog = null, input = "")
         state.searchSettingsOpen -> state.copy(searchSettingsOpen = false)
         state.viewed != null -> state.copy(viewed = null)
         state.settingsDrawer != null -> state.copy(settingsDrawer = null)

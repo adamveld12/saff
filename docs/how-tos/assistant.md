@@ -66,7 +66,7 @@ Open **Search settings** by long-pressing the search bar on home. The **Assistan
 5. **Retain multi-turn chats only**: saves only chats with at least two questions.
 6. **Wipe history**: deletes all saved chats and the current chat, after you confirm.
 
-Below it, the **Calendar** card has **Calendars**: which calendars the assistant may read. See [Calendar](assistant-calendar).
+Below it, the **Calendar** card lists your calendars with checkboxes (after **Allow calendar access**): the ones the assistant may read. See [Calendar](assistant-calendar).
 
 ![The Assistant card in Search settings: Approvals, System prompt, Chat history, Resume chat, Retain multi-turn chats only and Wipe history.](images/assistant-settings.png)
 

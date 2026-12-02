@@ -57,7 +57,7 @@ Long-press the search bar on home to open the settings page. Tap **Back** to lea
 6. **Recents**: The last 100 launches of each app are remembered for suggestions and ranking. Choose how fast old launches fade: a launch counts half as much after **3 days**, **7 days** (default) or **30 days**. **Clear recent apps** forgets all launches, so app order starts over A to Z.
 7. **Hot bar**: **Show add button & hint**, **Most used** and **Edit apps** for the home [hot bar](hot-bar).
 8. **Assistant**: only shown when the assistant is available. See [Use the on-device assistant](assistant).
-9. **Calendar**: only shown when the assistant is available. **Calendars** picks which calendars the assistant may read. See [Calendar](assistant-calendar).
+9. **Calendar**: only shown when the assistant is available. **Allow calendar access** asks for the permission, then each calendar is listed with a checkbox to pick which ones the assistant may read. See [Calendar](assistant-calendar).
 10. **Developer**: **Enable dev mode** shows diagnostics.
 11. **Permissions**: **Modify system settings**, **Do Not Disturb access**, **Microphone** and **Calendar**, each marked **Granted** or **Not granted**. Tap a missing one, or **Grant permissions**, to fix it.
 

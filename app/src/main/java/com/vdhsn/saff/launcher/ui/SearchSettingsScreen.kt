@@ -43,7 +43,8 @@ import com.vdhsn.saff.launcher.visibleTabs
 import com.vdhsn.saff.launcher.granted
 import com.vdhsn.saff.launcher.nextPermission
 import com.vdhsn.saff.launcher.permissionLabel
-import com.vdhsn.saff.launcher.calendarsSummary
+import com.vdhsn.saff.launcher.calendarsEnabled
+import com.vdhsn.saff.launcher.toggledCalendars
 import com.vdhsn.saff.launcher.rawCountsText
 
 /** Full-screen search preferences, built only from design system components. */
@@ -117,7 +118,15 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                 }
                 SCard {
                     SSectionHeader("Calendar")
-                    SSettingRow("Calendars", SSettingControl.Value(calendarsSummary(state.device.canReadCalendar, s.calendarIds)) { onEvent(LauncherEvent.CalendarsRequested) })
+                    if (!state.device.canReadCalendar) SButton("Allow calendar access", { onEvent(LauncherEvent.CalendarAccessRequested) }, variant = SButtonVariant.Ghost)
+                    else {
+                        val enabled = calendarsEnabled(state.calendars, s.calendarIds)
+                        state.calendars.forEach { c ->
+                            SSettingRow(listOf(c.name, c.account).filter { it.isNotBlank() }.joinToString(" \u2014 "), SSettingControl.Check(c.id in enabled) {
+                                change(s.copy(calendarIds = toggledCalendars(state.calendars, s.calendarIds, c.id, it)))
+                            })
+                        }
+                    }
                     SText("Calendars the assistant can read", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                 }
             }
