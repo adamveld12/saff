@@ -158,7 +158,8 @@ class MainActivity : ComponentActivity() {
                     state.drawers.find { it.id == state.settingsDrawer }?.let { Box(Modifier.alpha(if (state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker) 0f else 1f)) { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) } }
                     // Search settings, opened from the mic, hides it so the keyboard goes away.
                     if (state.searchOpen && !state.searchSettingsOpen) SearchScreen(state, viewModel::send, viewModel::icon, java.time.ZoneId.systemDefault()) { voiceLevel.value }
-                    if (state.searchSettingsOpen) SearchSettingsScreen(state, viewModel::send)
+                    // Hidden, not removed, behind the hot bar picker so its scroll position survives.
+                    if (state.searchSettingsOpen) Box(Modifier.alpha(if (state.dialog is Dialog.HotBarPicker) 0f else 1f)) { SearchSettingsScreen(state, viewModel::send) }
                     // Last so the app picker draws above drawer settings.
                     Dialogs(state, viewModel::send, viewModel::icon)
                     state.message?.let {
