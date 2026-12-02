@@ -6,6 +6,7 @@ import android.os.BatteryManager
 import android.provider.Settings
 import android.view.KeyEvent
 import java.net.URLEncoder
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 enum class ActionKind { Toggle, Slider, Open }
@@ -171,6 +172,23 @@ private fun mediaAction(id: String, label: String, keywords: String, key: Int) =
         if (key == KeyEvent.KEYCODE_MEDIA_PLAY || device.musicActive) Result.success(ActionEffect.MediaKey(key)) else Result.failure(IllegalStateException("Nothing is playing"))
     }
 
+/** The screen timeouts the picker offers, in milliseconds with their labels. */
+val SCREEN_TIMEOUTS = listOf(15_000 to "15s", 30_000 to "30s", 60_000 to "1m", 120_000 to "2m", 300_000 to "5m", 600_000 to "10m")
+
+/** The timeout nearest to [millis]. */
+fun nearestTimeout(millis: Int) = SCREEN_TIMEOUTS.minBy { abs(it.first - millis) }
+
+private fun openDisplay(device: DeviceState) = openSettings(null, listOf(Settings.ACTION_DISPLAY_SETTINGS), device)
+
+/** A switch of a system setting that needs "Modify system settings": its control shows only when granted, and without it the action opens Display settings. */
+private fun systemSwitch(id: String, label: String, keywords: String, requires: (DeviceState) -> Boolean, current: (DeviceState) -> Boolean, effect: (Boolean) -> ActionEffect) =
+    action(id, label, keywords, ActionKind.Toggle, ActionPermission.WriteSettings, listOf(ActionParam("on", "true or false; leave out to toggle", required = false)), ApprovalTier.Edit, requires = requires,
+        control = { if (it.canWriteSettings) listOf(ControlPart("on", ControlValue.Switch(current(it)))) else emptyList() },
+        onControl = { key, value, _ -> if (key == "on" && value is ControlValue.Switch) Result.success(effect(value.checked)) else Result.failure(IllegalArgumentException("$label has no control $key")) },
+    ) { args, device ->
+        if (device.canWriteSettings) flag(args, "on", current(device)).map(effect) else openDisplay(device)
+    }
+
 private val QUERY = ActionParam("query", "What to look for, such as a place or an address")
 
 /** Adding an action is one entry here; keep the keywords short, since the assistant finds actions by them. */
@@ -205,6 +223,21 @@ val SEARCH_ACTIONS = listOf(
             else -> openSettings(null, listOf(Settings.ACTION_DISPLAY_SETTINGS), device)
         }
     },
+    systemSwitch("auto_rotate", "Auto-rotate", "rotate, orientation, landscape", { true }, { it.autoRotate }, { ActionEffect.SetAutoRotate(it) }),
+    action("screen_timeout", "Screen timeout", "sleep, screen off, timeout", permission = ActionPermission.WriteSettings, params = listOf(ActionParam("timeout", "${SCREEN_TIMEOUTS.joinToString(", ") { it.second }}; leave out to open Display settings", required = false)), tier = ApprovalTier.Edit,
+        control = { if (it.canWriteSettings) listOf(ControlPart("timeout", ControlValue.Picker(SCREEN_TIMEOUTS.map { (_, label) -> label }, SCREEN_TIMEOUTS.indexOf(nearestTimeout(it.screenTimeoutMs))))) else emptyList() },
+        onControl = { key, value, _ ->
+            if (key == "timeout" && value is ControlValue.Picker) Result.success(ActionEffect.SetScreenTimeout(SCREEN_TIMEOUTS[value.selected].first)) else Result.failure(IllegalArgumentException("Screen timeout has no control $key"))
+        },
+    ) { args, device ->
+        val timeout = args["timeout"]?.let { name -> SCREEN_TIMEOUTS.find { it.second.equals(name.trim(), ignoreCase = true) } }
+        when {
+            args["timeout"] != null && timeout == null -> Result.failure(IllegalArgumentException("timeout must be one of ${SCREEN_TIMEOUTS.joinToString { it.second }}"))
+            timeout != null && device.canWriteSettings -> Result.success(ActionEffect.SetScreenTimeout(timeout.first))
+            else -> openDisplay(device)
+        }
+    },
+    systemSwitch("touch_vibration", "Touch vibration", "haptic, vibrate, feedback", { it.hasVibrator }, { it.hapticFeedback }, { ActionEffect.SetHaptics(it) }),
     settingsAction("wifi", "Wi-Fi", "wifi, wireless, internet, network", listOf(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS), Settings.Panel.ACTION_INTERNET_CONNECTIVITY) { it.wifiOn?.let(::onOff) },
     settingsAction("bluetooth", "Bluetooth", "pair, headphones, devices", listOf(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)) { device -> device.bluetooth?.let(::bluetoothText) },
     settingsAction("airplane", "Airplane mode", "flight, plane, offline", listOf(Settings.ACTION_AIRPLANE_MODE_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)) { it.airplaneOn?.let(::onOff) },
@@ -263,6 +296,9 @@ data class DeviceState(
     val volumes: Map<String, Volume> = emptyMap(),
     val ringer: RingerMode = RingerMode.Ring,
     val hasVibrator: Boolean = false,
+    val autoRotate: Boolean = false,
+    val screenTimeoutMs: Int = 30_000,
+    val hapticFeedback: Boolean = false,
     /** Settings panels exist (API 29+). */
     val panels: Boolean = false,
     /** A torch-capable camera exists. */
@@ -335,6 +371,9 @@ sealed interface ActionEffect {
     data class SetTorchLevel(val level: Int) : ActionEffect
     data class SetVolume(val stream: String, val level: Int) : ActionEffect
     data class SetRinger(val mode: RingerMode) : ActionEffect
+    data class SetAutoRotate(val on: Boolean) : ActionEffect
+    data class SetScreenTimeout(val millis: Int) : ActionEffect
+    data class SetHaptics(val on: Boolean) : ActionEffect
     /** Settings intent actions to try in order; the first the device resolves wins. */
     data class Open(val intentActions: List<String>) : ActionEffect
     /** Intents to try in order; the first an app handles wins. */
@@ -357,6 +396,9 @@ fun withEffect(device: DeviceState, effect: ActionEffect) = when (effect) {
     is ActionEffect.SetDnd -> device.copy(dndOn = effect.on)
     is ActionEffect.SetVolume -> device.copy(volumes = device.volumes + (effect.stream to device.volumes.getValue(effect.stream).copy(level = effect.level)))
     is ActionEffect.SetRinger -> device.copy(ringer = effect.mode)
+    is ActionEffect.SetAutoRotate -> device.copy(autoRotate = effect.on)
+    is ActionEffect.SetScreenTimeout -> device.copy(screenTimeoutMs = effect.millis)
+    is ActionEffect.SetHaptics -> device.copy(hapticFeedback = effect.on)
     else -> device
 }
 
@@ -372,6 +414,9 @@ fun actionOutcome(action: SearchAction, args: Map<String, String>, effect: Actio
 /** The state of a toggle, slider or status, e.g. "on", "40%, auto off" or "On"; null for other actions. */
 private fun stateOf(action: SearchAction, device: DeviceState) = when (action.id) {
     "flashlight" -> if (device.torchOn) "on" else "off"
+    "auto_rotate" -> if (device.autoRotate) "on" else "off"
+    "touch_vibration" -> if (device.hapticFeedback) "on" else "off"
+    "screen_timeout" -> nearestTimeout(device.screenTimeoutMs).second
     "dnd" -> if (device.dndOn) "on" else "off"
     "brightness" -> "${(device.brightness * 100).roundToInt()}%, auto ${if (device.autoBrightness) "on" else "off"}"
     "wifi" -> device.wifiOn?.let(::onOff)
