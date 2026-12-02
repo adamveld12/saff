@@ -64,25 +64,28 @@ fun SInlineControls(
     controls: List<InlineControl>, onSwitch: (key: String, checked: Boolean) -> Unit, onSlider: (key: String, value: Float) -> Unit, onPick: (key: String, index: Int) -> Unit,
     onButton: (key: String, id: String) -> Unit, modifier: Modifier = Modifier,
 ) =
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
+    // One rhythm: a label sits `xs` above its control, and every line, with its label, sits `md` from the next.
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.md)) {
         lines(controls).forEach { line ->
-            // A slider's or picker's label sits above it so every one starts and ends on the same edges; a switch's label sits before it.
-            line.first().takeIf(::startsLine)?.label?.let { SText(it, style = Saffron.typography.caption) }
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Saffron.spacing.sm), Alignment.CenterVertically) {
-                if (!startsLine(line.first())) Spacer(Modifier.weight(1f))
-                line.forEach { control ->
-                    when (control) {
-                        is InlineControl.Switch -> {
-                            control.label?.let { SText(it, style = Saffron.typography.caption) }
-                            SToggle(control.checked, { onSwitch(control.key, it) })
-                        }
-                        is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f))
-                        is InlineControl.Picker -> SSegmentedControl(control.options, control.selected, { onPick(control.key, it) }, Modifier.weight(1f))
-                        is InlineControl.Text -> SText(control.text, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        is InlineControl.Buttons -> Row(
-                            // The first icon, not its touch target, sits on the leading edge.
-                            Modifier.offset(x = (Saffron.sizes.icon - Saffron.sizes.touchTarget) / 2), horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.xl), verticalAlignment = Alignment.CenterVertically) {
-                            control.buttons.forEach { SIconButton(painterResource(iconOf(it.icon)), it.description, { onButton(control.key, it.id) }, bare = true) }
+            Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.xs)) {
+                // A slider's or picker's label sits above it so every one starts and ends on the same edges; a switch's label sits before it.
+                line.first().takeIf(::startsLine)?.label?.let { SText(it, style = Saffron.typography.caption) }
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Saffron.spacing.sm), Alignment.CenterVertically) {
+                    if (!startsLine(line.first())) Spacer(Modifier.weight(1f))
+                    line.forEach { control ->
+                        when (control) {
+                            is InlineControl.Switch -> {
+                                control.label?.let { SText(it, style = Saffron.typography.caption) }
+                                SToggle(control.checked, { onSwitch(control.key, it) })
+                            }
+                            is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f), compact = true)
+                            is InlineControl.Picker -> SSegmentedControl(control.options, control.selected, { onPick(control.key, it) }, Modifier.weight(1f))
+                            is InlineControl.Text -> SText(control.text, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            is InlineControl.Buttons -> Row(
+                                // The first icon, not its touch target, sits on the leading edge, and the icons, not their touch targets, are a line's gap from the text above.
+                                Modifier.offset(x = (Saffron.sizes.icon - Saffron.sizes.touchTarget) / 2, y = (Saffron.sizes.icon - Saffron.sizes.touchTarget) / 2), horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.xl), verticalAlignment = Alignment.CenterVertically) {
+                                control.buttons.forEach { SIconButton(painterResource(iconOf(it.icon)), it.description, { onButton(control.key, it.id) }, bare = true) }
+                            }
                         }
                     }
                 }

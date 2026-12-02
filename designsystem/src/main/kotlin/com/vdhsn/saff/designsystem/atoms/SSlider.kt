@@ -24,7 +24,7 @@ import com.airbnb.android.showkase.annotation.ShowkaseComposable
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
 import com.vdhsn.saff.designsystem.theme.Saffron
 
-/** An inset track, an accent fill and a round glowing knob. Touch anywhere on the track to set the value. */
+/** An inset track, an accent fill and a round glowing knob. Touch anywhere on the track to set the value. [compact] is only as tall as the knob, with no touch padding above and below, so a label can sit a set gap above it. */
 @Composable
 fun SSlider(
     value: Float,
@@ -32,12 +32,13 @@ fun SSlider(
     modifier: Modifier = Modifier,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     enabled: Boolean = true,
+    compact: Boolean = false,
 ) {
     val pill = Saffron.shapes.pill
     val onChange by rememberUpdatedState(onValueChange)
     val fraction = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(MIN_WEIGHT, 1f - MIN_WEIGHT)
     Box(
-        modifier.dimWhen(!enabled).fillMaxWidth().height(Saffron.sizes.touchTarget)
+        modifier.dimWhen(!enabled).fillMaxWidth().height(if (compact) Saffron.sizes.sliderKnob else Saffron.sizes.touchTarget)
             .pointerInput(enabled, valueRange) {
                 if (!enabled) return@pointerInput
                 val set = { x: Float -> onChange(lerp(valueRange.start, valueRange.endInclusive, (x / size.width).coerceIn(0f, 1f))) }
