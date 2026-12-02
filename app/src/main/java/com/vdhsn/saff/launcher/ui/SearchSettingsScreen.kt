@@ -105,7 +105,6 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     SSectionHeader("Assistant")
                     SText("Approvals", style = Saffron.typography.label)
                     AssistantApproval.entries.forEach { radio(it.label, s.assistantApproval == it) { change(s.copy(assistantApproval = it)) } }
-                    SSettingRow("Calendars", SSettingControl.Value(calendarsSummary(state.device.canReadCalendar, s.calendarIds)) { onEvent(LauncherEvent.CalendarsRequested) })
                     SText("System prompt", style = Saffron.typography.label)
                     STextField(s.assistantPrompt, { change(s.copy(assistantPrompt = it)) }, placeholder = "Extra instructions for the assistant", singleLine = false, minLines = 6)
                     SText("Applies to new chats", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
@@ -115,6 +114,11 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     ChatResume.entries.forEach { radio(it.label, s.chatResume == it) { change(s.copy(chatResume = it)) } }
                     toggle("Retain multi-turn chats only", s.multiTurnOnly) { change(s.copy(multiTurnOnly = it)) }
                     SButton("Wipe history", { onEvent(LauncherEvent.ShowDialog(Dialog.ConfirmWipeHistory)) }, variant = SButtonVariant.Danger)
+                }
+                SCard {
+                    SSectionHeader("Calendar")
+                    SSettingRow("Calendars", SSettingControl.Value(calendarsSummary(state.device.canReadCalendar, s.calendarIds)) { onEvent(LauncherEvent.CalendarsRequested) })
+                    SText("Calendars the assistant can read", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                 }
             }
             SCard {
