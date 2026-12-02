@@ -24,6 +24,8 @@ sealed interface InlineControl {
     data class Switch(override val key: String, val checked: Boolean, override val label: String? = null) : InlineControl
     /** [value] is 0..1. */
     data class Slider(override val key: String, val value: Float, override val label: String? = null) : InlineControl
+    /** Read-only state shown as text, for what an app cannot change. */
+    data class Status(override val key: String, val text: String, override val label: String? = null) : InlineControl
 }
 
 /** A slider starts a line; the switches after it share that line, at its trailing edge. */
@@ -50,6 +52,7 @@ fun SInlineControls(controls: List<InlineControl>, onSwitch: (key: String, check
                             SToggle(control.checked, { onSwitch(control.key, it) })
                         }
                         is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f))
+                        is InlineControl.Status -> SText(control.text, style = Saffron.typography.caption, maxLines = 1)
                     }
                 }
             }
@@ -64,6 +67,7 @@ fun SInlineControlsStates() = PreviewBackdrop {
         SInlineControls(listOf(InlineControl.Switch("on", true)), { _, _ -> }, { _, _ -> })
         SInlineControls(listOf(InlineControl.Slider("level", 0.6f), InlineControl.Switch("on", true)), { _, _ -> }, { _, _ -> })
         SInlineControls(listOf(InlineControl.Slider("level", 0.4f), InlineControl.Switch("auto", false, "Auto")), { _, _ -> }, { _, _ -> })
+        SInlineControls(listOf(InlineControl.Status("state", "82% · Charging")), { _, _ -> }, { _, _ -> })
         SInlineControls(
             listOf(InlineControl.Slider("a", 0.2f, "Media"), InlineControl.Slider("b", 0.8f, "Ring")),
             { _, _ -> }, { _, _ -> },

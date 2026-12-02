@@ -14,22 +14,30 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.database.ContentObserver
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.location.LocationManager
+import android.net.wifi.WifiManager
+import android.os.BatteryManager
 import android.os.Build
+import android.os.PowerManager
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.callbackFlow
 import kotlin.math.roundToInt
 
 interface ActionsService {
-    /** Emits the current state now, which re-reads every permission, and whenever the torch, Do Not Disturb or brightness change. */
+    /** Emits the current state now, which re-reads every permission, and whenever the torch, Do Not Disturb, brightness, airplane mode, Wi-Fi, Bluetooth, battery, battery saver or location change. */
     fun deviceState(): Flow<DeviceState>
     /** Each setter returns false if the device refused; never throws. */
     fun setTorch(on: Boolean): Boolean
@@ -65,6 +73,10 @@ class SystemActionsService(private val context: Context) : ActionsService {
     private val camera = context.getSystemService(CameraManager::class.java)
     private val notifications = context.getSystemService(NotificationManager::class.java)
     private val audio = context.getSystemService(AudioManager::class.java)
+    private val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
+    private val bluetooth = context.getSystemService(BluetoothManager::class.java)?.adapter
+    private val power = context.getSystemService(PowerManager::class.java)
+    private val location = context.getSystemService(LocationManager::class.java)
 
     private fun intentOf(spec: IntentSpec) = Intent(spec.action).apply {
         if (spec.uri != null && spec.type != null) setDataAndType(Uri.parse(spec.uri), spec.type) else if (spec.uri != null) data = Uri.parse(spec.uri) else if (spec.type != null) type = spec.type
@@ -92,6 +104,9 @@ class SystemActionsService(private val context: Context) : ActionsService {
         val torch = torchId
         var torchOn = false
         fun emit() {
+            // Sticky, so registering without a receiver reads the latest.
+            val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100)?.takeIf { it > 0 } ?: 100
             trySend(
                 DeviceState(
                     torchOn,
@@ -106,6 +121,14 @@ class SystemActionsService(private val context: Context) : ActionsService {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && torchMax > 1 && torchId != null) camera.getTorchStrengthLevel(torchId!!) else 1,
                     torchMax,
                     audio.isMusicActive,
+                    Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0,
+                    wifi.isWifiEnabled,
+                    // isEnabled needs no BLUETOOTH_CONNECT.
+                    bluetooth?.let { it.state == BluetoothAdapter.STATE_ON || it.state == BluetoothAdapter.STATE_TURNING_ON },
+                    (battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0) * 100 / scale,
+                    (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0,
+                    power.isPowerSaveMode,
+                    LocationManagerCompat.isLocationEnabled(location),
                     SEARCH_ACTIONS.filter { action -> action.probe.any { intentOf(it).resolveActivity(context.packageManager) != null } }.mapTo(HashSet()) { it.id },
                     ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
                 ),
@@ -132,7 +155,12 @@ class SystemActionsService(private val context: Context) : ActionsService {
         camera.registerTorchCallback(torchCallback, Handler(Looper.getMainLooper()))
         ContextCompat.registerReceiver(
             context, receiver,
-            IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED).apply { addAction(NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED) },
+            IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED).apply {
+                listOf(
+                    NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED, Intent.ACTION_AIRPLANE_MODE_CHANGED, WifiManager.WIFI_STATE_CHANGED_ACTION,
+                    BluetoothAdapter.ACTION_STATE_CHANGED, Intent.ACTION_BATTERY_CHANGED, PowerManager.ACTION_POWER_SAVE_MODE_CHANGED, LocationManager.MODE_CHANGED_ACTION,
+                ).forEach(::addAction)
+            },
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         emit()
@@ -142,6 +170,7 @@ class SystemActionsService(private val context: Context) : ActionsService {
             context.unregisterReceiver(receiver)
         }
     }
+        .distinctUntilChanged()
         // Each read is a binder call and the first one looks up the camera: off the main thread, one at a time so states arrive in order.
         .flowOn(Dispatchers.IO.limitedParallelism(1))
 
