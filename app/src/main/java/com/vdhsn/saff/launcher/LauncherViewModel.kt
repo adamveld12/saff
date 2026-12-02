@@ -196,7 +196,7 @@ class LauncherViewModel(
             }
             LauncherEvent.RecentsCleared -> searchSettings.clearRecents()
             is LauncherEvent.ControlChanged -> SEARCH_ACTIONS.find { it.id == event.actionId }?.let { action ->
-                controlEffect(action, event.key, event.value, before.device).fold({ if (!actions.perform(it)) send(LauncherEvent.ActionFailed("Couldn't run ${action.label}")) }, { send(LauncherEvent.ActionFailed(it.message.orEmpty())) })
+                action.onControl(event.key, event.value, before.device).fold({ if (!actions.perform(it)) send(LauncherEvent.ActionFailed("Couldn't run ${action.label}")) }, { send(LauncherEvent.ActionFailed(it.message.orEmpty())) })
             }
             is LauncherEvent.ActionFailed -> viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             LauncherEvent.SaveFailed, LauncherEvent.SettingsLabelSaveFailed -> {
