@@ -35,6 +35,7 @@ import com.vdhsn.saff.launcher.HotBarEvent
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.ModelSpeed
+import com.vdhsn.saff.launcher.AssistantBackend
 import com.vdhsn.saff.launcher.ModelStage
 import com.vdhsn.saff.launcher.SearchSettings
 import com.vdhsn.saff.launcher.SearchTab
@@ -146,6 +147,9 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     SSegmentedControl(ModelStage.entries.map { it.name }, ModelStage.entries.indexOf(s.modelStage), { change(s.copy(modelStage = ModelStage.entries[it])) })
                     radio("Fast (quicker, lighter)", s.modelSpeed == ModelSpeed.Fast) { change(s.copy(modelSpeed = ModelSpeed.Fast)) }
                     radio("Full (smarter, slower, more memory)", s.modelSpeed == ModelSpeed.Full) { change(s.copy(modelSpeed = ModelSpeed.Full)) }
+                    SText("Assistant backend", style = Saffron.typography.label)
+                    radio("Agent runner (ML Kit agent API)", s.assistantBackend == AssistantBackend.Agent) { change(s.copy(assistantBackend = AssistantBackend.Agent)) }
+                    radio("Prompt API (own chat loop, can continue saved chats)", s.assistantBackend == AssistantBackend.Prompt) { change(s.copy(assistantBackend = AssistantBackend.Prompt)) }
                 }
             }
             SCard {

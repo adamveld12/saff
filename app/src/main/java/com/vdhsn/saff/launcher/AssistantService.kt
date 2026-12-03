@@ -32,8 +32,8 @@ interface AssistantService {
     suspend fun toolNames(): List<String>
     /** Downloads the model, emitting its progress; a failure is thrown into the flow. */
     fun download(): Flow<DownloadProgress>
-    /** Streams the reply to [text], with the photo at [image] when given: text tokens and tool calls; the conversation continues across calls. A failure is thrown into the flow. */
-    fun ask(text: String, image: String? = null): Flow<AssistantEvent>
+    /** Streams the reply to [text], with the photo at [image] when given: text tokens and tool calls; the conversation continues across calls. A failure is thrown into the flow. [history] is the chat so far, for an assistant that does not keep it itself. */
+    fun ask(text: String, image: String? = null, history: List<ChatMessage> = emptyList()): Flow<AssistantEvent>
     /** Emits when a tool waits for the user; [answer] resumes it. */
     fun confirmations(): Flow<Confirmation>
     fun answer(confirmed: Boolean)
@@ -46,9 +46,8 @@ interface AssistantService {
 
 private const val TAG = "SaffAssistant"
 
-private const val MAX_TURNS = 8
+const val MAX_TURNS = 8
 
-/** ML Kit reports an agent that ran out of turns as a [GenAiException] with this error code, possibly wrapped. */
 /** Plain words for the AICore errors the user can act on; null for anything else. */
 private fun friendlyError(e: Throwable, withImage: Boolean) = when (generateSequence(e) { it.cause }.filterIsInstance<GenAiException>().firstOrNull()?.errorCode) {
     GenAiException.ErrorCode.NOT_AVAILABLE -> "On-device AI is unavailable right now. Check AICore, or try again in a moment."
@@ -91,21 +90,13 @@ private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to 
     "For calendar questions use listEvents, findEvents and getEvent, with dates and times written like 2026-12-01T09:00 using the current date and time you are given; getEvent takes the number in brackets. " +
     "createEvent only opens the calendar app with the event filled in and the user taps Save, so never say the event was added."
 
-/** Gemini Nano through the ML Kit agent API; its tools are [AssistantTools], run as app functions. */
-class MlKitAgentAssistantService(
-    private val context: Context,
-    private val gate: ConfirmationService,
-    private val choice: () -> Pair<ModelStage, ModelSpeed>,
-) : AssistantService {
-    private var runner: AgentRunner? = null
-
+/** The on-device model of the chosen stage and speed, shared by the assistants; a new choice closes the old client. */
+class ModelClient(private val choice: () -> Pair<ModelStage, ModelSpeed>) {
     private var client: Pair<Pair<ModelStage, ModelSpeed>, GenerativeModel>? = null
 
-    /** The client for the chosen model; a new choice closes the old client and the agent built on it. */
-    private val model: GenerativeModel get() {
+    val model: GenerativeModel get() {
         val chosen = choice()
         client?.takeIf { it.first == chosen }?.let { return it.second }
-        runner?.close(); runner = null
         client?.second?.close()
         return Generation.getClient(GenerationConfig.Builder().apply {
             modelConfig = ModelConfig.Builder().apply {
@@ -115,8 +106,7 @@ class MlKitAgentAssistantService(
         }.build()).also { client = chosen to it }
     }
 
-
-    override suspend fun availability(): ModelCheck {
+    suspend fun availability(): ModelCheck {
         val check = try {
             if (Build.VERSION.SDK_INT < 36) ModelCheck(ModelStatus.Unavailable, "Android SDK ${Build.VERSION.SDK_INT}, needs 36") else {
                 val status = model.checkStatus()
@@ -140,14 +130,7 @@ class MlKitAgentAssistantService(
     /** The model's name, which changes when AICore updates it; null when it can't be read. */
     private suspend fun modelVersion() = try { model.getBaseModelName() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
 
-    // Our own functions by id, from the KSP-generated inventory, rather than whatever discovery happens to find.
-    // Built on first use, not while the launcher starts.
-    private val functionIds by lazy { `$AssistantTools_AppFunctionInventory`().functionIdToMetadataMap.keys.toList() }
-
-    // The agent needs API 36, so below it there are no tools to find and discovery is skipped.
-    override suspend fun toolNames(): List<String> = if (Build.VERSION.SDK_INT < 36) emptyList() else AppFunctionAgentTools.discover(context, functionIds).map { it.name }
-
-    override fun download() = flow {
+    fun download() = flow {
         var total = 0L
         model.download().collect {
             when (it) {
@@ -159,15 +142,42 @@ class MlKitAgentAssistantService(
         }
     }
 
-    // The agent discovers our app functions itself; destructive ones ask the user inside AssistantTools.
-    private suspend fun runner() = runner ?: AgentRunner(
-        context,
-        Agent.builder().setName("Assistant").setInstructions(assistantInstructions(INSTRUCTIONS, app.searchSettings.settings().assistantPrompt, context())).setMaxTurns(MAX_TURNS)
-            .enableAppFunctions(true).addAppFunctionIds(functionIds).build(),
-        model,
-    ).also { runner = it }
+    fun close() { client?.second?.close(); client = null }
+}
 
-    override fun ask(text: String, image: String?) = flow {
+/** Gemini Nano through the ML Kit agent API; its tools are [AssistantTools], run as app functions. */
+class MlKitAgentAssistantService(
+    private val context: Context,
+    private val gate: ConfirmationService,
+    private val client: ModelClient,
+) : AssistantService {
+    private var runner: Pair<GenerativeModel, AgentRunner>? = null
+
+    override suspend fun availability() = client.availability()
+
+    // Our own functions by id, from the KSP-generated inventory, rather than whatever discovery happens to find.
+    // Built on first use, not while the launcher starts.
+    private val functionIds by lazy { `$AssistantTools_AppFunctionInventory`().functionIdToMetadataMap.keys.toList() }
+
+    // The agent needs API 36, so below it there are no tools to find and discovery is skipped.
+    override suspend fun toolNames(): List<String> = if (Build.VERSION.SDK_INT < 36) emptyList() else AppFunctionAgentTools.discover(context, functionIds).map { it.name }
+
+    override fun download() = client.download()
+
+    // The agent discovers our app functions itself; destructive ones ask the user inside AssistantTools.
+    private suspend fun runner(): AgentRunner {
+        val model = client.model
+        runner?.takeIf { it.first === model }?.let { return it.second }
+        runner?.second?.close()
+        return AgentRunner(
+            context,
+            Agent.builder().setName("Assistant").setInstructions(assistantInstructions(INSTRUCTIONS, app.searchSettings.settings().assistantPrompt, context())).setMaxTurns(MAX_TURNS)
+                .enableAppFunctions(true).addAppFunctionIds(functionIds).build(),
+            model,
+        ).also { runner = model to it }
+    }
+
+    override fun ask(text: String, image: String?, history: List<ChatMessage>) = flow {
         app.turnLog.begin()
         val dev = app.searchSettings.settings().devMode
         val photo = image?.let { app.images.load(it) ?: return@flow emit(AssistantEvent.Failed("Couldn't read that photo.")) }
@@ -177,14 +187,7 @@ class MlKitAgentAssistantService(
             rawKind(raw)?.let { emit(AssistantEvent.Raw(it)) }
             assistantEvent(raw)?.let { emit(it) }
         })
-    }.catch { e ->
-        // ML Kit has no check for image input, so a refusal is how the model says it can't take photos.
-        if (image != null && hasCode(e, GenAiException.ErrorCode.NOT_SUPPORTED)) emit(AssistantEvent.ImagesUnsupported)
-        when {
-            isMaxTurns(e) -> emit(AssistantEvent.TurnsExhausted(MAX_TURNS))
-            else -> friendlyError(e, image != null)?.let { emit(AssistantEvent.Failed(it)) } ?: throw e
-        }
-    }
+    }.mappingErrors(image)
 
     override fun confirmations(): Flow<Confirmation> = gate.requests()
 
@@ -198,16 +201,43 @@ class MlKitAgentAssistantService(
 
     override fun newChat() {
         gate.cancel()
-        runner?.close()
+        runner?.second?.close()
         runner = null
     }
 
     override fun close() {
         gate.cancel()
-        runner?.close()
+        runner?.second?.close()
         runner = null
-        client?.second?.close(); client = null
+        client.close()
     }
+}
+
+/** Failures the user can act on become [AssistantEvent.Failed] with plain words; others are rethrown. */
+internal fun Flow<AssistantEvent>.mappingErrors(image: String?) = catch { e ->
+    // ML Kit has no check for image input, so a refusal is how the model says it can't take photos.
+    if (image != null && hasCode(e, GenAiException.ErrorCode.NOT_SUPPORTED)) emit(AssistantEvent.ImagesUnsupported)
+    when {
+        isMaxTurns(e) -> emit(AssistantEvent.TurnsExhausted(MAX_TURNS))
+        else -> friendlyError(e, image != null)?.let { emit(AssistantEvent.Failed(it)) } ?: throw e
+    }
+}
+
+/** Forwards to the assistant the developer setting picks, the agent runner unless it says otherwise. */
+class ChosenAssistantService(
+    private val agent: AssistantService,
+    private val prompt: AssistantService,
+    private val backend: () -> AssistantBackend,
+) : AssistantService by agent {
+    private val current get() = if (backend() == AssistantBackend.Prompt) prompt else agent
+
+    override suspend fun availability() = current.availability()
+    override suspend fun toolNames() = current.toolNames()
+    override fun download() = current.download()
+    override fun ask(text: String, image: String?, history: List<ChatMessage>) = current.ask(text, image, history)
+
+    override fun newChat() { agent.newChat(); prompt.newChat() }
+    override fun close() { agent.close(); prompt.close() }
 }
 
 private fun rawKind(event: AgentEvent) = when (event) {

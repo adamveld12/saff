@@ -75,11 +75,16 @@ data class SearchSettings(
     val imagesModel: String? = null,
     /** The calendars the assistant may read; null means every visible one. */
     val calendarIds: Set<Long>? = null,
+    /** Which engine runs the assistant. */
+    val assistantBackend: AssistantBackend = AssistantBackend.Agent,
 )
 
 /** AICore's model tracks: Stable ships with the phone; Preview needs the AICore Developer Preview. */
 enum class ModelStage { Stable, Preview }
 enum class ModelSpeed { Fast, Full }
+
+/** What runs the assistant: ML Kit's agent runner, or our own chat loop on the Prompt API, which can continue a saved chat. */
+enum class AssistantBackend { Agent, Prompt }
 
 /** The engine's URL with %s for the query; null when web results are off or a custom URL lacks %s. */
 fun webTemplate(settings: SearchSettings) = (if (settings.engine == WebEngine.Custom) settings.customUrl else settings.engine.url).takeIf { settings.web && "%s" in it }
