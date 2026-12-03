@@ -153,6 +153,8 @@ sealed interface LauncherEvent {
     /** Locale changed: re-sort the current apps with an [order] built from the new locale. */
     data class LocaleChanged(val order: Comparator<Any>) : LauncherEvent
     data class Tick(val now: LocalDateTime) : LauncherEvent
+    /** A second of the track passed; [nowMillis] is elapsed-realtime millis. */
+    data class PositionTick(val nowMillis: Long) : LauncherEvent
     /** Swipe up on home: search opens on the Apps tab without the keyboard. */
     data object OpenAppsSearch : LauncherEvent
     /** Swipe down at the top of the results. */
@@ -300,6 +302,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         state.copy(collator = event.order, apps = sortApps(state.apps, event.order), reloadRequests = state.reloadRequests + 1)
     is LauncherEvent.WallpaperColorsChanged -> state.copy(darkText = event.darkText)
     is LauncherEvent.Tick -> state.copy(now = event.now)
+    is LauncherEvent.PositionTick -> state.copy(device = state.device.copy(nowMillis = event.nowMillis))
     LauncherEvent.OpenAppsSearch -> state.copy(searchOpen = true, searchFocus = state.settings.focusOnSwipe, searchTab = SearchTab.Apps, query = "", allAppsSeen = true)
     LauncherEvent.CloseSearch -> closeSearch(state)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
@@ -344,7 +347,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.Resumed -> state.copy(resumes = state.resumes + 1, visible = true, resumeCheck = state.permissionAsk != null)
     LauncherEvent.Paused -> state.copy(visible = false, listening = false, voiceLevel = 0f)
     // After a resume while asking: granted ends the ask (the walk-through goes on), anything else ends it all.
-    is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device, calendars = state.calendars.takeIf { event.device.canReadCalendar } ?: emptyList()).let {
+    // A drag in progress outlives a device read.
+    is LauncherEvent.DeviceStateChanged -> state.copy(device = event.device.copy(seeking = state.device.seeking), calendars = state.calendars.takeIf { event.device.canReadCalendar } ?: emptyList()).let {
         when {
             !it.resumeCheck -> it
             it.permissionAsk?.let { ask -> granted(ask, event.device) } == true -> askDone(it)

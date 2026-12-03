@@ -33,9 +33,12 @@ fun SSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     enabled: Boolean = true,
     compact: Boolean = false,
+    /** Called once when a touch that set the value ends. */
+    onValueChangeFinished: () -> Unit = {},
 ) {
     val pill = Saffron.shapes.pill
     val onChange by rememberUpdatedState(onValueChange)
+    val onFinished by rememberUpdatedState(onValueChangeFinished)
     val fraction = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(MIN_WEIGHT, 1f - MIN_WEIGHT)
     Box(
         modifier.dimWhen(!enabled).fillMaxWidth().height(if (compact) Saffron.sizes.sliderKnob else Saffron.sizes.touchTarget)
@@ -46,6 +49,7 @@ fun SSlider(
                     val down = awaitFirstDown()
                     set(down.position.x)
                     drag(down.id) { set(it.position.x); it.consume() }
+                    onFinished()
                 }
             },
         contentAlignment = Alignment.Center,

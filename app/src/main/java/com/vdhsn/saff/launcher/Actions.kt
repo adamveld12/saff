@@ -29,7 +29,8 @@ data class ControlButton(val id: String, val icon: ControlIcon, val description:
 /** What a control of a result row holds: a switch is on or off, a slider is at a fraction of 0..1, text is read-only, a status is text beside the title, buttons are pressed one at a time. */
 sealed interface ControlValue {
     data class Switch(val checked: Boolean) : ControlValue
-    data class Slider(val fraction: Float) : ControlValue
+    /** A disabled slider only shows [fraction]. */
+    data class Slider(val fraction: Float, val enabled: Boolean = true) : ControlValue
     data class Text(val text: String) : ControlValue
     data class Status(val text: String) : ControlValue
     /** One of [options] is at [selected]. */
@@ -39,6 +40,8 @@ sealed interface ControlValue {
     data class Art(val bitmap: Bitmap) : ControlValue
     /** What pressing a button of [Buttons] sets. */
     data class Press(val id: String) : ControlValue
+    /** A touch on a slider ended. */
+    data object Release : ControlValue
 }
 
 /** How the phone alerts: rings, only vibrates, or is silent. */
@@ -101,7 +104,23 @@ private fun soundEffectOf(args: Map<String, String>, device: DeviceState): Resul
 }
 
 /** What the active media player reports. */
-data class NowPlaying(val title: String, val artist: String, val playing: Boolean, val art: Bitmap? = null)
+data class NowPlaying(
+    val title: String, val artist: String, val playing: Boolean, val art: Bitmap? = null,
+    /** 0 when the player does not say. */
+    val durationMs: Long = 0,
+    /** [positionMs] was true at [updatedAt] (elapsed-realtime millis) and moves at [speed] while playing. */
+    val positionMs: Long = 0, val updatedAt: Long = 0, val speed: Float = 1f,
+    val canSeek: Boolean = false,
+)
+
+/** Where the track is at [nowMillis] (elapsed-realtime millis). */
+fun positionAt(track: NowPlaying, nowMillis: Long) =
+    (if (track.playing) track.positionMs + ((nowMillis - track.updatedAt) * track.speed).toLong() else track.positionMs).coerceIn(0, track.durationMs.coerceAtLeast(0))
+
+/** The seek bar, left out when the length is unknown; it shows the drag while there is one. */
+private fun seekPart(device: DeviceState) = device.nowPlaying?.takeIf { it.durationMs > 0 }?.let { track ->
+    ControlPart("seek", ControlValue.Slider(device.seeking ?: (positionAt(track, device.nowMillis) / track.durationMs.toFloat()), track.canSeek))
+}
 
 /** One control shown inline in an action's row; [key] names it within the action and [label] sits before it. */
 data class ControlPart(val key: String, val value: ControlValue, val label: String? = null)
@@ -320,11 +339,18 @@ val SEARCH_ACTIONS = listOf(
         params = listOf(ActionParam("command", "play, pause, toggle, next or previous; leave out to toggle", required = false)),
         control = {
             listOfNotNull(
-                it.nowPlaying?.let { track -> ControlPart("track", ControlValue.Text(trackText(track))) }, ControlPart("transport", mediaButtons(it)),
+                it.nowPlaying?.let { track -> ControlPart("track", ControlValue.Text(trackText(track))) }, seekPart(it), ControlPart("transport", mediaButtons(it)),
                 it.nowPlaying?.art?.let { art -> ControlPart("art", ControlValue.Art(art)) },
             )
         },
-        onControl = { key, value, device -> if (key == "transport" && value is ControlValue.Press) mediaEffect(value.id, device) else Result.failure(IllegalArgumentException("Now playing has no control $key")) },
+        onControl = { key, value, device ->
+            when {
+                key == "transport" && value is ControlValue.Press -> mediaEffect(value.id, device)
+                key == "seek" && value is ControlValue.Slider -> Result.success(ActionEffect.Scrub(value.fraction))
+                key == "seek" && value == ControlValue.Release -> device.seeking?.let { fraction -> device.nowPlaying?.let { Result.success(ActionEffect.SeekTo((fraction * it.durationMs).toLong())) } } ?: Result.success(ActionEffect.Scrub(null))
+                else -> Result.failure(IllegalArgumentException("Now playing has no control $key"))
+            }
+        },
     ) { args, device -> mediaEffect(args["command"] ?: "toggle", device) },
 )
 
@@ -372,6 +398,10 @@ data class DeviceState(
     /** Ids of the actions whose intent an installed app handles. */
     val resolvable: Set<String> = emptySet(),
     val canReadCalendar: Boolean = false,
+    /** Elapsed-realtime millis when this was read, and again at each tick while a track plays. */
+    val nowMillis: Long = 0,
+    /** Where the seek bar is being dragged to, 0..1; null when it is not. */
+    val seeking: Float? = null,
 )
 
 /** In the order the Search settings page walks through them. */
@@ -436,6 +466,9 @@ sealed interface ActionEffect {
     /** Intents to try in order; the first an app handles wins. */
     data class StartIntent(val attempts: List<IntentSpec>) : ActionEffect
     data class MediaKey(val code: Int) : ActionEffect
+    /** The seek bar is being dragged to [fraction] (0..1), or let go without anywhere to go (null); only the screen changes. */
+    data class Scrub(val fraction: Float?) : ActionEffect
+    data class SeekTo(val positionMs: Long) : ActionEffect
 }
 
 /** What to do for [action] with [args], else why it can't: names the required params that are missing. Does the action in place when the device allows it, else opens its panel or settings page. */
@@ -456,6 +489,8 @@ fun withEffect(device: DeviceState, effect: ActionEffect) = when (effect) {
     is ActionEffect.SetAutoRotate -> device.copy(autoRotate = effect.on)
     is ActionEffect.SetScreenTimeout -> device.copy(screenTimeoutMs = effect.millis)
     is ActionEffect.SetHaptics -> device.copy(hapticFeedback = effect.on)
+    is ActionEffect.Scrub -> device.copy(seeking = effect.fraction)
+    is ActionEffect.SeekTo -> device.copy(seeking = null, nowPlaying = device.nowPlaying?.copy(positionMs = effect.positionMs, updatedAt = device.nowMillis))
     else -> device
 }
 

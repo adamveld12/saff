@@ -88,6 +88,12 @@ class LauncherViewModel(
         viewModelScope.launch { assistant.confirmations().collect { send(LauncherEvent.Chat(ChatEvent.ConfirmRequested(it))) } }
         send(LauncherEvent.AllAppsSeenLoaded(hints.allAppsOpened()))
         viewModelScope.launch { whileVisible { clock.ticks() }.collect { send(LauncherEvent.Tick(it)) } }
+        // The seek bar moves a second at a time, only while searching with a track playing.
+        viewModelScope.launch {
+            _state.map { it.searchOpen && it.device.nowPlaying?.let { track -> track.playing && track.durationMs > 0 } == true }.distinctUntilChanged().collectLatest { moving ->
+                if (moving) whileVisible { clock.seconds() }.collect { send(LauncherEvent.PositionTick(it)) }
+            }
+        }
     }
 
     private var chatJob: Job? = null
@@ -206,7 +212,8 @@ class LauncherViewModel(
             LauncherEvent.Resumed -> graceJob?.cancel()
             LauncherEvent.RecentsCleared -> searchSettings.clearRecents()
             is LauncherEvent.ControlChanged -> SEARCH_ACTIONS.find { it.id == event.actionId }?.let { action ->
-                action.onControl(event.key, event.value, before.device).fold({ if (!actions.perform(it)) send(LauncherEvent.ActionFailed("Couldn't run ${action.label}")) }, { send(LauncherEvent.ActionFailed(it.message.orEmpty())) })
+                // A release means nothing to a control that does not wait for one, so it is not an error there.
+                action.onControl(event.key, event.value, before.device).fold({ if (!actions.perform(it)) send(LauncherEvent.ActionFailed("Couldn't run ${action.label}")) }, { if (event.value != ControlValue.Release) send(LauncherEvent.ActionFailed(it.message.orEmpty())) })
             }
             is LauncherEvent.ActionFailed -> viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             LauncherEvent.SaveFailed, LauncherEvent.SettingsLabelSaveFailed -> {
