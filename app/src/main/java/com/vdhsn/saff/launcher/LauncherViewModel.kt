@@ -82,6 +82,12 @@ class LauncherViewModel(
             }
         }
         checkModel()
+        // Only an assistant that is handed its history can carry on a chat after the process died.
+        launchIo {
+            if (searchSettings.settings().assistantBackend == AssistantBackend.Prompt) history.chats().first().firstOrNull()?.let { chat ->
+                history.load(chat.id)?.let { send(LauncherEvent.ChatRestored(chat.id, it, chat.startedAt)) }
+            }
+        }
         launchIo { images.sweep() }
         viewModelScope.launch { searchSettings.changes().collect { send(LauncherEvent.SearchSettingsLoaded(it)) } }
         viewModelScope.launch { searchSettings.recentsChanges().collect { send(LauncherEvent.RecentsChanged(it, clock.nowMillis())) } }
@@ -216,7 +222,7 @@ class LauncherViewModel(
             }
             is LauncherEvent.AppInfoRequested -> apps.openAppInfo(event.id)
             is LauncherEvent.SearchTabSelected -> ensureModel(state)
-            is LauncherEvent.ChatOpened -> launchIo { history.load(event.id)?.let { send(LauncherEvent.ChatLoaded(it)) } }
+            is LauncherEvent.ChatOpened -> launchIo { history.load(event.id)?.let { send(LauncherEvent.ChatLoaded(event.id, it)) } }
             is LauncherEvent.ChatDeleted -> launchSave { history.delete(event.id) }
             LauncherEvent.HistoryWiped -> launchSave { history.clear() }
             is LauncherEvent.PhotoShared -> launchIo {
