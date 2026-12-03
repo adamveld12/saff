@@ -172,7 +172,9 @@ sealed interface LauncherEvent {
     data class Chat(val event: ChatEvent) : LauncherEvent
     data class HistoryLoaded(val chats: List<ChatSummary>) : LauncherEvent
     data class ChatOpened(val id: Long) : LauncherEvent
-    data class ChatLoaded(val messages: List<ChatMessage>) : LauncherEvent
+    data class ChatLoaded(val id: Long, val messages: List<ChatMessage>) : LauncherEvent
+    /** The newest saved chat, loaded as the active chat when the launcher starts; [at] is when it began. */
+    data class ChatRestored(val id: Long, val messages: List<ChatMessage>, val at: Long) : LauncherEvent
     data class ChatDeleted(val id: Long) : LauncherEvent
     data class ActionClicked(val id: String) : LauncherEvent
     data class WebSearchRequested(val query: String) : LauncherEvent
@@ -272,6 +274,12 @@ private fun askDone(state: LauncherState) = if (state.walkThrough) ask(state, ne
 
 private fun closeSearch(state: LauncherState) = state.copy(searchOpen = false, query = "", listening = false, voiceLevel = 0f)
 
+/** The chat after [event]. A question asked while a saved chat is open carries that chat on, when the assistant does not keep the conversation itself. */
+private fun reducedChat(state: LauncherState, event: ChatEvent): ChatState {
+    val saved = state.viewed?.takeIf { event is ChatEvent.Submit && state.chat.messages.isEmpty() && state.settings.assistantBackend == AssistantBackend.Prompt }
+    return saved?.let { reduceChat(state.chat.copy(id = it.id, messages = it.messages), event) }?.takeIf { it.streaming } ?: reduceChat(state.chat, event)
+}
+
 /** [state] with [settings]; with no history kept, any saved chat open is gone. */
 private fun withSettings(state: LauncherState, settings: SearchSettings) = state.copy(
     settings = settings,
@@ -360,13 +368,14 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.SearchTabSelected -> state.copy(searchTab = event.tab, viewed = null)
     is LauncherEvent.HistoryLoaded -> state.copy(history = event.chats)
     is LauncherEvent.ChatOpened -> state
-    is LauncherEvent.ChatLoaded -> if (state.chat.messages.isNotEmpty()) state else state.copy(viewed = ChatState(messages = event.messages))
+    is LauncherEvent.ChatLoaded -> if (state.chat.messages.isNotEmpty()) state else state.copy(viewed = ChatState(id = event.id, messages = event.messages))
+    is LauncherEvent.ChatRestored -> if (state.chat.messages.isNotEmpty()) state else state.copy(chat = state.chat.copy(id = event.id, messages = event.messages, lastMessageAt = event.at))
     is LauncherEvent.ChatDeleted -> state.copy(history = state.history.filter { it.id != event.id })
     // A submitted question leaves the bar.
     // A new chat opens on the Assistant tab, and so does a question; tool cards of a saved chat toggle in it.
     is LauncherEvent.Chat -> when {
         event.event is ChatEvent.ToolToggled && state.viewed != null -> state.copy(viewed = reduceChat(state.viewed, event.event))
-        else -> reduceChat(state.chat, event.event).let { chat ->
+        else -> reducedChat(state, event.event).let { chat ->
             state.copy(chat = chat, settings = photoSettings(state, event.event), query = if (event.event is ChatEvent.Submit && accepted(state.chat, chat)) "" else state.query)
                 .let { if (event.event == ChatEvent.NewChat || event.event is ChatEvent.Submit && accepted(state.chat, chat)) it.copy(searchTab = SearchTab.Assistant, viewed = null) else it }
         }

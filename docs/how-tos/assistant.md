@@ -71,6 +71,15 @@ Below it, the **Calendar** card lists your calendars with checkboxes (after **Al
 
 ![The Assistant card in Search settings: Approvals, System prompt, Chat history, Resume chat, Retain multi-turn chats only and Wipe history.](images/assistant-settings.png)
 
+## Developer: assistant backend
+
+With dev mode on (**Search settings** → **Developer** → **Enable dev mode**), **Assistant backend** next to **Assistant model** picks what runs the assistant:
+
+- **Agent runner (ML Kit agent API)**: the default. All of Saffron's tools are available from the start.
+- **Prompt API (own chat loop, can continue saved chats)**: Saffron runs the chat itself on the ML Kit Prompt API, which has a small context of about 4,000 tokens. It starts with a few tools (search the web, search the launcher, list drawers and a tool finder) and loads others, such as timers, calendar or drawer editing, when you ask for them; they stay loaded for the rest of that chat. Older messages and tool results drop out of what the model sees when the chat gets long. With this backend, a saved chat you open can be continued by asking a new question, and the last chat comes back after Saffron restarts (**Resume chat** still decides whether opening search starts a new one).
+
+Changing the backend does not clear the current chat.
+
 ## Privacy
 
 Your prompts and the model's processing stay on your device. Saffron has no internet permission. Web searches hand your query to your browser and search engine. See the [privacy policy](../privacy).

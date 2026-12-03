@@ -18,6 +18,7 @@ import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.scrollFade
 import com.vdhsn.saff.designsystem.organisms.SHistoryItem
 import com.vdhsn.saff.designsystem.theme.Saffron
+import com.vdhsn.saff.launcher.AssistantBackend
 import com.vdhsn.saff.launcher.ChatEvent
 import com.vdhsn.saff.launcher.HistoryLimit
 import com.vdhsn.saff.launcher.LauncherEvent
@@ -43,7 +44,7 @@ private fun AssistantSaved(state: LauncherState, onEvent: (LauncherEvent) -> Uni
     val chats = visibleHistory(state.history, state.settings.historyLimit, state.query)
     if (viewed != null) Column(modifier) {
         Row(Modifier.padding(horizontal = Saffron.spacing.xl, vertical = Saffron.spacing.sm)) {
-            SText("Read-only · ", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
+            SText(if (state.settings.assistantBackend == AssistantBackend.Prompt) "Ask to continue \u00b7 " else "Read-only \u00b7 ", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
             SText("Start a new chat", Modifier.clickable { onEvent(LauncherEvent.Chat(ChatEvent.NewChat)) }, style = Saffron.typography.caption, color = Saffron.colors.accent)
         }
         AssistantChat(viewed, onEvent, Modifier.weight(1f))
