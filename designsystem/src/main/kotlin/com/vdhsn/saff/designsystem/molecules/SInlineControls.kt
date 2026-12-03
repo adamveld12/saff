@@ -46,11 +46,14 @@ sealed interface InlineControl {
     data class Slider(override val key: String, val value: Float, override val label: String? = null, val enabled: Boolean = true) : InlineControl
     /** One of [options] is [selected]. */
     data class Picker(override val key: String, val options: List<String>, val selected: Int, override val label: String? = null) : InlineControl
-    /** Read-only text on one line, centred, with a music note as tall as the lines at the start, such as the track playing. */
+    /** Read-only text on one line, centred, such as the track playing. */
     data class Text(override val key: String, val text: String, override val label: String? = null) : InlineControl
     /** A run of icon buttons on a line of their own, spread evenly across its width; pressing one reports its [InlineButton.id]. */
     data class Buttons(override val key: String, val buttons: List<InlineButton>, override val label: String? = null) : InlineControl
 }
+
+/** The tile at a row's trailing edge: [bitmap] when there is one, else a music note. */
+data class InlineArt(val bitmap: Bitmap?)
 
 enum class InlineIcon { Previous, Play, Pause, Next }
 
@@ -79,13 +82,11 @@ private fun lines(controls: List<InlineControl>) = controls.fold(emptyList<List<
 @Composable
 fun SInlineControls(
     controls: List<InlineControl>, onSwitch: (key: String, checked: Boolean) -> Unit, onSlider: (key: String, value: Float) -> Unit, onPick: (key: String, index: Int) -> Unit,
-    onButton: (key: String, id: String) -> Unit, modifier: Modifier = Modifier, art: Bitmap? = null, onSliderDone: (key: String) -> Unit = {},
+    onButton: (key: String, id: String) -> Unit, modifier: Modifier = Modifier, art: InlineArt? = null, onSliderDone: (key: String) -> Unit = {},
 ) =
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(Saffron.spacing.md)) {
         // A last line of buttons is laid out as tall as its touch targets, and shifted up by half the slack, so its icons end the whole slack sooner; the tiles end with the icons.
         val tile = Modifier.padding(bottom = if (controls.lastOrNull() is InlineControl.Buttons) Saffron.sizes.touchTarget - Saffron.sizes.icon else 0.dp).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
-        // A line of text is a track, marked with a music note as tall as all the lines.
-        if (controls.any { it is InlineControl.Text }) Image(painterResource(R.drawable.saffron_ic_music_note), null, tile, colorFilter = ColorFilter.tint(Saffron.colors.textSecondary))
         // One rhythm: a label sits `xs` above its control, and every line, with its label, sits `md` from the next.
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.md)) {
             lines(controls).forEach { line ->
@@ -115,7 +116,8 @@ fun SInlineControls(
             }
         }
         art?.let {
-            Image(it.asImageBitmap(), null, tile.clip(Saffron.shapes.md), contentScale = ContentScale.Crop)
+            if (it.bitmap != null) Image(it.bitmap.asImageBitmap(), null, tile.clip(Saffron.shapes.md), contentScale = ContentScale.Crop)
+            else Image(painterResource(R.drawable.saffron_ic_music_note), null, tile, colorFilter = ColorFilter.tint(Saffron.colors.accent))
         }
     }
 
@@ -137,16 +139,16 @@ fun SInlineControlsStates() = PreviewBackdrop {
     }
 }
 
-/** The Now playing row, without and with artwork; a paused track that its player won't let you seek has a bar that only shows the position. */
+/** The Now playing row, with a music note in place of missing artwork and with artwork; a paused track that its player won't let you seek has a bar that only shows the position. */
 @ShowkaseComposable(name = "SInlineControls now playing", group = "Molecules")
 @Preview(widthDp = 360)
 @Composable
 fun SInlineControlsNowPlayingStates() = PreviewBackdrop {
     Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.lg)) {
-        SInlineControls(nowPlaying("Pause", InlineIcon.Pause), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> })
-        SInlineControls(nowPlaying("Play", InlineIcon.Play, 0.7f, seekable = false), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> })
-        SInlineControls(nowPlaying("Pause", InlineIcon.Pause), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = previewArt())
-        SInlineControls(nowPlaying("Play", InlineIcon.Play, 0.7f, seekable = false), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = previewArt())
+        SInlineControls(nowPlaying("Pause", InlineIcon.Pause), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = InlineArt(null))
+        SInlineControls(nowPlaying("Play", InlineIcon.Play, 0.7f, seekable = false), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = InlineArt(null))
+        SInlineControls(nowPlaying("Pause", InlineIcon.Pause), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = InlineArt(previewArt()))
+        SInlineControls(nowPlaying("Play", InlineIcon.Play, 0.7f, seekable = false), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = InlineArt(previewArt()))
     }
 }
 
