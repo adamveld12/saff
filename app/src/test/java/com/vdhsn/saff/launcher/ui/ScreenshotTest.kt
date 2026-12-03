@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -68,9 +70,10 @@ class ScreenshotTest {
         SaffronTheme(content = content)
     }
 
-    private fun capture(name: String, scrollTo: String? = null, content: @Composable () -> Unit) {
+    private fun capture(name: String, scrollTo: String? = null, toEnd: Boolean = false, content: @Composable () -> Unit) {
         rule.setContent { Backdrop(content) }
         scrollTo?.let { rule.onNodeWithText(it).performScrollTo() }
+        if (toEnd) rule.onRoot().performTouchInput { swipeUp() }
         rule.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
@@ -127,11 +130,11 @@ class ScreenshotTest {
 
     private fun devSettings(backend: AssistantBackend) = availableState.copy(settings = SearchSettings(devMode = true, assistantBackend = backend))
 
-    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun devSettingsAgent() = capture("dev-settings-agent", scrollTo = "Prompt API (own chat loop, can continue saved chats)") {
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun devSettingsAgent() = capture("dev-settings-agent", scrollTo = "Prompt API (own chat loop, can continue saved chats)", toEnd = true) {
         SaffronTheme { SearchSettingsScreen(devSettings(AssistantBackend.Agent), {}) }
     }
 
-    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun devSettingsPrompt() = capture("dev-settings-prompt", scrollTo = "Prompt API (own chat loop, can continue saved chats)") {
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun devSettingsPrompt() = capture("dev-settings-prompt", scrollTo = "Prompt API (own chat loop, can continue saved chats)", toEnd = true) {
         SaffronTheme { SearchSettingsScreen(devSettings(AssistantBackend.Prompt), {}) }
     }
 
