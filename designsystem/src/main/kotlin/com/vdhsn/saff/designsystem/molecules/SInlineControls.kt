@@ -3,6 +3,7 @@ package com.vdhsn.saff.designsystem.molecules
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -23,10 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.airbnb.android.showkase.annotation.ShowkaseComposable
 import com.vdhsn.saff.designsystem.R
+import com.vdhsn.saff.designsystem.atoms.SIcon
 import com.vdhsn.saff.designsystem.atoms.SIconButton
 import com.vdhsn.saff.designsystem.atoms.SSlider
 import com.vdhsn.saff.designsystem.atoms.SText
@@ -44,7 +47,7 @@ sealed interface InlineControl {
     data class Slider(override val key: String, val value: Float, override val label: String? = null) : InlineControl
     /** One of [options] is [selected]. */
     data class Picker(override val key: String, val options: List<String>, val selected: Int, override val label: String? = null) : InlineControl
-    /** Read-only text on one line, such as the track playing. */
+    /** Read-only text on one line, centred and marked with a music note icon at the start, such as the track playing. */
     data class Text(override val key: String, val text: String, override val label: String? = null) : InlineControl
     /** A run of icon buttons on a line of their own, spread evenly across its width; pressing one reports its [InlineButton.id]. */
     data class Buttons(override val key: String, val buttons: List<InlineButton>, override val label: String? = null) : InlineControl
@@ -95,7 +98,11 @@ fun SInlineControls(
                                 }
                                 is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f), compact = true)
                                 is InlineControl.Picker -> SSegmentedControl(control.options, control.selected, { onPick(control.key, it) }, Modifier.weight(1f))
-                                is InlineControl.Text -> SText(control.text, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                is InlineControl.Text -> Box(Modifier.weight(1f), Alignment.CenterStart) {
+                                    SIcon(painterResource(R.drawable.saffron_ic_music_note), null, tint = Saffron.colors.textSecondary, size = Saffron.sizes.iconSm)
+                                    // Centred over the full span, with room each side for the note icon.
+                                    SText(control.text, Modifier.fillMaxWidth().padding(horizontal = Saffron.sizes.iconSm + Saffron.spacing.sm), Saffron.typography.body.copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                                 is InlineControl.Buttons -> Row(
                                     // The icons, not their touch targets, are a line's gap from the text above; the buttons spread evenly across the full width.
                                     Modifier.weight(1f).offset(y = (Saffron.sizes.icon - Saffron.sizes.touchTarget) / 2), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
