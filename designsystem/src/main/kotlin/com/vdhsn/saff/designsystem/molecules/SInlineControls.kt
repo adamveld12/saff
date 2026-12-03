@@ -1,6 +1,18 @@
 package com.vdhsn.saff.designsystem.molecules
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +49,12 @@ sealed interface InlineControl {
     data class Buttons(override val key: String, val buttons: List<InlineButton>, override val label: String? = null) : InlineControl
 }
 
+/** The picture beside a row's lines: pixels already in hand, or a [Link] to load. */
+sealed interface InlineArt {
+    data class Pixels(val bitmap: Bitmap) : InlineArt
+    data class Link(val uri: String) : InlineArt
+}
+
 enum class InlineIcon { Previous, Play, Pause, Next }
 
 data class InlineButton(val id: String, val icon: InlineIcon, val description: String)
@@ -57,38 +75,48 @@ private fun lines(controls: List<InlineControl>) = controls.fold(emptyList<List<
 
 /**
  * The controls of a result row, one line per slider, picker, text or run of buttons, every line centred vertically with one gap between parts and lines.
+ * [art] is a square tile at the trailing edge, as tall as all the lines together; without it the lines take the full width.
  * A slider's or picker's label sits above it, so they start and end on the same edges line after line. They take the width left; switches and their labels keep their size and end at the trailing edge.
  */
 @Composable
 fun SInlineControls(
     controls: List<InlineControl>, onSwitch: (key: String, checked: Boolean) -> Unit, onSlider: (key: String, value: Float) -> Unit, onPick: (key: String, index: Int) -> Unit,
-    onButton: (key: String, id: String) -> Unit, modifier: Modifier = Modifier,
+    onButton: (key: String, id: String) -> Unit, modifier: Modifier = Modifier, art: InlineArt? = null,
 ) =
-    // One rhythm: a label sits `xs` above its control, and every line, with its label, sits `md` from the next.
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.md)) {
-        lines(controls).forEach { line ->
-            Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.xs)) {
-                // A slider's or picker's label sits above it so every one starts and ends on the same edges; a switch's label sits before it.
-                line.first().takeIf(::startsLine)?.label?.let { SText(it, style = Saffron.typography.caption) }
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Saffron.spacing.sm), Alignment.CenterVertically) {
-                    if (!startsLine(line.first())) Spacer(Modifier.weight(1f))
-                    line.forEach { control ->
-                        when (control) {
-                            is InlineControl.Switch -> {
-                                control.label?.let { SText(it, style = Saffron.typography.caption) }
-                                SToggle(control.checked, { onSwitch(control.key, it) })
-                            }
-                            is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f), compact = true)
-                            is InlineControl.Picker -> SSegmentedControl(control.options, control.selected, { onPick(control.key, it) }, Modifier.weight(1f))
-                            is InlineControl.Text -> SText(control.text, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            is InlineControl.Buttons -> Row(
-                                // The icons, not their touch targets, are a line's gap from the text above; the buttons spread evenly across the full width.
-                                Modifier.weight(1f).offset(y = (Saffron.sizes.icon - Saffron.sizes.touchTarget) / 2), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                                control.buttons.forEach { SIconButton(painterResource(iconOf(it.icon)), it.description, { onButton(control.key, it.id) }, bare = true) }
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(Saffron.spacing.md)) {
+        // One rhythm: a label sits `xs` above its control, and every line, with its label, sits `md` from the next.
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.md)) {
+            lines(controls).forEach { line ->
+                Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.xs)) {
+                    // A slider's or picker's label sits above it so every one starts and ends on the same edges; a switch's label sits before it.
+                    line.first().takeIf(::startsLine)?.label?.let { SText(it, style = Saffron.typography.caption) }
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Saffron.spacing.sm), Alignment.CenterVertically) {
+                        if (!startsLine(line.first())) Spacer(Modifier.weight(1f))
+                        line.forEach { control ->
+                            when (control) {
+                                is InlineControl.Switch -> {
+                                    control.label?.let { SText(it, style = Saffron.typography.caption) }
+                                    SToggle(control.checked, { onSwitch(control.key, it) })
+                                }
+                                is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f), compact = true)
+                                is InlineControl.Picker -> SSegmentedControl(control.options, control.selected, { onPick(control.key, it) }, Modifier.weight(1f))
+                                is InlineControl.Text -> SText(control.text, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                is InlineControl.Buttons -> Row(
+                                    // The icons, not their touch targets, are a line's gap from the text above; the buttons spread evenly across the full width.
+                                    Modifier.weight(1f).offset(y = (Saffron.sizes.icon - Saffron.sizes.touchTarget) / 2), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                    control.buttons.forEach { SIconButton(painterResource(iconOf(it.icon)), it.description, { onButton(control.key, it.id) }, bare = true) }
+                                }
                             }
                         }
                     }
                 }
+            }
+        }
+        art?.let {
+            val tile = Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true).clip(Saffron.shapes.md)
+            when (it) {
+                is InlineArt.Pixels -> Image(it.bitmap.asImageBitmap(), null, tile, contentScale = ContentScale.Crop)
+                is InlineArt.Link -> AsyncImage(it.uri, null, tile, contentScale = ContentScale.Crop)
             }
         }
     }
@@ -122,5 +150,20 @@ fun SInlineControlsStates() = PreviewBackdrop {
             ),
             { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> },
         )
+        SInlineControls(nowPlaying("Pause", InlineIcon.Pause), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = InlineArt.Pixels(previewArt()))
+        SInlineControls(nowPlaying("Play", InlineIcon.Play), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = InlineArt.Pixels(previewArt()))
     }
+}
+
+private fun nowPlaying(toggle: String, icon: InlineIcon) = listOf(
+    InlineControl.Text("track", "Blinding Lights \u2014 The Weeknd"),
+    InlineControl.Buttons("transport", listOf(InlineButton("previous", InlineIcon.Previous, "Previous"), InlineButton("toggle", icon, toggle), InlineButton("next", InlineIcon.Next, "Next"))),
+)
+
+/** A generated cover: a diagonal sweep from the accent to the backdrop. */
+@Composable
+private fun previewArt(): Bitmap {
+    val from = Saffron.colors.accent
+    val to = Saffron.colors.surfaceGlassStrong
+    return Bitmap.createBitmap(IntArray(64 * 64) { lerp(from, to, (it % 64 + it / 64) / 126f).toArgb() }, 64, 64, Bitmap.Config.ARGB_8888)
 }

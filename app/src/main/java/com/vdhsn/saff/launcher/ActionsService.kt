@@ -127,8 +127,14 @@ class SystemActionsService(private val context: Context) : ActionsService {
     private fun List<MediaController>.primary() = firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: firstOrNull()
 
     private fun MediaController.nowPlaying() = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.let {
-        NowPlaying(it, metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), playbackState?.state == PlaybackState.STATE_PLAYING)
+        NowPlaying(it, metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), playbackState?.state == PlaybackState.STATE_PLAYING, metadata?.art())
     }
+
+    /** A bitmap when the player gave one; else the first URI it gave. */
+    private fun MediaMetadata.art() =
+        listOf(MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON).firstNotNullOfOrNull { getBitmap(it) }?.let(Artwork::Pixels)
+            ?: listOf(MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
+                .firstNotNullOfOrNull { getString(it)?.takeIf(String::isNotBlank) }?.let(Artwork::Link)
 
     // Kept for as long as the app lives: a fresh proxy connects too late for a one-off read of the state.
     private val bluetoothProxies = ConcurrentHashMap<Int, BluetoothProfile>()

@@ -15,6 +15,7 @@ profileinstaller = "1.4.1"
 konsist = "0.18.1"
 lint = "32.5.3"  # AGP 9.5.3 + 23: the lint API the build runs with.
 showkase = "1.0.5"
+coil = "3.6.3"
 previewScanner = "0.10.1"
 appfunctions = "1.0.0-alpha13"  # The pairing genai-agent 1.0.0-alpha1 is documented with; it calls into AppFunctions directly.
 
@@ -41,6 +42,7 @@ roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = 
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 composable-preview-scanner = { module = "io.github.sergio-sastre.ComposablePreviewScanner:android", version.ref = "previewScanner" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 showkase = { module = "com.airbnb.android:showkase", version.ref = "showkase" }
 showkase-processor = { module = "com.airbnb.android:showkase-processor", version.ref = "showkase" }
 lint-api = { module = "com.android.tools.lint:lint-api", version.ref = "lint" }
