@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -17,7 +18,7 @@ import com.vdhsn.saff.designsystem.R
 import com.vdhsn.saff.designsystem.preview.PreviewBackdrop
 import com.vdhsn.saff.designsystem.theme.Saffron
 
-/** A square glass tile, or just the icon when [bare]; [active] lights the icon in the accent. */
+/** A glass tile in [shape], or just the icon when [bare]; [active] lights the icon in the accent. */
 @Composable
 fun SIconButton(
     painter: Painter,
@@ -27,8 +28,8 @@ fun SIconButton(
     active: Boolean = false,
     enabled: Boolean = true,
     bare: Boolean = false,
+    shape: Shape = Saffron.shapes.md,
 ) {
-    val shape = Saffron.shapes.md
     Box(
         modifier.dimWhen(!enabled).size(Saffron.sizes.touchTarget)
             .then(if (active && enabled) Modifier.glow(shape) else Modifier)

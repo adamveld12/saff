@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.vdhsn.saff.designsystem.theme.SaffronTheme
 import com.vdhsn.saff.launcher.AppEntry
+import com.vdhsn.saff.launcher.AssistantBackend
 import com.vdhsn.saff.launcher.AppId
 import com.vdhsn.saff.launcher.CalendarInfo
 import com.vdhsn.saff.launcher.ChatMessage
@@ -122,6 +123,16 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w411dp-h1300dp-xxhdpi") fun assistantSettings() = capture("assistant-settings", scrollTo = "Developer") {
         SaffronTheme { SearchSettingsScreen(availableState, {}) }
+    }
+
+    private fun devSettings(backend: AssistantBackend) = availableState.copy(settings = SearchSettings(devMode = true, assistantBackend = backend))
+
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun devSettingsAgent() = capture("dev-settings-agent", scrollTo = "Prompt API (own chat loop, can continue saved chats)") {
+        SaffronTheme { SearchSettingsScreen(devSettings(AssistantBackend.Agent), {}) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun devSettingsPrompt() = capture("dev-settings-prompt", scrollTo = "Prompt API (own chat loop, can continue saved chats)") {
+        SaffronTheme { SearchSettingsScreen(devSettings(AssistantBackend.Prompt), {}) }
     }
 
     @Test @Config(qualifiers = "w411dp-h1300dp-xxhdpi") fun calendarsGranted() = capture("calendars", scrollTo = "Developer") {
