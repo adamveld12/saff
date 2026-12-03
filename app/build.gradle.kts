@@ -85,6 +85,7 @@ dependencies {
     implementation(libs.profileinstaller)
     ksp(libs.room.compiler)
     implementation(libs.mlkit.genai.agent)
+    implementation(libs.mlkit.genai.prompt)
     implementation(libs.appfunctions)
     ksp(libs.appfunctions.compiler)
     testImplementation(libs.junit)

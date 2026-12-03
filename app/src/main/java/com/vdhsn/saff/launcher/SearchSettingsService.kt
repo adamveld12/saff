@@ -39,6 +39,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         prefs.getString("hot_bar", "").orEmpty().split(",").mapNotNull(::parseAppId), prefs.getBoolean("hot_bar_add", true),
         prefs.getBoolean("focus_on_swipe", true), prefs.getBoolean("images_supported", true), prefs.getString("images_model", null),
         prefs.getString("calendar_ids", null)?.split(",")?.mapNotNull { it.toLongOrNull() }?.toSet(),
+        prefs.enum("assistant_backend", AssistantBackend.Agent),
     )
 
     // Read when collected, not when notified, so a stale value can't overwrite a newer save; recents writes are ignored.
@@ -61,7 +62,7 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         .putString("assistant_approval", settings.assistantApproval.name).putString("assistant_prompt", settings.assistantPrompt).putBoolean("dev_mode", settings.devMode)
         .putString("model_stage", settings.modelStage.name).putString("model_speed", settings.modelSpeed.name).putString("history_limit", settings.historyLimit.name).putBoolean("multi_turn_only", settings.multiTurnOnly).putString("chat_resume", settings.chatResume.name)
         .putString("hot_bar", settings.hotBar.joinToString(",") { "${it.component.flattenToString()}|${it.userSerial}" }).putBoolean("hot_bar_add", settings.hotBarAdd).putBoolean("focus_on_swipe", settings.focusOnSwipe).putBoolean("images_supported", settings.imagesSupported).putString("images_model", settings.imagesModel)
-        .putString("calendar_ids", settings.calendarIds?.joinToString(","))
+        .putString("calendar_ids", settings.calendarIds?.joinToString(",")).putString("assistant_backend", settings.assistantBackend.name)
         .apply()
 
     // One "component|userSerial|t1,t2,..." entry per app. An old "component|userSerial|time|count" entry becomes that many launches at its time.

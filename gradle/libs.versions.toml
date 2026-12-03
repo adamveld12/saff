@@ -8,6 +8,7 @@ coroutines = "1.11.0"
 room = "2.8.5"
 ksp = "2.3.14"
 mlkitAgent = "1.0.0-alpha1"
+mlkitPrompt = "1.0.0-beta5"  # What genai-agent 1.0.0-alpha1 depends on; the prompt API is used directly by the own-loop assistant.
 roborazzi = "1.79.0"
 robolectric = "4.18.1"
 junit = "4.13.2"
@@ -31,6 +32,7 @@ coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-androi
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 mlkit-genai-agent = { module = "com.google.mlkit:genai-agent", version.ref = "mlkitAgent" }
+mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkitPrompt" }
 appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
 appfunctions-compiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appfunctions" }
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }

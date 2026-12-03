@@ -331,7 +331,7 @@ fun visibleItems(chat: ChatState): List<ChatItem> {
 fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error, stoppedText(chat)).count { it != null } + visibleItems(chat).size + if (thinking(chat)) 1 else 0
 
 /** The chosen on-device model differs between [before] and [after]. */
-fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelStage != after.modelStage || before.modelSpeed != after.modelSpeed
+fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelStage != after.modelStage || before.modelSpeed != after.modelSpeed || before.assistantBackend != after.assistantBackend
 
 /** A submitted question started a reply: streaming flipped on. */
 fun accepted(before: ChatState, after: ChatState) = !before.streaming && after.streaming
@@ -449,9 +449,12 @@ fun applySetting(settings: SearchSettings, name: String, value: String): Result<
 
 private val contextTime = java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d yyyy, h:mm a")
 
+/** The date and time, for the assistant's instructions. */
+fun timeContext(now: java.time.LocalDateTime) = "Now: ${now.format(contextTime)}."
+
 /** The date, time and every drawer with its apps, for the assistant's instructions and each question. */
 fun assistantContext(now: java.time.LocalDateTime, drawers: List<DrawerContent>, apps: List<AppEntry>) =
-    "Now: ${now.format(contextTime)}. Drawers: " + drawers.joinToString("; ") { describeDrawer(it, apps) }.ifEmpty { "none" } + "."
+    timeContext(now) + " Drawers: " + drawers.joinToString("; ") { describeDrawer(it, apps) }.ifEmpty { "none" } + "."
 
 /** [question] with the current [context] in front, since the agent's instructions are fixed for the whole chat. */
 fun withContext(context: String, question: String) = "[$context]\n$question"

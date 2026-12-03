@@ -260,7 +260,7 @@ class LauncherViewModel(
                     val photo = state.chat.sentImage
                     chatJob = viewModelScope.launch {
                         try {
-                            assistant.ask(questionText(state.chat.messages.last { it.fromUser }.text), photo).collect { send(LauncherEvent.Chat(chatEventOf(it))) }
+                            assistant.ask(questionText(state.chat.messages.last { it.fromUser }.text), photo, state.chat.messages.dropLast(1)).collect { send(LauncherEvent.Chat(chatEventOf(it))) }
                             // Kept until the answer is done, so Retry after an interruption can still read it.
                             photo?.let(images::discard)
                             send(LauncherEvent.Chat(ChatEvent.Done))

@@ -64,7 +64,12 @@ class MainActivity : ComponentActivity() {
                     actions,
                     searchSettings,
                     SpeechVoiceService(applicationContext),
-                    MlKitAgentAssistantService(applicationContext, confirmations) { searchSettings.settings().let { it.modelStage to it.modelSpeed } },
+                    ModelClient { searchSettings.settings().let { it.modelStage to it.modelSpeed } }.let { model ->
+                        ChosenAssistantService(
+                            MlKitAgentAssistantService(applicationContext, confirmations, model),
+                            MlKitPromptAssistantService(applicationContext, confirmations, model),
+                        ) { searchSettings.settings().assistantBackend }
+                    },
                     history,
                     catalogService(applicationContext),
                     images,
