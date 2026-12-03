@@ -33,7 +33,7 @@ sealed interface InlineControl {
     data class Picker(override val key: String, val options: List<String>, val selected: Int, override val label: String? = null) : InlineControl
     /** Read-only text on one line, such as the track playing. */
     data class Text(override val key: String, val text: String, override val label: String? = null) : InlineControl
-    /** A run of icon buttons on a line of their own, from the leading edge; pressing one reports its [InlineButton.id]. */
+    /** A run of icon buttons on a line of their own, spread evenly across its width; pressing one reports its [InlineButton.id]. */
     data class Buttons(override val key: String, val buttons: List<InlineButton>, override val label: String? = null) : InlineControl
 }
 
@@ -82,8 +82,8 @@ fun SInlineControls(
                             is InlineControl.Picker -> SSegmentedControl(control.options, control.selected, { onPick(control.key, it) }, Modifier.weight(1f))
                             is InlineControl.Text -> SText(control.text, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             is InlineControl.Buttons -> Row(
-                                // The first icon, not its touch target, sits on the leading edge, and the icons, not their touch targets, are a line's gap from the text above.
-                                Modifier.offset(x = (Saffron.sizes.icon - Saffron.sizes.touchTarget) / 2, y = (Saffron.sizes.icon - Saffron.sizes.touchTarget) / 2), horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.xl), verticalAlignment = Alignment.CenterVertically) {
+                                // The icons, not their touch targets, are a line's gap from the text above; the buttons spread evenly across the full width.
+                                Modifier.weight(1f).offset(y = (Saffron.sizes.icon - Saffron.sizes.touchTarget) / 2), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                                 control.buttons.forEach { SIconButton(painterResource(iconOf(it.icon)), it.description, { onButton(control.key, it.id) }, bare = true) }
                             }
                         }
