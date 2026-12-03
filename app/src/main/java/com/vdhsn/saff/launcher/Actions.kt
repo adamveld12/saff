@@ -36,7 +36,7 @@ sealed interface ControlValue {
     data class Picker(val options: List<String>, val selected: Int) : ControlValue
     data class Buttons(val buttons: List<ControlButton>) : ControlValue
     /** A picture shown beside the row's lines, not a control. */
-    data class Art(val art: Artwork) : ControlValue
+    data class Art(val bitmap: Bitmap) : ControlValue
     /** What pressing a button of [Buttons] sets. */
     data class Press(val id: String) : ControlValue
 }
@@ -100,14 +100,8 @@ private fun soundEffectOf(args: Map<String, String>, device: DeviceState): Resul
     }
 }
 
-/** A track's cover: the pixels the player handed over, or a URI to load when it only gave one. */
-sealed interface Artwork {
-    data class Pixels(val bitmap: Bitmap) : Artwork
-    data class Link(val uri: String) : Artwork
-}
-
 /** What the active media player reports. */
-data class NowPlaying(val title: String, val artist: String, val playing: Boolean, val art: Artwork? = null)
+data class NowPlaying(val title: String, val artist: String, val playing: Boolean, val art: Bitmap? = null)
 
 /** One control shown inline in an action's row; [key] names it within the action and [label] sits before it. */
 data class ControlPart(val key: String, val value: ControlValue, val label: String? = null)

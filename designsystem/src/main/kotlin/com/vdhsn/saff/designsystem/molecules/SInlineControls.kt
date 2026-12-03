@@ -7,12 +7,13 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,12 +50,6 @@ sealed interface InlineControl {
     data class Buttons(override val key: String, val buttons: List<InlineButton>, override val label: String? = null) : InlineControl
 }
 
-/** The picture beside a row's lines: pixels already in hand, or a [Link] to load. */
-sealed interface InlineArt {
-    data class Pixels(val bitmap: Bitmap) : InlineArt
-    data class Link(val uri: String) : InlineArt
-}
-
 enum class InlineIcon { Previous, Play, Pause, Next }
 
 data class InlineButton(val id: String, val icon: InlineIcon, val description: String)
@@ -81,7 +76,7 @@ private fun lines(controls: List<InlineControl>) = controls.fold(emptyList<List<
 @Composable
 fun SInlineControls(
     controls: List<InlineControl>, onSwitch: (key: String, checked: Boolean) -> Unit, onSlider: (key: String, value: Float) -> Unit, onPick: (key: String, index: Int) -> Unit,
-    onButton: (key: String, id: String) -> Unit, modifier: Modifier = Modifier, art: InlineArt? = null,
+    onButton: (key: String, id: String) -> Unit, modifier: Modifier = Modifier, art: Bitmap? = null,
 ) =
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(Saffron.spacing.md)) {
         // One rhythm: a label sits `xs` above its control, and every line, with its label, sits `md` from the next.
@@ -113,11 +108,9 @@ fun SInlineControls(
             }
         }
         art?.let {
-            val tile = Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true).clip(Saffron.shapes.md)
-            when (it) {
-                is InlineArt.Pixels -> Image(it.bitmap.asImageBitmap(), null, tile, contentScale = ContentScale.Crop)
-                is InlineArt.Link -> AsyncImage(it.uri, null, tile, contentScale = ContentScale.Crop)
-            }
+            // A last line of buttons is laid out as tall as its touch targets, and shifted up by half the slack, so its icons end the whole slack sooner; the tile ends with the icons.
+            val tile = Modifier.padding(bottom = if (controls.lastOrNull() is InlineControl.Buttons) Saffron.sizes.touchTarget - Saffron.sizes.icon else 0.dp).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true).clip(Saffron.shapes.md)
+            Image(it.asImageBitmap(), null, tile, contentScale = ContentScale.Crop)
         }
     }
 
@@ -150,8 +143,8 @@ fun SInlineControlsStates() = PreviewBackdrop {
             ),
             { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> },
         )
-        SInlineControls(nowPlaying("Pause", InlineIcon.Pause), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = InlineArt.Pixels(previewArt()))
-        SInlineControls(nowPlaying("Play", InlineIcon.Play), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = InlineArt.Pixels(previewArt()))
+        SInlineControls(nowPlaying("Pause", InlineIcon.Pause), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = previewArt())
+        SInlineControls(nowPlaying("Play", InlineIcon.Play), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = previewArt())
     }
 }
 
