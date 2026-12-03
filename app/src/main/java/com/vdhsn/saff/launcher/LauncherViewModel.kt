@@ -41,6 +41,7 @@ class LauncherViewModel(
     private val assistant: AssistantService,
     private val history: ChatHistoryService,
     private val catalog: CatalogService,
+    private val eval: EvalService,
     private val images: ImageService,
     private val calendar: CalendarService,
     wallpaper: WallpaperService,
@@ -254,6 +255,7 @@ class LauncherViewModel(
                 if (device.canReadCalendar) loadCalendars()
             }
             LauncherEvent.CatalogRequested -> catalog.open()
+            LauncherEvent.EvalRequested -> if (!before.eval.running) viewModelScope.launch { send(LauncherEvent.EvalFinished(eval.run(EVAL_CASES.map { it.request }))) }
             LauncherEvent.WebsiteRequested -> if (!systemApps.openUrl(WEBSITE_URL)) send(LauncherEvent.ActionFailed("No browser found"))
             LauncherEvent.SearchSettingsRequested -> {
                 if (state.chat.model == ModelStatus.Unavailable) checkModel()

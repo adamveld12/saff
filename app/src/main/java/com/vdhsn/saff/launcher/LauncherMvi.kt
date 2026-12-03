@@ -45,6 +45,8 @@ data class LauncherState(
     val resumeCheck: Boolean = false,
     /** The Search settings page is open. */
     val searchSettingsOpen: Boolean = false,
+    /** Dev mode: the assistant eval and its last results. */
+    val eval: EvalState = EvalState(),
     /** Text typed in the search bar; cleared whenever search closes. */
     val query: String = "",
     val device: DeviceState = DeviceState(),
@@ -190,6 +192,9 @@ sealed interface LauncherEvent {
     /** Dev mode: look at the assistant model again. */
     data object ModelCheckRequested : LauncherEvent
     data object CatalogRequested : LauncherEvent
+    /** Dev mode: run the assistant eval; [EvalFinished] brings the calls it recorded. */
+    data object EvalRequested : LauncherEvent
+    data class EvalFinished(val run: EvalRun) : LauncherEvent
     data object WebsiteRequested : LauncherEvent
     data class SearchSettingsChanged(val settings: SearchSettings) : LauncherEvent
     /** The stored settings changed elsewhere, e.g. by the assistant; nothing to store. */
@@ -332,6 +337,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         if (event.granted) askDone(it) else ask(it, null, false)
     }
     is LauncherEvent.WebSearchRequested, LauncherEvent.ModelCheckRequested, LauncherEvent.CatalogRequested, LauncherEvent.WebsiteRequested -> state
+    LauncherEvent.EvalRequested -> state.copy(eval = state.eval.copy(running = true))
+    is LauncherEvent.EvalFinished -> state.copy(eval = EvalState(false, scoreEval(EVAL_CASES, event.run.calls), wordCount(PROMPT_INSTRUCTIONS), event.run.promptTokens))
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     is LauncherEvent.SearchSettingsChanged -> withSettings(state, event.settings)
     is LauncherEvent.SearchSettingsLoaded -> withSettings(state, event.settings)

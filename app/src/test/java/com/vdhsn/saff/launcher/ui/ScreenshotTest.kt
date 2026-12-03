@@ -26,6 +26,10 @@ import com.vdhsn.saff.launcher.HistoryLimit
 import com.vdhsn.saff.launcher.SearchSettings
 import com.vdhsn.saff.launcher.SearchTab
 import com.vdhsn.saff.launcher.ChatState
+import com.vdhsn.saff.launcher.EVAL_CASES
+import com.vdhsn.saff.launcher.EvalState
+import com.vdhsn.saff.launcher.Turn
+import com.vdhsn.saff.launcher.scoreEval
 import com.vdhsn.saff.launcher.DrawerAppsEvent
 import com.vdhsn.saff.launcher.DrawerContent
 import com.vdhsn.saff.launcher.DrawerLayout
@@ -136,6 +140,18 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun devSettingsPrompt() = capture("dev-settings-prompt", scrollTo = "Prompt API (own chat loop, can continue saved chats)", toEnd = true) {
         SaffronTheme { SearchSettingsScreen(devSettings(AssistantBackend.Prompt), {}) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h2400dp-xxhdpi") fun assistantEval() = capture("assistant-eval", scrollTo = "Run assistant eval", toEnd = true) {
+        fun call(name: String, vararg args: Pair<String, String>) = Turn.Call("c", name, args.toMap())
+        val calls = listOf(
+            call("deviceAction", "request" to "torch", "args" to "{\"on\":\"true\"}"), call("deviceAction", "request" to "torch", "args" to "{\"on\":\"false\"}"), call("deviceAction", "request" to "brightness"),
+            call("deviceAction", "request" to "volume", "args" to "{\"level\":\"30\"}"), call("deviceAction", "request" to "ringer", "args" to "{\"mode\":\"silent\"}"), call("deviceAction", "request" to "do not disturb"),
+            call("deviceAction", "request" to "navigate", "args" to "{\"destination\":\"home\"}"), null, call("deviceAction", "request" to "text", "args" to "{\"message\":\"I am late\"}"),
+            call("deviceAction", "request" to "music", "args" to "{\"command\":\"pause\"}"), call("openApp", "app" to "Spotify"), call("openWebSearch", "query" to "who won the game last night"),
+            call("searchTools", "query" to "timer"), call("searchTools", "query" to "events"), call("searchTools", "query" to "drawer"),
+        )
+        SaffronTheme { SearchSettingsScreen(devSettings(AssistantBackend.Prompt).copy(eval = EvalState(false, scoreEval(EVAL_CASES, calls), 410, 1650)), {}) }
     }
 
     @Test @Config(qualifiers = "w411dp-h1300dp-xxhdpi") fun calendarsGranted() = capture("calendars", scrollTo = "Developer") {

@@ -54,7 +54,10 @@ class MainActivity : ComponentActivity() {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                with(application as SaffApp) { LauncherViewModel(
+                with(application as SaffApp) {
+                    val model = ModelClient { searchSettings.settings().let { it.modelStage to it.modelSpeed } }
+                    val prompt = MlKitPromptAssistantService(applicationContext, confirmations, model)
+                    LauncherViewModel(
                     apps,
                     drawers,
                     widgets,
@@ -64,19 +67,16 @@ class MainActivity : ComponentActivity() {
                     actions,
                     searchSettings,
                     SpeechVoiceService(applicationContext),
-                    ModelClient { searchSettings.settings().let { it.modelStage to it.modelSpeed } }.let { model ->
-                        ChosenAssistantService(
-                            MlKitAgentAssistantService(applicationContext, confirmations, model),
-                            MlKitPromptAssistantService(applicationContext, confirmations, model),
-                        ) { searchSettings.settings().assistantBackend }
-                    },
+                    ChosenAssistantService(MlKitAgentAssistantService(applicationContext, confirmations, model), prompt) { searchSettings.settings().assistantBackend },
                     history,
                     catalogService(applicationContext),
+                    prompt,
                     images,
                     calendar,
                     SystemWallpaperService(applicationContext),
                     Collator.getInstance(resources.configuration.locales[0]),
-                ) } as T
+                    )
+                } as T
         }
     }
 
