@@ -25,6 +25,8 @@ dependencies {
     implementation(libs.compose.material3)
     // The component catalog ships in every build, behind the app's dev mode.
     implementation(libs.showkase)
+    // Loads the artwork of a track that only offers a URI; kept here so :app never touches an image loader.
+    implementation(libs.coil.compose)
     implementation(libs.compose.material.icons.core)
     ksp(libs.showkase.processor)
     // @Preview is compile-time only in release; debug gets it with ui-tooling.

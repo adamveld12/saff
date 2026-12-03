@@ -1,6 +1,7 @@
 package com.vdhsn.saff.launcher
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.BatteryManager
 import android.provider.Settings
@@ -34,6 +35,8 @@ sealed interface ControlValue {
     /** One of [options] is at [selected]. */
     data class Picker(val options: List<String>, val selected: Int) : ControlValue
     data class Buttons(val buttons: List<ControlButton>) : ControlValue
+    /** A picture shown beside the row's lines, not a control. */
+    data class Art(val art: Artwork) : ControlValue
     /** What pressing a button of [Buttons] sets. */
     data class Press(val id: String) : ControlValue
 }
@@ -97,8 +100,14 @@ private fun soundEffectOf(args: Map<String, String>, device: DeviceState): Resul
     }
 }
 
+/** A track's cover: the pixels the player handed over, or a URI to load when it only gave one. */
+sealed interface Artwork {
+    data class Pixels(val bitmap: Bitmap) : Artwork
+    data class Link(val uri: String) : Artwork
+}
+
 /** What the active media player reports. */
-data class NowPlaying(val title: String, val artist: String, val playing: Boolean)
+data class NowPlaying(val title: String, val artist: String, val playing: Boolean, val art: Artwork? = null)
 
 /** One control shown inline in an action's row; [key] names it within the action and [label] sits before it. */
 data class ControlPart(val key: String, val value: ControlValue, val label: String? = null)
@@ -315,7 +324,12 @@ val SEARCH_ACTIONS = listOf(
     // Go toggles play and pause; the buttons and the assistant's command do the rest.
     action("media", "Now playing", "play, pause, next, previous, skip, music, song, track, media, resume, stop, back", permission = ActionPermission.MediaAccess, tier = ApprovalTier.Edit,
         params = listOf(ActionParam("command", "play, pause, toggle, next or previous; leave out to toggle", required = false)),
-        control = { listOfNotNull(it.nowPlaying?.let { track -> ControlPart("track", ControlValue.Text(trackText(track))) }, ControlPart("transport", mediaButtons(it))) },
+        control = {
+            listOfNotNull(
+                it.nowPlaying?.let { track -> ControlPart("track", ControlValue.Text(trackText(track))) }, ControlPart("transport", mediaButtons(it)),
+                it.nowPlaying?.art?.let { art -> ControlPart("art", ControlValue.Art(art)) },
+            )
+        },
         onControl = { key, value, device -> if (key == "transport" && value is ControlValue.Press) mediaEffect(value.id, device) else Result.failure(IllegalArgumentException("Now playing has no control $key")) },
     ) { args, device -> mediaEffect(args["command"] ?: "toggle", device) },
 )
