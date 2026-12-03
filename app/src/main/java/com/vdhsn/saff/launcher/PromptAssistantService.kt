@@ -15,6 +15,7 @@ import com.google.mlkit.genai.schema.tools.FunctionType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDateTime
 
@@ -143,14 +144,14 @@ private fun schema(param: Param) = when (param.type) {
     ParamType.TextList -> FunctionSchema(FunctionType.ARRAY, param.description, items = FunctionSchema(FunctionType.STRING))
 }
 
-/** A call argument as the text the tools take: lists comma separated, objects as JSON, whole numbers without a decimal point. */
+/** A call argument as the text the tools take: lists as a JSON array, objects as JSON, whole numbers without a decimal point. */
 private fun argText(value: FunctionArgValue): String = when (value) {
     is FunctionArgValue.StringValue -> value.value
     is FunctionArgValue.IntValue -> value.value.toString()
     is FunctionArgValue.LongValue -> value.value.toString()
     is FunctionArgValue.DoubleValue -> if (value.value % 1.0 == 0.0) value.value.toLong().toString() else value.value.toString()
     is FunctionArgValue.BoolValue -> value.value.toString()
-    is FunctionArgValue.ListValue -> value.values.joinToString(", ") { argText(it) }
+    is FunctionArgValue.ListValue -> JSONArray(value.values.map { argText(it) }).toString()
     is FunctionArgValue.MapValue -> JSONObject(value.map.mapValues { argText(it.value) }).toString()
     else -> value.toString()
 }
