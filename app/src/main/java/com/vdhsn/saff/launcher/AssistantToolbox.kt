@@ -119,6 +119,17 @@ class AssistantToolbox(private val app: SaffApp) {
         return describeActions(rankedActions(availableActions(device, withInput = true), query).take(MAX_FOUND_ACTIONS).map { it.second }, device)
     }
 
+    /** One step for a device action: without [args] only shows what [request] matches with the current state; with [args] runs the one clear match and says what the state is now. */
+    suspend fun deviceAction(request: String, args: String): String {
+        val device = app.actions.deviceState().first()
+        val ranked = rankedActions(availableActions(device, withInput = true), request)
+        val match = ranked.firstOrNull()?.takeIf { args.isNotBlank() && (ranked.size == 1 || it.first < ranked[1].first) }?.second
+            ?: return describeActions(ranked.take(MAX_FOUND_ACTIONS).map { it.second }, device) + if (ranked.isEmpty()) "" else "\nTo run one, call deviceAction again with args."
+        val outcome = runAction(match.id, args)
+        val effect = actionEffect(match, parseArgs(args).orEmpty(), device).getOrNull()
+        return if (outcome == "Done" && effect != null) stateOf(match, withEffect(device, effect))?.let { "Done; now $it" } ?: outcome else outcome
+    }
+
     suspend fun runAction(id: String, args: String): String {
         val device = app.actions.deviceState().first()
         val action = availableActions(device, withInput = true).find { it.id == id.trim() } ?: return "No action with id $id"
