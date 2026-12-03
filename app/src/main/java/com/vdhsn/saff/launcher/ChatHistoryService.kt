@@ -5,10 +5,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** A saved chat as the history list shows it. */
-data class ChatSummary(val id: Long, val startedAt: Long, val title: String, val messageCount: Int)
+data class ChatSummary(val id: Long, val startedAt: Long, val title: String, val messageCount: Int, val lastMessageAt: Long = startedAt)
 
-/** A chat to store: [title] is the first question; [startedAt] is epoch millis. */
-data class SavedChat(val id: Long, val startedAt: Long, val title: String, val messages: List<ChatMessage>)
+/** A chat to store: [title] is the first question; [startedAt] and [lastMessageAt] are epoch millis. */
+data class SavedChat(val id: Long, val startedAt: Long, val title: String, val lastMessageAt: Long, val messages: List<ChatMessage>)
 
 interface ChatHistoryService {
     /** Emits the saved chats, newest first, whenever they change. */
@@ -24,7 +24,7 @@ interface ChatHistoryService {
 
 /** The chat to store for [chat]; null while it has no messages or has not started. */
 fun savedChat(chat: ChatState): SavedChat? = chat.id?.takeIf { chat.messages.isNotEmpty() }?.let { id ->
-    SavedChat(id, id, chat.messages.firstOrNull { it.fromUser }?.text.orEmpty(), chat.messages)
+    SavedChat(id, id, chat.messages.firstOrNull { it.fromUser }?.text.orEmpty(), chat.lastMessageAt ?: id, chat.messages)
 }
 
 /** Whether to save a chat of [messages]: with [SearchSettings.multiTurnOnly], only when the user asked at least twice. */
