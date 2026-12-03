@@ -336,6 +336,8 @@ val SEARCH_ACTIONS = listOf(
     },
     // Go toggles play and pause; the buttons and the assistant's command do the rest.
     action("media", "Now playing", "play, pause, next, previous, skip, music, song, track, media, resume, stop, back", permission = ActionPermission.MediaAccess, tier = ApprovalTier.Edit,
+        // Without notification access there is no telling, so the row stays; with it, the row waits for a loaded track.
+        requires = { !it.canReadMedia || it.nowPlaying != null },
         params = listOf(ActionParam("command", "play, pause, toggle, next or previous; leave out to toggle", required = false)),
         control = {
             listOfNotNull(
