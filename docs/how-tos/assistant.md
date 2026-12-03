@@ -50,7 +50,7 @@ The assistant can make mistakes, so review its changes.
 
 - **+** (button in the search bar) attaches a photo from the camera or gallery.
 - **New chat** (button in the search bar) starts a fresh conversation.
-- **Stop** ends a reply that is still streaming.
+- The round stop button (a square) beside a reply that is still streaming ends it.
 - If a reply stops after too many steps, tap **Continue**.
 - The assistant only runs while Saffron is on screen. If you leave, the reply stops and **Retry** appears.
 - When the assistant itself opens another app (a timer, an alarm, the calendar, a map), it can carry on if you are back within a few seconds. If not, the reply ends on what the action reported, with no **Retry**, so the action is not repeated. **Retry** is also left out whenever the assistant had already changed something before you left.
