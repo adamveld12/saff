@@ -3,7 +3,6 @@ package com.vdhsn.saff.designsystem.molecules
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
@@ -29,7 +29,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.airbnb.android.showkase.annotation.ShowkaseComposable
 import com.vdhsn.saff.designsystem.R
-import com.vdhsn.saff.designsystem.atoms.SIcon
 import com.vdhsn.saff.designsystem.atoms.SIconButton
 import com.vdhsn.saff.designsystem.atoms.SSlider
 import com.vdhsn.saff.designsystem.atoms.SText
@@ -47,7 +46,7 @@ sealed interface InlineControl {
     data class Slider(override val key: String, val value: Float, override val label: String? = null, val enabled: Boolean = true) : InlineControl
     /** One of [options] is [selected]. */
     data class Picker(override val key: String, val options: List<String>, val selected: Int, override val label: String? = null) : InlineControl
-    /** Read-only text on one line, centred and marked with a music note icon at the start, such as the track playing. */
+    /** Read-only text on one line, centred, with a music note as tall as the lines at the start, such as the track playing. */
     data class Text(override val key: String, val text: String, override val label: String? = null) : InlineControl
     /** A run of icon buttons on a line of their own, spread evenly across its width; pressing one reports its [InlineButton.id]. */
     data class Buttons(override val key: String, val buttons: List<InlineButton>, override val label: String? = null) : InlineControl
@@ -83,6 +82,10 @@ fun SInlineControls(
     onButton: (key: String, id: String) -> Unit, modifier: Modifier = Modifier, art: Bitmap? = null, onSliderDone: (key: String) -> Unit = {},
 ) =
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(Saffron.spacing.md)) {
+        // A last line of buttons is laid out as tall as its touch targets, and shifted up by half the slack, so its icons end the whole slack sooner; the tiles end with the icons.
+        val tile = Modifier.padding(bottom = if (controls.lastOrNull() is InlineControl.Buttons) Saffron.sizes.touchTarget - Saffron.sizes.icon else 0.dp).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
+        // A line of text is a track, marked with a music note as tall as all the lines.
+        if (controls.any { it is InlineControl.Text }) Image(painterResource(R.drawable.saffron_ic_music_note), null, tile, colorFilter = ColorFilter.tint(Saffron.colors.textSecondary))
         // One rhythm: a label sits `xs` above its control, and every line, with its label, sits `md` from the next.
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Saffron.spacing.md)) {
             lines(controls).forEach { line ->
@@ -99,11 +102,7 @@ fun SInlineControls(
                                 }
                                 is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f), enabled = control.enabled, compact = true, onValueChangeFinished = { onSliderDone(control.key) })
                                 is InlineControl.Picker -> SSegmentedControl(control.options, control.selected, { onPick(control.key, it) }, Modifier.weight(1f))
-                                is InlineControl.Text -> Box(Modifier.weight(1f), Alignment.CenterStart) {
-                                    SIcon(painterResource(R.drawable.saffron_ic_music_note), null, tint = Saffron.colors.textSecondary, size = Saffron.sizes.iconSm)
-                                    // Centred over the full span, with room each side for the note icon.
-                                    SText(control.text, Modifier.fillMaxWidth().padding(horizontal = Saffron.sizes.iconSm + Saffron.spacing.sm), Saffron.typography.body.copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
+                                is InlineControl.Text -> SText(control.text, Modifier.weight(1f), Saffron.typography.body.copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 is InlineControl.Buttons -> Row(
                                     // The icons, not their touch targets, are a line's gap from the text above; the buttons spread evenly across the full width.
                                     Modifier.weight(1f).offset(y = (Saffron.sizes.icon - Saffron.sizes.touchTarget) / 2), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -116,9 +115,7 @@ fun SInlineControls(
             }
         }
         art?.let {
-            // A last line of buttons is laid out as tall as its touch targets, and shifted up by half the slack, so its icons end the whole slack sooner; the tile ends with the icons.
-            val tile = Modifier.padding(bottom = if (controls.lastOrNull() is InlineControl.Buttons) Saffron.sizes.touchTarget - Saffron.sizes.icon else 0.dp).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true).clip(Saffron.shapes.md)
-            Image(it.asImageBitmap(), null, tile, contentScale = ContentScale.Crop)
+            Image(it.asImageBitmap(), null, tile.clip(Saffron.shapes.md), contentScale = ContentScale.Crop)
         }
     }
 
