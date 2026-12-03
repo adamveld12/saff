@@ -11,6 +11,7 @@ import com.google.mlkit.genai.agent.AgentEvent
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
+import java.time.Duration
 import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerationConfig
@@ -48,13 +49,24 @@ private const val TAG = "SaffAssistant"
 
 const val MAX_TURNS = 8
 
+/** "in 5 minutes" for a retry [delay]; [fallback] when the service gave none. */
+internal fun retryIn(delay: Duration?, fallback: String) = when {
+    delay == null || delay.isZero || delay.isNegative -> fallback
+    delay.seconds < 60 -> "in ${delay.seconds.coerceAtLeast(1)} seconds"
+    delay.toMinutes() < 60 -> "in ${(delay.seconds + 59) / 60} minutes"
+    else -> "in ${(delay.toMinutes() + 59) / 60} hours"
+}
+
 /** Plain words for the AICore errors the user can act on; null for anything else. */
-private fun friendlyError(e: Throwable, withImage: Boolean) = when (generateSequence(e) { it.cause }.filterIsInstance<GenAiException>().firstOrNull()?.errorCode) {
-    GenAiException.ErrorCode.NOT_AVAILABLE -> "On-device AI is unavailable right now. Check AICore, or try again in a moment."
-    GenAiException.ErrorCode.BUSY -> "On-device AI is busy. Try again in a moment."
-    GenAiException.ErrorCode.INVALID_INPUT_IMAGE -> "The model couldn't use that photo. Try another."
-    GenAiException.ErrorCode.NOT_SUPPORTED -> if (withImage) PHOTOS_UNSUPPORTED else "The on-device model doesn't support that request."
-    else -> null
+private fun friendlyError(e: Throwable, withImage: Boolean) = generateSequence(e) { it.cause }.filterIsInstance<GenAiException>().firstOrNull()?.let { g ->
+    when (g.errorCode) {
+        GenAiException.ErrorCode.NOT_AVAILABLE -> "On-device AI is unavailable right now. Check AICore, or try again in a moment."
+        GenAiException.ErrorCode.BUSY -> "On-device AI is busy. Try again ${retryIn(g.retryDelay, "in a moment")}."
+        GenAiException.ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED -> "On-device AI has used up its battery quota for this app. Try again ${retryIn(g.retryDelay, "in about an hour")}."
+        GenAiException.ErrorCode.INVALID_INPUT_IMAGE -> "The model couldn't use that photo. Try another."
+        GenAiException.ErrorCode.NOT_SUPPORTED -> if (withImage) PHOTOS_UNSUPPORTED else "The on-device model doesn't support that request."
+        else -> null
+    }
 }
 
 private fun hasCode(e: Throwable, code: Int) = generateSequence(e) { it.cause }.any { it is GenAiException && it.errorCode == code }
