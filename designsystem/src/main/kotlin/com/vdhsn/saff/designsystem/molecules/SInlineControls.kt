@@ -115,5 +115,12 @@ fun SInlineControlsStates() = PreviewBackdrop {
             ),
             { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> },
         )
+        SInlineControls(
+            listOf(
+                InlineControl.Text("track", "Blinding Lights \u2014 The Weeknd"),
+                InlineControl.Buttons("transport", listOf(InlineButton("previous", InlineIcon.Previous, "Previous"), InlineButton("toggle", InlineIcon.Play, "Play"), InlineButton("next", InlineIcon.Next, "Next"))),
+            ),
+            { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> },
+        )
     }
 }
