@@ -76,9 +76,15 @@ Below it, the **Calendar** card lists your calendars with checkboxes (after **Al
 With dev mode on (**Search settings** → **Developer** → **Enable dev mode**), **Assistant backend** next to **Assistant model** picks what runs the assistant:
 
 - **Agent runner (ML Kit agent API)**: the default. All of Saffron's tools are available from the start.
-- **Prompt API (own chat loop, can continue saved chats)**: Saffron runs the chat itself on the ML Kit Prompt API, which has a small context of about 4,000 tokens. It starts with a few tools (search the web, search the launcher, list drawers and a tool finder) and loads others, such as timers, calendar or drawer editing, when you ask for them; they stay loaded for the rest of that chat. Older messages and tool results drop out of what the model sees when the chat gets long. With this backend, a saved chat you open can be continued by asking a new question, and the last chat comes back after Saffron restarts (**Resume chat** still decides whether opening search starts a new one, counting from the chat's last message, also after a restart). When the on-device AI is busy or out of its battery quota, the error says when to try again.
+- **Prompt API (own chat loop, can continue saved chats)**: Saffron runs the chat itself on the ML Kit Prompt API, which has a small context of about 4,000 tokens. It starts with a few tools (device actions such as torch, brightness, volume, Do Not Disturb, navigation, calls and music in one step, open an app, search the web, search the launcher, list drawers and a tool finder) and loads others, such as timers, calendar or drawer editing, when you ask for them; they stay loaded for the rest of that chat. Older messages and tool results drop out of what the model sees when the chat gets long. With this backend, a saved chat you open can be continued by asking a new question, and the last chat comes back after Saffron restarts (**Resume chat** still decides whether opening search starts a new one, counting from the chat's last message, also after a restart). When the on-device AI is busy or out of its battery quota, the error says when to try again.
 
 Changing the backend does not clear the current chat.
+
+### Run assistant eval
+
+Below the backend options, **Run assistant eval** (shown when the assistant is available) sends 15 fixed requests, such as "turn on the flashlight" or "set a timer for 5 minutes", to the Prompt API model. Nothing is executed: only the model's first tool call for each request is recorded and compared with the tool and argument expected. The result lists each request as **Pass** or **Fail** with the call the model made, the total passed, and the size of the system prompt in words and in tokens (counted with the tools it ships with). Use it after changing the system prompt or the tool descriptions.
+
+![The assistant eval results in Developer settings.](images/assistant-eval.png)
 
 ## Privacy
 

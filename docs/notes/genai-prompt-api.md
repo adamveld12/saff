@@ -36,3 +36,9 @@ Inspected with `javap` from the AARs `genai-prompt` 1.0.0-beta5 (what `genai-age
 ## Not verified without a device
 
 Whether the 4k limit counts tool declarations, how `sessionId` affects KV caching, and how the model behaves with several declarations: all need AICore on a real Android 16 device.
+
+## Prompt backend tool design
+
+- Always loaded: searchTools, deviceAction, openApp, openWebSearch, search, listDrawers. Everything else loads through searchTools.
+- `deviceAction(request, args)` matches `request` against the action catalog (`rankedActions`). Without `args` it never changes anything: it lists the best matches with their current state (so state questions and relative changes read the state first). With `args` it runs the one clear match (a single match, or a strictly better best-word rank than the second) through the same approval path as the agent's `runAction`, and replies "Done; now <state>".
+- The Developer settings eval (`EVAL_CASES` in `AssistantEval.kt`) replays the first model turn of fixed requests with no tool run, to compare prompt and tool wording on a device.

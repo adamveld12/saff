@@ -35,7 +35,7 @@ class MlKitPromptAssistantService(
     private val context: Context,
     private val gate: ConfirmationService,
     private val client: ModelClient,
-) : AssistantService {
+) : AssistantService, EvalService {
     private val app get() = context.applicationContext as SaffApp
 
     private val tools by lazy { toolRegistry(AssistantToolbox(app)) }
@@ -77,17 +77,26 @@ class MlKitPromptAssistantService(
     } ?: "No tool named ${call.name}"
 
     /** Streams the model's reply to [request], passing its text on as it arrives. */
-    private suspend fun FlowCollector<AssistantEvent>.generate(request: GenerateContentRequest, round: Int): ModelReply {
+    private suspend fun FlowCollector<AssistantEvent>.generate(request: GenerateContentRequest, round: Int) =
+        generate(request, round) { emit(AssistantEvent.Raw(RawKind.Text)); emit(AssistantEvent.Text(it)) }
+
+    private suspend fun generate(request: GenerateContentRequest, round: Int, onText: suspend (String) -> Unit): ModelReply {
         val text = StringBuilder()
         val calls = mutableListOf<FunctionCall>()
         client.model.generateContentStream(request).collect { chunk ->
             chunk.candidates.firstOrNull()?.let { candidate ->
-                candidate.text.orEmpty().takeIf { it.isNotEmpty() }?.let { text.append(it); emit(AssistantEvent.Raw(RawKind.Text)); emit(AssistantEvent.Text(it)) }
+                candidate.text.orEmpty().takeIf { it.isNotEmpty() }?.let { text.append(it); onText(it) }
                 calls += candidate.functionCalls.orEmpty()
             }
         }
         return ModelReply(text.toString(), calls.mapIndexed { i, c -> Turn.Call(c.id ?: "call${round}_$i", c.name, c.arguments.mapValues { argText(it.value) }) })
     }
+
+    /** Dry run: only the model's first reply to each of [requests] is read, so no tool runs. */
+    override suspend fun run(requests: List<String>) = EvalRun(
+        requests.map { q -> orElse<Turn.Call?>(null) { generate(request(listOf(Turn.User(q)), null), 0) {}.calls.firstOrNull() } },
+        orElse(estimateTokens(PROMPT_INSTRUCTIONS)) { client.model.countTokens(request(listOf(Turn.User("Hi")), null)).totalTokens },
+    )
 
     /** The request for [turns]: the system prompt, the tools loaded so far and as much of the history as fits the model's context. */
     private suspend fun request(turns: List<Turn>, photo: Bitmap?): GenerateContentRequest {
