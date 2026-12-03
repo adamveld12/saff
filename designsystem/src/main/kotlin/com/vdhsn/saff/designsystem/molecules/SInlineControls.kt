@@ -43,8 +43,8 @@ sealed interface InlineControl {
     val label: String?
 
     data class Switch(override val key: String, val checked: Boolean, override val label: String? = null) : InlineControl
-    /** [value] is 0..1. */
-    data class Slider(override val key: String, val value: Float, override val label: String? = null) : InlineControl
+    /** [value] is 0..1; a disabled slider only shows it. */
+    data class Slider(override val key: String, val value: Float, override val label: String? = null, val enabled: Boolean = true) : InlineControl
     /** One of [options] is [selected]. */
     data class Picker(override val key: String, val options: List<String>, val selected: Int, override val label: String? = null) : InlineControl
     /** Read-only text on one line, centred and marked with a music note icon at the start, such as the track playing. */
@@ -73,13 +73,14 @@ private fun lines(controls: List<InlineControl>) = controls.fold(emptyList<List<
 
 /**
  * The controls of a result row, one line per slider, picker, text or run of buttons, every line centred vertically with one gap between parts and lines.
+ * [onSliderDone] is called when a touch on a slider ends, so a change that is costly to apply can wait for it.
  * [art] is a square tile at the trailing edge, as tall as all the lines together; without it the lines take the full width.
  * A slider's or picker's label sits above it, so they start and end on the same edges line after line. They take the width left; switches and their labels keep their size and end at the trailing edge.
  */
 @Composable
 fun SInlineControls(
     controls: List<InlineControl>, onSwitch: (key: String, checked: Boolean) -> Unit, onSlider: (key: String, value: Float) -> Unit, onPick: (key: String, index: Int) -> Unit,
-    onButton: (key: String, id: String) -> Unit, modifier: Modifier = Modifier, art: Bitmap? = null,
+    onButton: (key: String, id: String) -> Unit, modifier: Modifier = Modifier, art: Bitmap? = null, onSliderDone: (key: String) -> Unit = {},
 ) =
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(Saffron.spacing.md)) {
         // One rhythm: a label sits `xs` above its control, and every line, with its label, sits `md` from the next.
@@ -96,7 +97,7 @@ fun SInlineControls(
                                     control.label?.let { SText(it, style = Saffron.typography.caption) }
                                     SToggle(control.checked, { onSwitch(control.key, it) })
                                 }
-                                is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f), compact = true)
+                                is InlineControl.Slider -> SSlider(control.value, { onSlider(control.key, it) }, Modifier.weight(1f), enabled = control.enabled, compact = true, onValueChangeFinished = { onSliderDone(control.key) })
                                 is InlineControl.Picker -> SSegmentedControl(control.options, control.selected, { onPick(control.key, it) }, Modifier.weight(1f))
                                 is InlineControl.Text -> Box(Modifier.weight(1f), Alignment.CenterStart) {
                                     SIcon(painterResource(R.drawable.saffron_ic_music_note), null, tint = Saffron.colors.textSecondary, size = Saffron.sizes.iconSm)
@@ -136,27 +137,25 @@ fun SInlineControlsStates() = PreviewBackdrop {
             ),
             { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> },
         )
-        SInlineControls(
-            listOf(
-                InlineControl.Text("track", "Blinding Lights \u2014 The Weeknd"),
-                InlineControl.Buttons("transport", listOf(InlineButton("previous", InlineIcon.Previous, "Previous"), InlineButton("toggle", InlineIcon.Pause, "Pause"), InlineButton("next", InlineIcon.Next, "Next"))),
-            ),
-            { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> },
-        )
-        SInlineControls(
-            listOf(
-                InlineControl.Text("track", "Blinding Lights \u2014 The Weeknd"),
-                InlineControl.Buttons("transport", listOf(InlineButton("previous", InlineIcon.Previous, "Previous"), InlineButton("toggle", InlineIcon.Play, "Play"), InlineButton("next", InlineIcon.Next, "Next"))),
-            ),
-            { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> },
-        )
-        SInlineControls(nowPlaying("Pause", InlineIcon.Pause), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = previewArt())
-        SInlineControls(nowPlaying("Play", InlineIcon.Play), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = previewArt())
     }
 }
 
-private fun nowPlaying(toggle: String, icon: InlineIcon) = listOf(
+/** The Now playing row, without and with artwork; a paused track that its player won't let you seek has a bar that only shows the position. */
+@ShowkaseComposable(name = "SInlineControls now playing", group = "Molecules")
+@Preview(widthDp = 360)
+@Composable
+fun SInlineControlsNowPlayingStates() = PreviewBackdrop {
+    Column(verticalArrangement = Arrangement.spacedBy(Saffron.spacing.lg)) {
+        SInlineControls(nowPlaying("Pause", InlineIcon.Pause), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> })
+        SInlineControls(nowPlaying("Play", InlineIcon.Play, 0.7f, seekable = false), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> })
+        SInlineControls(nowPlaying("Pause", InlineIcon.Pause), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = previewArt())
+        SInlineControls(nowPlaying("Play", InlineIcon.Play, 0.7f, seekable = false), { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }, art = previewArt())
+    }
+}
+
+private fun nowPlaying(toggle: String, icon: InlineIcon, seek: Float = 0.35f, seekable: Boolean = true) = listOf(
     InlineControl.Text("track", "Blinding Lights \u2014 The Weeknd"),
+    InlineControl.Slider("seek", seek, enabled = seekable),
     InlineControl.Buttons("transport", listOf(InlineButton("previous", InlineIcon.Previous, "Previous"), InlineButton("toggle", icon, toggle), InlineButton("next", InlineIcon.Next, "Next"))),
 )
 

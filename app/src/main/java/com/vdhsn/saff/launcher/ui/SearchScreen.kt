@@ -165,6 +165,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                     { key, id -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Press(id))) },
                                     Modifier.padding(top = Saffron.spacing.sm),
                                     parts.firstNotNullOfOrNull { (it.value as? ControlValue.Art)?.bitmap },
+                                    { key -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Release)) },
                                 )
                             }
                         }
@@ -237,10 +238,10 @@ private fun QueryRow(@DrawableRes icon: Int, text: String, inset: Dp, onClick: (
 /** A status is not a control: it sits beside the title. */
 private fun inlineControl(part: ControlPart) = when (val value = part.value) {
     is ControlValue.Switch -> InlineControl.Switch(part.key, value.checked, part.label)
-    is ControlValue.Slider -> InlineControl.Slider(part.key, value.fraction, part.label)
+    is ControlValue.Slider -> InlineControl.Slider(part.key, value.fraction, part.label, value.enabled)
     is ControlValue.Status, is ControlValue.Art -> null
     is ControlValue.Picker -> InlineControl.Picker(part.key, value.options, value.selected, part.label)
     is ControlValue.Text -> InlineControl.Text(part.key, value.text, part.label)
     is ControlValue.Buttons -> InlineControl.Buttons(part.key, value.buttons.map { InlineButton(it.id, InlineIcon.valueOf(it.icon.name), it.description) }, part.label)
-    is ControlValue.Press -> error("A press is only ever sent, not shown")
+    is ControlValue.Press, ControlValue.Release -> error("A press or release is only ever sent, not shown")
 }

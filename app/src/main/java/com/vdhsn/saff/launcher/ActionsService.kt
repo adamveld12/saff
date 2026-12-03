@@ -30,6 +30,7 @@ import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
 import android.os.Vibrator
@@ -77,6 +78,8 @@ interface ActionsService {
     fun startIntent(attempts: List<IntentSpec>): Boolean
     /** Presses a media key on the active player: with notification access its transport controls, else a media key event. */
     fun mediaKey(code: Int): Boolean
+    /** Moves the active player to [positionMs]; false without a player. */
+    fun seekTo(positionMs: Long): Boolean
 }
 
 /** Does [effect]; false if the device refused. */
@@ -94,6 +97,8 @@ fun ActionsService.perform(effect: ActionEffect) = when (effect) {
     is ActionEffect.Open -> open(effect.intentActions)
     is ActionEffect.StartIntent -> startIntent(effect.attempts)
     is ActionEffect.MediaKey -> mediaKey(effect.code)
+    is ActionEffect.Scrub -> true
+    is ActionEffect.SeekTo -> seekTo(effect.positionMs)
 }
 
 class SystemActionsService(private val context: Context) : ActionsService {
@@ -127,7 +132,10 @@ class SystemActionsService(private val context: Context) : ActionsService {
     private fun List<MediaController>.primary() = firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: firstOrNull()
 
     private fun MediaController.nowPlaying() = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.let {
-        NowPlaying(it, metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), playbackState?.state == PlaybackState.STATE_PLAYING, metadata?.art())
+        NowPlaying(it, metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), playbackState?.state == PlaybackState.STATE_PLAYING, metadata?.art(),
+            metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0, playbackState?.position ?: 0, playbackState?.lastPositionUpdateTime ?: 0, playbackState?.playbackSpeed ?: 1f,
+            playbackState?.let { state -> state.actions and PlaybackState.ACTION_SEEK_TO != 0L } == true,
+        )
     }
 
     /** The first image the player gave; links to images are not loaded, as the app is offline. */
@@ -236,6 +244,7 @@ class SystemActionsService(private val context: Context) : ActionsService {
                     if (canBluetooth) connectedDevices() else emptyList(),
                     SEARCH_ACTIONS.filter { action -> action.probe.any { intentOf(it).resolveActivity(context.packageManager) != null } }.mapTo(HashSet()) { it.id },
                     ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
+                    nowMillis = SystemClock.elapsedRealtime(),
                 ),
             )
         }
@@ -409,6 +418,8 @@ class SystemActionsService(private val context: Context) : ActionsService {
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
         return true
     }
+
+    override fun seekTo(positionMs: Long) = controllers().primary()?.transportControls?.seekTo(positionMs) != null
 
     private companion object { const val MAX_BRIGHTNESS = 255 }
 }
