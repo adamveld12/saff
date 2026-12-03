@@ -506,7 +506,7 @@ fun actionOutcome(action: SearchAction, args: Map<String, String>, effect: Actio
 }
 
 /** The state of a toggle, slider or status, e.g. "on", "40%, auto off" or "On"; null for other actions. */
-private fun stateOf(action: SearchAction, device: DeviceState) = when (action.id) {
+fun stateOf(action: SearchAction, device: DeviceState) = when (action.id) {
     "flashlight" -> if (device.torchOn) "on" else "off"
     "auto_rotate" -> if (device.autoRotate) "on" else "off"
     "touch_vibration" -> if (device.hapticFeedback) "on" else "off"
