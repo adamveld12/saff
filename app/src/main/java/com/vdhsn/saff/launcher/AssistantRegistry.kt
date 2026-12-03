@@ -1,8 +1,10 @@
 package com.vdhsn.saff.launcher
 
+import org.json.JSONArray
+
 enum class ParamType { Text, Number, Flag, TextList }
 
-/** A tool parameter; the model always sends it as text, and [ParamType.TextList] arrives comma separated. */
+/** A tool parameter; the model always sends it as text, and [ParamType.TextList] arrives as a JSON array of strings, or a plain string for one item. */
 data class Param(val name: String, val type: ParamType, val description: String, val required: Boolean = true)
 
 /** A tool the assistant can call: [keywords] are what searchTools matches, [always] tools are loaded from the start. */
@@ -49,7 +51,9 @@ fun argError(tool: ToolDef, args: Map<String, String>) = tool.params.mapNotNull 
 private fun Map<String, String>.text(key: String) = this[key].orEmpty()
 private fun Map<String, String>.number(key: String) = this[key]?.toLongOrNull() ?: 0L
 private fun Map<String, String>.flag(key: String) = this[key].toBoolean()
-private fun Map<String, String>.list(key: String) = text(key).split(",").map { it.trim() }.filter { it.isNotEmpty() }
+private fun Map<String, String>.list(key: String) = text(key).trim().let { v ->
+    (if (v.startsWith("[")) JSONArray(v).let { a -> List(a.length()) { a.getString(it) } } else listOf(v)).map { it.trim() }.filter { it.isNotEmpty() }
+}
 
 private fun text(name: String, description: String, required: Boolean = true) = Param(name, ParamType.Text, description, required)
 private fun number(name: String, description: String) = Param(name, ParamType.Number, description)
