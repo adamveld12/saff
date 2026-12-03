@@ -51,14 +51,24 @@ private fun turnTokens(turn: Turn) = estimateTokens(when (turn) {
 /** A tool result older than the newest is cut to this many characters when the conversation gets too long. */
 const val OLD_RESULT_CHARS = 80
 
-/** [turns] cut to about [budget] tokens: tool results shrink first, oldest first, then the oldest turns go. The newest question always stays. */
+/** [turns] cut to about [budget] tokens: tool results shrink first, oldest first, then the oldest turns go. The newest question always stays, and when it alone is over budget its tool results are truncated. */
 fun fitHistory(turns: List<Turn>, budget: Int): List<Turn> {
     if (turns.sumOf(::turnTokens) <= budget) return turns
     val long = turns.indexOfFirst { it is Turn.Result && it.text.length > OLD_RESULT_CHARS + 1 }
     if (long >= 0) return fitHistory(turns.mapIndexed { i, t -> if (i == long && t is Turn.Result) t.copy(text = t.text.take(OLD_RESULT_CHARS) + "…") else t }, budget)
     // A reply to a question cannot start the history, so drop up to the next question.
     val rest = turns.drop(1).dropWhile { it !is Turn.User }
-    return if (rest.isEmpty()) turns else fitHistory(rest, budget)
+    return if (rest.isEmpty()) cutResults(turns, budget) else fitHistory(rest, budget)
+}
+
+const val TRUNCATED = "…(truncated)"
+
+/** [turns] that no longer shrink by dropping: the tool results share what room is left in [budget] tokens and are cut to it. */
+private fun cutResults(turns: List<Turn>, budget: Int): List<Turn> {
+    val results = turns.count { it is Turn.Result }
+    if (results == 0) return turns
+    val room = (budget - turns.filter { it !is Turn.Result }.sumOf(::turnTokens)) * 4 / results - TRUNCATED.length
+    return turns.map { if (it is Turn.Result && it.text.length > room.coerceAtLeast(0)) it.copy(text = it.text.take(room.coerceAtLeast(0)) + TRUNCATED) else it }
 }
 
 /** The tools the model can call: those it always has, and the ones searchTools loaded earlier in [turns]. */
