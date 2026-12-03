@@ -128,13 +128,14 @@ data class ChatEntity(
     val startedAt: Long,
     val title: String,
     val messageCount: Int,
+    @ColumnInfo(defaultValue = "0") val lastMessageAt: Long,
     /** The transcript as a JSON array, see [messagesJson]. */
     val messages: String,
 )
 
 @Dao
 abstract class ChatDao {
-    @Query("SELECT id, startedAt, title, messageCount FROM chat ORDER BY startedAt DESC")
+    @Query("SELECT id, startedAt, title, messageCount, lastMessageAt FROM chat ORDER BY startedAt DESC")
     abstract fun observe(): Flow<List<ChatSummary>>
 
     @Query("SELECT messages FROM chat WHERE id = :id") abstract suspend fun messages(id: Long): String?
@@ -151,7 +152,7 @@ abstract class ChatDao {
 }
 
 @Database(
-    entities = [DrawerEntity::class, DrawerAppEntity::class, DrawerWidgetEntity::class, ChatEntity::class], version = 7, exportSchema = true,
+    entities = [DrawerEntity::class, DrawerAppEntity::class, DrawerWidgetEntity::class, ChatEntity::class], version = 8, exportSchema = true,
     autoMigrations = [AutoMigration(from = 6, to = 7)],
 )
 abstract class SaffDatabase : RoomDatabase() {
@@ -160,7 +161,15 @@ abstract class SaffDatabase : RoomDatabase() {
 }
 
 fun saffDatabase(context: Context) =
-    Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
+    Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_7_8).build()
+
+/** v8: saved chats remember when their last message came; existing chats take their start. */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE chat ADD COLUMN lastMessageAt INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("UPDATE chat SET lastMessageAt = startedAt")
+    }
+}
 
 /** v6: drawers show app labels, by default. */
 val MIGRATION_5_6 = object : Migration(5, 6) {
@@ -279,7 +288,7 @@ class RoomChatHistoryService(database: SaffDatabase) : ChatHistoryService {
 
     override fun chats(): Flow<List<ChatSummary>> = dao.observe()
     override suspend fun load(id: Long) = try { dao.messages(id)?.let(::messagesOf) } catch (_: SQLiteException) { null } catch (_: org.json.JSONException) { null }
-    override suspend fun save(chat: SavedChat, limit: Int?) = write { dao.save(ChatEntity(chat.id, chat.startedAt, chat.title, messageCount(chat.messages), messagesJson(chat.messages)), limit) }
+    override suspend fun save(chat: SavedChat, limit: Int?) = write { dao.save(ChatEntity(chat.id, chat.startedAt, chat.title, messageCount(chat.messages), chat.lastMessageAt, messagesJson(chat.messages)), limit) }
     override suspend fun delete(id: Long) = write { dao.delete(id) }
     override suspend fun clear() = write { dao.deleteAll() }
 

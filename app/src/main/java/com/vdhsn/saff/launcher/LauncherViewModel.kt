@@ -85,7 +85,7 @@ class LauncherViewModel(
         // Only an assistant that is handed its history can carry on a chat after the process died.
         launchIo {
             if (searchSettings.settings().assistantBackend == AssistantBackend.Prompt) history.chats().first().firstOrNull()?.let { chat ->
-                history.load(chat.id)?.let { send(LauncherEvent.ChatRestored(chat.id, it, chat.startedAt)) }
+                history.load(chat.id)?.let { send(LauncherEvent.ChatRestored(chat.id, it, chat.lastMessageAt)) }
             }
         }
         launchIo { images.sweep() }
