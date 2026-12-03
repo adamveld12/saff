@@ -61,6 +61,7 @@ import com.vdhsn.saff.designsystem.atoms.SIcon
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.scrollFade
 import com.vdhsn.saff.designsystem.molecules.InlineButton
+import com.vdhsn.saff.designsystem.molecules.InlineArt
 import com.vdhsn.saff.designsystem.molecules.InlineControl
 import com.vdhsn.saff.designsystem.molecules.InlineIcon
 import com.vdhsn.saff.designsystem.molecules.SAttachmentChip
@@ -164,7 +165,7 @@ fun SearchScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIco
                                     { key, index -> (parts.first { it.key == key }.value as? ControlValue.Picker)?.let { onEvent(LauncherEvent.ControlChanged(result.action.id, key, it.copy(selected = index))) } },
                                     { key, id -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Press(id))) },
                                     Modifier.padding(top = Saffron.spacing.sm),
-                                    parts.firstNotNullOfOrNull { (it.value as? ControlValue.Art)?.bitmap },
+                                    parts.firstNotNullOfOrNull { (it.value as? ControlValue.Art)?.let { art -> InlineArt(art.bitmap) } },
                                     { key -> onEvent(LauncherEvent.ControlChanged(result.action.id, key, ControlValue.Release)) },
                                 )
                             }

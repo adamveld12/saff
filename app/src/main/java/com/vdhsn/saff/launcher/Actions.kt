@@ -36,8 +36,8 @@ sealed interface ControlValue {
     /** One of [options] is at [selected]. */
     data class Picker(val options: List<String>, val selected: Int) : ControlValue
     data class Buttons(val buttons: List<ControlButton>) : ControlValue
-    /** A picture shown beside the row's lines, not a control. */
-    data class Art(val bitmap: Bitmap) : ControlValue
+    /** The picture beside the row's lines, not a control; null where the track has none. */
+    data class Art(val bitmap: Bitmap?) : ControlValue
     /** What pressing a button of [Buttons] sets. */
     data class Press(val id: String) : ControlValue
     /** A touch on a slider ended. */
@@ -340,7 +340,7 @@ val SEARCH_ACTIONS = listOf(
         control = {
             listOfNotNull(
                 it.nowPlaying?.let { track -> ControlPart("track", ControlValue.Text(trackText(track))) }, seekPart(it), ControlPart("transport", mediaButtons(it)),
-                it.nowPlaying?.art?.let { art -> ControlPart("art", ControlValue.Art(art)) },
+                it.nowPlaying?.let { track -> ControlPart("art", ControlValue.Art(track.art)) },
             )
         },
         onControl = { key, value, device ->
