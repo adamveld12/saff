@@ -71,7 +71,7 @@ fun toolRegistry(box: AssistantToolbox): List<ToolDef> {
     all = listOf(
         find,
         ToolDef("openWebSearch", "Opens a web search in the browser", listOf(text("query", "What to search for")), kw("web search google internet browse online lookup"), always = true) { box.openWebSearch(it.text("query")) },
-        ToolDef("search", "Looks up apps and actions in the launcher without opening anything", listOf(text("query", "Text to search for"), text("tab", "All, Apps or Actions", required = false)), kw("find app apps launcher look")) { box.search(it.text("query"), it.text("tab").ifEmpty { "All" }) },
+        ToolDef("search", "Looks up apps and actions in the launcher without opening anything", listOf(text("query", "Text to search for"), text("tab", "All, Apps or Actions", required = false)), kw("find app apps launcher look"), always = true) { box.search(it.text("query"), it.text("tab").ifEmpty { "All" }) },
         ToolDef("listDrawers", "Lists the drawers with how many apps each holds", emptyList(), kw("drawers folders groups"), always = true) { box.listDrawers() },
         ToolDef("deviceAction", "Checks or runs a device action: torch, brightness, volume, Do Not Disturb, maps, navigation, call, text, email, share, music. Without args it only shows the state", listOf(text("request", "The action in a few words, such as torch or navigate"), text("args", "JSON object of text values, such as {\"on\": \"true\"}; leave out to only look", required = false)), emptyList(), always = true) { box.deviceAction(it.text("request"), it.text("args")) },
         ToolDef("openApp", "Opens an installed app", listOf(text("app", "The app's name")), kw("open launch start run app"), always = true) { box.openApp(it.text("app")) },
