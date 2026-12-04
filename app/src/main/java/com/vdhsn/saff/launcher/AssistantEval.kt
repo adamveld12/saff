@@ -19,6 +19,7 @@ interface EvalService {
 
 val EVAL_CASES = listOf(
     EvalCase("turn on the flashlight", "deviceAction", "torch"),
+    EvalCase("turn my flashlight on", "deviceAction", "torch|flashlight"),
     EvalCase("turn off the torch", "deviceAction", "torch"),
     EvalCase("make it brighter", "deviceAction", "brightness"),
     EvalCase("set the volume to 30 percent", "deviceAction", "volume"),
