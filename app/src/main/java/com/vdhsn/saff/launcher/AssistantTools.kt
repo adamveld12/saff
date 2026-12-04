@@ -177,7 +177,7 @@ abstract class AssistantTools : AppFunctionService() {
     suspend fun setSearchSetting(name: String, value: String): String = box.setSearchSetting(name, value)
 
     /**
-     * Looks up apps, actions and the web search link inside the launcher, like the search bar. Opens nothing; use openWebSearch for that.
+     * Looks up apps and actions inside the launcher, like the search bar. Opens nothing; use openWebSearch for that.
      *
      * @param query The text to search for
      * @param tab One of All, Apps or Actions

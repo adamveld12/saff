@@ -400,16 +400,16 @@ fun describeSettings(settings: SearchSettings) = with(settings) {
 fun describeUsage(recents: Map<AppId, List<Long>>, apps: List<AppEntry>, now: Long, halfLife: HalfLife) =
     mostUsed(apps, recents, now, halfLife).joinToString("\n") { "${it.label}: score ${"%.1f".format(score(recents.getValue(it.id), now, halfLife))}, last ${java.time.Instant.ofEpochMilli(recents.getValue(it.id).last())}" }.ifEmpty { "No app usage recorded" }
 
-/** What [search] finds for [query], one result per line; the web row shows its URL. */
-fun describeSearch(query: String, tab: String, apps: List<AppEntry>, actions: List<SearchAction>, recents: Map<AppId, List<Long>>, now: Long, settings: SearchSettings) =
-    search(query, enumNamed<SearchTab>(tab) ?: SearchTab.All, apps, actions, recents, now, settings).take(20).joinToString("\n") {
+/** One line per search result, for the assistant; the web row is left out so the model never gets a link from here. */
+fun describeSearch(results: List<SearchResult>) =
+    results.take(20).mapNotNull {
         when (it) {
             is SearchResult.App -> "App: ${it.app.label}"
             is SearchResult.Action -> "Action: ${it.action.label}"
-            is SearchResult.Web -> "Web: ${webSearchUrl(settings, it.query)}"
+            is SearchResult.Web -> null
             is SearchResult.Assistant -> "Assistant: ${it.query}"
         }
-    }.ifEmpty { "No results" }
+    }.joinToString("\n").ifEmpty { "No results" }
 
 /** Tool outputs for a write: what happened in words the model can relay. */
 fun describeSave(result: SaveResult) = when (result) {
