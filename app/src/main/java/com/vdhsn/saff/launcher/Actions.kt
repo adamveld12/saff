@@ -529,6 +529,17 @@ fun describeActions(actions: List<SearchAction>, device: DeviceState) = actions.
     "${action.id}: ${action.label}" + (stateOf(action, device)?.let { " (now $it)" } ?: "") + action.params.joinToString("") { "; ${it.name}${if (it.required) "*" else ""}: ${it.description}" }
 }.ifEmpty { "No matching actions" }
 
+/** Args that set [action]'s `on` param when [query] says on or off (and not both), so a search that runs it doesn't toggle the wrong way; empty otherwise. */
+fun onOffArgs(action: SearchAction, query: String): String {
+    val words = Regex("\\w+").findAll(query.lowercase()).map { it.value }.toSet()
+    val on = words.any { it in ON_WORDS }
+    val off = words.any { it in OFF_WORDS }
+    return if (action.params.any { it.name == "on" } && on != off) """{"on":"$on"}""" else ""
+}
+
+private val ON_WORDS = setOf("on", "enable", "start", "activate")
+private val OFF_WORDS = setOf("off", "disable", "stop", "deactivate")
+
 /** The args of a runAction call: a JSON object of string values; null when it is not one. */
 fun parseArgs(json: String): Map<String, String>? = try {
     json.trim().ifEmpty { "{}" }.let { org.json.JSONObject(it) }.let { obj -> obj.keys().asSequence().associateWith { obj.get(it).toString() } }

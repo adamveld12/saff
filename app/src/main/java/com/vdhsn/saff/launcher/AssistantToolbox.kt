@@ -112,11 +112,11 @@ class AssistantToolbox(private val app: SaffApp) {
         applySetting(app.searchSettings.settings(), name, value).fold({ app.searchSettings.save(it); "Done" }, { it.message.orEmpty() })
     }
 
-    /** Lists what the launcher search finds; with [run] and an action on top, runs that action first (no args) and gives its outcome before the other results. */
+    /** Lists what the launcher search finds; with [run] and an action on top, runs that action first (setting `on` when the query says on or off, else toggling) and gives its outcome before the other results. */
     suspend fun search(query: String, tab: String, run: Boolean = false): String {
         val results = search(query, enumNamed<SearchTab>(tab) ?: SearchTab.All, app.apps.cached(), availableActions(app.actions.deviceState().first(), withInput = true), app.searchSettings.recents(), app.clock.nowMillis(), app.searchSettings.settings())
         val top = (results.firstOrNull() as? SearchResult.Action)?.action?.takeIf { run }
-        return if (top == null) describeSearch(results) else "${top.label}: ${runAction(top.id, "")}\n" + describeSearch(results.drop(1))
+        return if (top == null) describeSearch(results) else "${top.label}: ${runAction(top.id, onOffArgs(top, query))}\n" + describeSearch(results.drop(1))
     }
 
     suspend fun findActions(query: String): String {
