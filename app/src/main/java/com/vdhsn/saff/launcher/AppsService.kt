@@ -17,6 +17,8 @@ data class AppEntry(val id: AppId, val label: String, val system: Boolean = fals
 /** A package uninstalled for one profile. */
 data class RemovedPackage(val packageName: String, val userSerial: Long)
 
+enum class UninstallResult { Done, Cancelled, Failed }
+
 /** Icon edge in dp: the bitmap size the service loads, matching the design system's app icon size. */
 const val ICON_DP = 48
 
@@ -29,8 +31,8 @@ interface AppsService {
     fun launch(id: AppId, bounds: IntRect?): Boolean
     /** Opens the system app info screen; never throws. */
     fun openAppInfo(id: AppId)
-    /** Opens the system uninstall confirmation; never throws. */
-    fun uninstall(id: AppId)
+    /** Shows the system uninstall confirmation and waits for the outcome; never throws. Work-profile apps can't report one and return [UninstallResult.Done]. */
+    suspend fun uninstall(id: AppId): UninstallResult
     suspend fun icon(id: AppId): ImageBitmap?
     /** The icon if it is already loaded, else null; doesn't load it. */
     fun cachedIcon(id: AppId): ImageBitmap?
