@@ -1,5 +1,6 @@
 package com.vdhsn.saff.launcher
 
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -7,10 +8,12 @@ import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.pm.PackageInstaller
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.LruCache
@@ -23,8 +26,10 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 
 class LauncherAppsService(private val context: Context) : AppsService {
@@ -100,16 +105,46 @@ class LauncherAppsService(private val context: Context) : AppsService {
         }
     }
 
-    override fun uninstall(id: AppId) {
-        try {
-            val user = users.getUserForSerialNumber(id.userSerial) ?: return
+    override suspend fun uninstall(id: AppId): UninstallResult {
+        val user = try { users.getUserForSerialNumber(id.userSerial) } catch (_: RuntimeException) { null } ?: return UninstallResult.Failed
+        // PackageInstaller only reaches our own profile; other profiles keep the fire-and-forget system dialog.
+        if (user != Process.myUserHandle()) return try {
             context.startActivity(
                 Intent(Intent.ACTION_DELETE, Uri.fromParts("package", id.component.packageName, null))
                     .putExtra("android.intent.extra.USER", user)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
+            UninstallResult.Done
         } catch (_: RuntimeException) {
-            // App uninstalled, profile gone, or no handler.
+            UninstallResult.Failed
+        }
+        return suspendCancellableCoroutine { cont ->
+            val action = "${context.packageName}.UNINSTALL_RESULT.${id.component.packageName}"
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    val result = when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+                        PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                            @Suppress("DEPRECATION") val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                            try { context.startActivity(confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: RuntimeException) { UninstallResult.Failed }
+                        }
+                        PackageInstaller.STATUS_SUCCESS -> UninstallResult.Done
+                        PackageInstaller.STATUS_FAILURE_ABORTED -> UninstallResult.Cancelled
+                        else -> UninstallResult.Failed
+                    }
+                    context.unregisterReceiver(this)
+                    if (cont.isActive) cont.resume(result)
+                }
+            }
+            ContextCompat.registerReceiver(context, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
+            cont.invokeOnCancellation { try { context.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) { /* Already unregistered. */ } }
+            try {
+                // Mutable so the installer can add its status extras.
+                val sender = PendingIntent.getBroadcast(context, 0, Intent(action).setPackage(context.packageName), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT).intentSender
+                context.packageManager.packageInstaller.uninstall(id.component.packageName, sender)
+            } catch (_: RuntimeException) {
+                try { context.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) { /* Already unregistered. */ }
+                if (cont.isActive) cont.resume(UninstallResult.Failed)
+            }
         }
     }
 
