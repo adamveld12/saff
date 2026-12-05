@@ -259,6 +259,7 @@ sealed interface LauncherEvent {
     data class DrawersReordered(val ids: List<Long>) : LauncherEvent
     data class PackageRemoved(val packageName: String, val userSerial: Long) : LauncherEvent
     data class AppInfoRequested(val id: AppId) : LauncherEvent
+    data class UninstallRequested(val id: AppId) : LauncherEvent
 }
 
 const val MAX_LABEL = 40
@@ -472,7 +473,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.PackageRemoved -> state.copy(
         settings = state.settings.copy(hotBar = state.settings.hotBar.filterNot { it.component.packageName == event.packageName && it.userSerial == event.userSerial }),
     )
-    is LauncherEvent.AppInfoRequested -> state.copy(dialog = null, input = "")
+    is LauncherEvent.AppInfoRequested, is LauncherEvent.UninstallRequested -> state.copy(dialog = null, input = "")
     // The hot bar is not editable while Most used is on.
     is HotBarEvent -> if (state.settings.hotBarMostUsed && event !is HotBarEvent.ShowAddChanged && event !is HotBarEvent.MostUsedChanged) state else state.copy(
         settings = state.settings.copy(hotBar = newHotBar(state.settings.hotBar, event), hotBarAdd = (event as? HotBarEvent.ShowAddChanged)?.show ?: state.settings.hotBarAdd, hotBarMostUsed = (event as? HotBarEvent.MostUsedChanged)?.on ?: state.settings.hotBarMostUsed),

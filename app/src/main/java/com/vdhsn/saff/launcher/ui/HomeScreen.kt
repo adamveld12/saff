@@ -124,7 +124,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 ReorderableGrid(
                     hotApps.map { it.id },
                     onTap = { id, bounds -> onEvent(LauncherEvent.AppClicked(id, bounds)) },
-                    onMenu = { onEvent(if (byUse) LauncherEvent.AppInfoRequested(it) else LauncherEvent.ShowDialog(Dialog.HotBarMenu(it))) },
+                    onMenu = { onEvent(LauncherEvent.ShowDialog(Dialog.HotBarMenu(it))) },
                     onReorder = { onEvent(HotBarEvent.Reorder(it)) },
                     reorderable = !byUse,
                     showLabels = false,

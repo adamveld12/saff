@@ -23,7 +23,7 @@ Swipe down on the results to close search.
 
 Results are ranked by how well the name matches, then by how much you use the app: every launch counts, and recent launches count more than old ones. With an empty query, **All** shows your four most used apps, four actions, then the rest of your apps A to Z. **Apps** sorts by use.
 
-Tap an app to open it. Long-press an app for **New drawer with this app** or **Add to drawer…**.
+Tap an app to open it. Long-press an app for **New drawer with this app**, **Add to drawer…**, **App info** or **Uninstall**. Uninstall is hidden for system apps.
 
 ## Device actions
 
