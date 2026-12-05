@@ -4,11 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
+import android.net.Uri
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.LruCache
@@ -76,7 +78,7 @@ class LauncherAppsService(private val context: Context) : AppsService {
         infos.keys.retainAll(fresh.keys)
         infos.putAll(fresh)
         // Loading labels is the slow part; a newer change cancels the scan between apps rather than after all of them.
-        fresh.map { (id, info) -> ensureActive(); AppEntry(id, info.label.toString()) }.also { if (generation == started) last = it }
+        fresh.map { (id, info) -> ensureActive(); AppEntry(id, info.label.toString(), info.applicationInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0) }.also { if (generation == started) last = it }
     }
 
     override suspend fun cached(): List<AppEntry> = last ?: list()
@@ -95,6 +97,19 @@ class LauncherAppsService(private val context: Context) : AppsService {
             users.getUserForSerialNumber(id.userSerial)?.let { launcherApps.startAppDetailsActivity(id.component, it, null, null) }
         } catch (_: RuntimeException) {
             // App uninstalled or profile gone.
+        }
+    }
+
+    override fun uninstall(id: AppId) {
+        try {
+            val user = users.getUserForSerialNumber(id.userSerial) ?: return
+            context.startActivity(
+                Intent(Intent.ACTION_DELETE, Uri.fromParts("package", id.component.packageName, null))
+                    .putExtra("android.intent.extra.USER", user)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (_: RuntimeException) {
+            // App uninstalled, profile gone, or no handler.
         }
     }
 

@@ -41,19 +41,23 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
             buildList {
                 add("Remove from drawer" to DrawerAppsEvent.Remove(dialog.drawerId, dialog.app))
                 if (!state.settings.hotBarMostUsed && dialog.app !in state.settings.hotBar) add("Add to hot bar" to HotBarEvent.Add(dialog.app))
-                add("App info" to LauncherEvent.AppInfoRequested(dialog.app))
+                addAll(appActions(dialog.app, state))
             },
             onEvent,
             disabled = state.settings.hotBar.size >= HOT_BAR_MAX,
         )
         is Dialog.HotBarMenu -> MenuDialog(
-            listOf("Remove from hot bar" to HotBarEvent.Remove(dialog.app), "App info" to LauncherEvent.AppInfoRequested(dialog.app)),
+            buildList {
+                if (!state.settings.hotBarMostUsed) add("Remove from hot bar" to HotBarEvent.Remove(dialog.app))
+                addAll(appActions(dialog.app, state))
+            },
             onEvent,
         )
         is Dialog.AppMenu -> MenuDialog(
             buildList {
                 add("New drawer with this app" to LauncherEvent.ShowDialog(Dialog.NewDrawer(dialog.app)))
                 if (state.drawers.isNotEmpty()) add("Add to drawer…" to LauncherEvent.ShowDialog(Dialog.ChooseDrawer(dialog.app)))
+                addAll(appActions(dialog.app, state))
             },
             onEvent,
         )
@@ -69,6 +73,11 @@ fun Dialogs(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: su
         is Dialog.WidgetPicker -> WidgetPickerScreen(dialog.drawerId, state, onEvent, loadIcon)
         else -> Unit
     }
+}
+
+private fun appActions(app: AppId, state: LauncherState) = buildList {
+    add("App info" to LauncherEvent.AppInfoRequested(app))
+    if (state.apps.find { it.id == app }?.system != true) add("Uninstall" to LauncherEvent.UninstallRequested(app))
 }
 
 /** Camera or gallery for the chat's photo; picking one closes the menu and hands over to the system. */

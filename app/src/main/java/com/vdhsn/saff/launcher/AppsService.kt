@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.Flow
 /** App identity: activity + user profile. */
 data class AppId(val component: ComponentName, val userSerial: Long)
 
-data class AppEntry(val id: AppId, val label: String) {
+/** [system] is a built-in or updated built-in app, which can't be uninstalled. */
+data class AppEntry(val id: AppId, val label: String, val system: Boolean = false) {
     /** [label] folded once, so search doesn't normalize every label on every keystroke; not part of equality. */
     val folded: String = fold(label)
 }
@@ -28,6 +29,8 @@ interface AppsService {
     fun launch(id: AppId, bounds: IntRect?): Boolean
     /** Opens the system app info screen; never throws. */
     fun openAppInfo(id: AppId)
+    /** Opens the system uninstall confirmation; never throws. */
+    fun uninstall(id: AppId)
     suspend fun icon(id: AppId): ImageBitmap?
     /** The icon if it is already loaded, else null; doesn't load it. */
     fun cachedIcon(id: AppId): ImageBitmap?

@@ -31,6 +31,8 @@ In **Label**, edit the name and tap the check mark (**Save label**).
 
 You can also long-press an app in search and choose **Add to drawer…**.
 
+Long-press an app inside a drawer for **Remove from drawer**, **Add to hot bar**, **App info** or **Uninstall** (not shown for system apps).
+
 ### Set rows or columns
 
 In **Layout**, choose **Rows** (one app per row) or **Columns** (a grid).

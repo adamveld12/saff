@@ -229,6 +229,7 @@ class LauncherViewModel(
                 viewModelScope.launch { delay(3000); send(LauncherEvent.MessageCleared) }
             }
             is LauncherEvent.AppInfoRequested -> apps.openAppInfo(event.id)
+            is LauncherEvent.UninstallRequested -> apps.uninstall(event.id)
             is LauncherEvent.SearchTabSelected -> ensureModel(state)
             is LauncherEvent.ChatOpened -> launchIo { history.load(event.id)?.let { send(LauncherEvent.ChatLoaded(event.id, it)) } }
             is LauncherEvent.ChatDeleted -> launchSave { history.delete(event.id) }
