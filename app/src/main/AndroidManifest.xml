@@ -61,6 +61,8 @@
 
     <application
         android:name=".SaffApp"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:label="${appLabel}"
         android:theme="@style/Theme.Saff">
         <activity
