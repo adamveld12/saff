@@ -54,14 +54,14 @@ description = "Lint the GitHub workflows"
 run = "actionlint"
 
 [tasks.check]
-description = "Per-commit check: debug build, Android lint, architecture tests and workflow lint"
+description = "Per-commit check: debug build, FOSS compile, Android lint, architecture tests and workflow lint"
 depends = ["lint:ci"]
-run = "./gradlew assembleFullDebug :app:lintFullDebug :konsist:test"
+run = "./gradlew assembleFullDebug :app:compileFossDebugKotlin :app:lintFullDebug :konsist:test"
 
 [tasks."check:full"]
 description = "CI check: everything in check plus the release builds (R8) of both flavors"
-depends = ["lint:ci"]
-run = "./gradlew assembleFullDebug assembleFullRelease assembleFossRelease :app:lintFullDebug :konsist:test"
+depends = ["check"]
+run = "./gradlew assembleFullRelease assembleFossRelease"
 
 [tasks."screenshot:record"]
 description = "Render the screenshot tests (app and every design system @Preview) and overwrite the golden images"
