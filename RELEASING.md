@@ -74,3 +74,15 @@ Same-repo PRs also upload a `share` build (`com.vdhsn.saff.launcher`, "Saffron s
 - One-time phone setting: Play Store -> Settings -> About -> tap "Play Store version" 7 times, then Settings -> General -> enable Internal app sharing.
 - A shared build has the same package as the Play internal-test install but a different signing key, so they cannot be installed over each other. Uninstall one to switch to the other.
 - Fork PRs skip it (no secrets); use the debug APK link there.
+
+## F-Droid
+
+Saffron ships a second flavor, `foss`, with no proprietary dependencies (the ML Kit assistant is `full` only, and the foss assistant reports itself unavailable). F-Droid builds it from source: `./gradlew :app:assembleFossRelease`. Release CI also attaches `saff-<tag>-foss.apk` to each release, signed with the Play upload key, for people who sideload it.
+
+Submission, once:
+
+1. Check `fastlane/metadata/android/en-US/` (title, descriptions, changelogs, images) is what you want listed. There is no launcher icon PNG yet, so F-Droid will show a default one until `images/icon.png` is added.
+2. Fork https://gitlab.com/fdroid/fdroiddata, copy `docs/fdroid/com.vdhsn.saff.launcher.yml` to `metadata/com.vdhsn.saff.launcher.yml`, update the `Builds` entry to the latest release tag, and open a merge request. Reviewers will run the build and may ask for changes.
+3. After merge, `UpdateCheckMode: Tags` with `UpdateCheckData` reads `saff.versionCode` and `saff.versionName` from `gradle.properties` at each new tag, so the tag commit must contain the version of the release.
+
+Reproducible builds: F-Droid signs with its own key, so users cannot switch between the F-Droid install and the GitHub or Play APK without uninstalling. Making the F-Droid APK match the GitHub one byte for byte (so F-Droid could publish the upstream signature) needs the build to be reproducible, which is not verified yet.

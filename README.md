@@ -37,7 +37,7 @@ Saffron declares no internet permission and has no ads, tracking or analytics. S
 
 ## Install
 
-Download the latest APK from [GitHub Releases](https://github.com/adamveld12/saff/releases) and install it. Requires Android 8.0 or newer. Then set Saffron as your default home app.
+Download the latest APK from [GitHub Releases](https://github.com/adamveld12/saff/releases) and install it. The `-foss` APK has no proprietary dependencies and no assistant; it is the build F-Droid ships. Requires Android 8.0 or newer. Then set Saffron as your default home app.
 
 ## Development
 

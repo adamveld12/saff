@@ -1,0 +1,18 @@
+Saffron replaces your home screen with a short list of named drawers. Tap a drawer to see the apps inside it, swipe up for everything else.
+
+<b>Features</b>
+<ul>
+<li><b>Drawers</b> with your own labels, emoji included, and configurable rows and columns</li>
+<li><b>All apps</b> grid, one swipe up</li>
+<li><b>Universal search</b> across apps, device actions and the web, with voice input, configurable results and search engine, and recent app suggestions</li>
+<li><b>Device actions</b> such as brightness and Do Not Disturb</li>
+<li><b>Wallpaper</b> with adaptive text colour for readability</li>
+</ul>
+
+<b>Privacy</b>
+Saffron declares no internet permission and has no ads, tracking or analytics. Settings and launcher data stay on your device. Web searches open in your browser, and voice input uses the device's speech recognizer.
+
+<b>Assistant</b>
+The Google Play build adds an on-device assistant powered by Gemini Nano. It is not included in this build, which has no proprietary dependencies.
+
+Requires Android 8.0 or newer. Set Saffron as your default home app after installing.
