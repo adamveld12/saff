@@ -14,9 +14,23 @@ android {
         applicationId = "com.vdhsn.saff.launcher"
         minSdk = 26
         targetSdk = 37
-        versionCode = System.getenv("SAFF_VERSION_CODE")?.toInt() ?: 1
-        versionName = System.getenv("SAFF_VERSION_NAME") ?: "dev"
+        versionCode = System.getenv("SAFF_VERSION_CODE")?.toInt() ?: providers.gradleProperty("saff.versionCode").get().toInt()
+        versionName = System.getenv("SAFF_VERSION_NAME") ?: providers.gradleProperty("saff.versionName").get()
         manifestPlaceholders["appLabel"] = "Saffron"
+    }
+
+    // F-Droid forbids the signed dependency-info blob Google adds to APKs. AGP only offers this per module, not per flavor;
+    // the AAB block stays on because it is Play's and the foss flavor is only built as an APK.
+    dependenciesInfo { includeInApk = false }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        // Play build, with the on-device ML Kit assistant.
+        create("full") { dimension = "distribution" }
+        // F-Droid build: no proprietary dependencies, the assistant reports itself unavailable.
+        create("foss") {
+            dimension = "distribution"
+        }
     }
 
     signingConfigs {
@@ -84,8 +98,8 @@ dependencies {
     // This installs the profile on sideloaded installs, where Play doesn't.
     implementation(libs.profileinstaller)
     ksp(libs.room.compiler)
-    implementation(libs.mlkit.genai.agent)
-    implementation(libs.mlkit.genai.prompt)
+    "fullImplementation"(libs.mlkit.genai.agent)
+    "fullImplementation"(libs.mlkit.genai.prompt)
     implementation(libs.appfunctions)
     ksp(libs.appfunctions.compiler)
     testImplementation(libs.junit)

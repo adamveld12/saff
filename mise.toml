@@ -31,19 +31,23 @@ depends = ["setup:sdk"]
 
 [tasks.build]
 description = "Build the debug APK"
-run = "./gradlew assembleDebug"
+run = "./gradlew assembleFullDebug"
 
 [tasks."build:share"]
 description = "Build the share APK (release package name, debug-signed) for Play internal app sharing"
-run = "./gradlew assembleShare"
+run = "./gradlew assembleFullShare"
 
 [tasks."build:release"]
 description = "Build the release APK"
-run = "./gradlew assembleRelease"
+run = "./gradlew assembleFullRelease"
+
+[tasks."build:foss"]
+description = "Build the FOSS release APK (no proprietary dependencies; unsigned unless the release keystore is set)"
+run = "./gradlew assembleFossRelease"
 
 [tasks."bundle:release"]
 description = "Build the release AAB"
-run = "./gradlew bundleRelease"
+run = "./gradlew bundleFullRelease"
 
 [tasks."lint:ci"]
 description = "Lint the GitHub workflows"
@@ -52,25 +56,29 @@ run = "actionlint"
 [tasks.check]
 description = "Per-commit check: debug build, Android lint, architecture tests and workflow lint"
 depends = ["lint:ci"]
-run = "./gradlew assembleDebug :app:lintDebug :konsist:test"
+run = "./gradlew assembleFullDebug :app:lintFullDebug :konsist:test"
 
 [tasks."check:full"]
-description = "CI check: everything in check plus the release build (R8)"
+description = "CI check: everything in check plus the release builds (R8) of both flavors"
 depends = ["lint:ci"]
-run = "./gradlew assembleDebug assembleRelease :app:lintDebug :konsist:test"
+run = "./gradlew assembleFullDebug assembleFullRelease assembleFossRelease :app:lintFullDebug :konsist:test"
 
 [tasks."screenshot:record"]
 description = "Render the screenshot tests (app and every design system @Preview) and overwrite the golden images"
-run = "./gradlew :app:recordRoborazziDebug :designsystem:recordRoborazziDebug"
+# The goldens show the version, so pin it to keep them stable across releases.
+env = { SAFF_VERSION_NAME = "dev", SAFF_VERSION_CODE = "1" }
+run = "./gradlew :app:recordRoborazziFullDebug :designsystem:recordRoborazziDebug"
 
 [tasks."screenshot:verify"]
 description = "Render the screenshot tests and compare them with the golden images"
-run = "./gradlew :app:verifyRoborazziDebug :designsystem:verifyRoborazziDebug"
+# The goldens show the version, so pin it to keep them stable across releases.
+env = { SAFF_VERSION_NAME = "dev", SAFF_VERSION_CODE = "1" }
+run = "./gradlew :app:verifyRoborazziFullDebug :designsystem:verifyRoborazziDebug"
 
 [tasks.install]
 description = "Install the debug APK on the connected device"
 depends = ["build"]
-run = "adb install -r app/build/outputs/apk/debug/app-debug.apk"
+run = "adb install -r app/build/outputs/apk/full/debug/app-full-debug.apk"
 
 [tasks.clean]
 description = "Remove build outputs"
