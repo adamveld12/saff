@@ -66,7 +66,7 @@ class StoreScreenshotTest {
 
     private fun capture(name: String, content: @Composable () -> Unit) {
         rule.setContent {
-            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF3F2D9E), Color(0xFF8E4A8C), Color(0xFFF2A93B))))) { SaffronTheme(content = content) }
+            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF0B1F38), Color(0xFF3C1A7B), Color(0xFF6B37A5))))) { SaffronTheme(content = content) }
         }
         rule.onRoot().captureRoboImage("../branding/play-store/raw/$name.png")
     }
