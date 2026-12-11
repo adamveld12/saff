@@ -110,10 +110,8 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     SSegmentedControl(AssistantApproval.entries.map { it.short }, AssistantApproval.entries.indexOf(s.assistantApproval), { change(s.copy(assistantApproval = AssistantApproval.entries[it])) })
                     SText(s.assistantApproval.label, style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                     SText("Gemini Nano 4", style = Saffron.typography.label)
-                    ModelSpeed.entries.forEach { speed ->
-                        radio(speed.name, s.modelSpeed == speed) { change(s.copy(modelSpeed = speed)) }
-                        SText(if (speed == ModelSpeed.Flash) "Quicker, less battery usage" else "Smarter, slower, uses more memory and battery", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
-                    }
+                    SSegmentedControl(ModelSpeed.entries.map { it.name }, ModelSpeed.entries.indexOf(s.modelSpeed), { change(s.copy(modelSpeed = ModelSpeed.entries[it])) })
+                    SText(if (s.modelSpeed == ModelSpeed.Flash) "Quicker, less battery usage" else "Smarter, slower, uses more memory and battery", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                     speedNotice(s.modelSpeed, state.chat.modelSpeed)?.let { SText(it, style = Saffron.typography.caption, color = Saffron.colors.textSecondary) }
                     SText("System prompt", style = Saffron.typography.label)
                     STextField(s.assistantPrompt, { change(s.copy(assistantPrompt = it)) }, placeholder = "Extra instructions for the assistant", singleLine = false, minLines = 6)
