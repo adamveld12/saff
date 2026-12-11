@@ -102,9 +102,9 @@ private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to 
     "For calendar questions use listEvents, findEvents and getEvent, with dates and times written like 2026-12-01T09:00 using the current date and time you are given; getEvent takes the number in brackets. " +
     "createEvent only opens the calendar app with the event filled in and the user taps Save, so never say the event was added."
 
-/** The on-device model of the chosen stage and speed, shared by the assistants; a new choice closes the old client. */
-class ModelClient(private val choice: () -> Pair<ModelStage, ModelSpeed>) {
-    private var client: Pair<Pair<ModelStage, ModelSpeed>, GenerativeModel>? = null
+/** The on-device Gemini Nano 4 model (the preview release stage, the only one with tool calling) of the chosen speed, shared by the assistants; a new choice closes the old client. */
+class ModelClient(private val choice: () -> ModelSpeed) {
+    private var client: Pair<ModelSpeed, GenerativeModel>? = null
 
     val model: GenerativeModel get() {
         val chosen = choice()
@@ -112,8 +112,8 @@ class ModelClient(private val choice: () -> Pair<ModelStage, ModelSpeed>) {
         client?.second?.close()
         return Generation.getClient(GenerationConfig.Builder().apply {
             modelConfig = ModelConfig.Builder().apply {
-                releaseStage = if (chosen.first == ModelStage.Preview) ModelReleaseStage.PREVIEW else ModelReleaseStage.STABLE
-                preference = if (chosen.second == ModelSpeed.Full) ModelPreference.FULL else ModelPreference.FAST
+                releaseStage = ModelReleaseStage.PREVIEW
+                preference = if (chosen == ModelSpeed.Thinking) ModelPreference.FULL else ModelPreference.FAST
             }.build()
         }.build()).also { client = chosen to it }
     }

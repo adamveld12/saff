@@ -331,7 +331,7 @@ fun visibleItems(chat: ChatState): List<ChatItem> {
 fun chatRows(chat: ChatState) = listOf(modelStatusText(chat), chat.pendingConfirmation, chat.error, stoppedText(chat)).count { it != null } + visibleItems(chat).size + if (thinking(chat)) 1 else 0
 
 /** The chosen on-device model differs between [before] and [after]. */
-fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelStage != after.modelStage || before.modelSpeed != after.modelSpeed || before.assistantBackend != after.assistantBackend
+fun modelChanged(before: SearchSettings, after: SearchSettings) = before.modelSpeed != after.modelSpeed || before.assistantBackend != after.assistantBackend
 
 /** A submitted question started a reply: streaming flipped on. */
 fun accepted(before: ChatState, after: ChatState) = !before.streaming && after.streaming

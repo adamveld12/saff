@@ -61,11 +61,12 @@ The assistant can make mistakes, so review its changes.
 Open **Search settings** by long-pressing the search bar on home. The **Assistant** card has:
 
 1. **Approvals**: the three modes above.
-2. **System prompt**: extra instructions for the assistant. They apply to new chats.
-3. **Chat history**: how many saved chats to keep: **0**, **30**, **100** or **All**.
-4. **Resume chat**: when opening search resumes the last chat. Choose **Always**, **New chat after 30s**, **New chat after 1 min**, **New chat after 5 min** or **New chat always**.
-5. **Retain multi-turn chats only**: saves only chats with at least two questions.
-6. **Wipe history**: deletes all saved chats and the current chat, after you confirm.
+2. **Gemini Nano 4**: which model runs the assistant. **Flash** (default) is quicker and uses less battery. **Thinking** is smarter but slower, and uses more memory and battery. Changing it re-checks the model.
+3. **System prompt**: extra instructions for the assistant. They apply to new chats.
+4. **Chat history**: how many saved chats to keep: **0**, **30**, **100** or **All**.
+5. **Resume chat**: when opening search resumes the last chat. Choose **Always**, **New chat after 30s**, **New chat after 1 min**, **New chat after 5 min** or **New chat always**.
+6. **Retain multi-turn chats only**: saves only chats with at least two questions.
+7. **Wipe history**: deletes all saved chats and the current chat, after you confirm.
 
 Below it, the **Calendar** card lists your calendars with checkboxes (after **Allow calendar access**): the ones the assistant may read. See [Calendar](assistant-calendar).
 
@@ -73,10 +74,10 @@ Below it, the **Calendar** card lists your calendars with checkboxes (after **Al
 
 ## Developer: assistant backend
 
-With dev mode on (**Search settings** → **Developer** → **Enable dev mode**), **Assistant backend** next to **Assistant model** picks what runs the assistant:
+With dev mode on (**Search settings** → **Developer** → **Enable dev mode**), **Assistant backend** picks what runs the assistant:
 
-- **Agent runner (ML Kit agent API)**: the default. All of Saffron's tools are available from the start.
-- **Prompt API (own chat loop, can continue saved chats)**: Saffron runs the chat itself on the ML Kit Prompt API, which has a small context of about 4,000 tokens. It starts with a few tools (device actions such as torch, brightness, volume, Do Not Disturb, navigation, calls and music in one step, open an app, search the web, search the launcher (this also runs the best matching action, such as the flashlight, unless the model only lists), list drawers and a tool finder) and loads others, such as timers, calendar or drawer editing, when you ask for them; they stay loaded for the rest of that chat. Older messages and tool results drop out of what the model sees when the chat gets long. With this backend, a saved chat you open can be continued by asking a new question, and the last chat comes back after Saffron restarts (**Resume chat** still decides whether opening search starts a new one, counting from the chat's last message, also after a restart). When the on-device AI is busy or out of its battery quota, the error says when to try again.
+- **Agent runner (ML Kit agent API)**: All of Saffron's tools are available from the start.
+- **Prompt API (own chat loop, can continue saved chats)**: the default. Saffron runs the chat itself on the ML Kit Prompt API, which has a small context of about 4,000 tokens. It starts with a few tools (device actions such as torch, brightness, volume, Do Not Disturb, navigation, calls and music in one step, open an app, search the web, search the launcher (this also runs the best matching action, such as the flashlight, unless the model only lists), list drawers and a tool finder) and loads others, such as timers, calendar or drawer editing, when you ask for them; they stay loaded for the rest of that chat. Older messages and tool results drop out of what the model sees when the chat gets long. With this backend, a saved chat you open can be continued by asking a new question, and the last chat comes back after Saffron restarts (**Resume chat** still decides whether opening search starts a new one, counting from the chat's last message, also after a restart). When the on-device AI is busy or out of its battery quota, the error says when to try again.
 
 Changing the backend does not clear the current chat.
 
