@@ -46,6 +46,8 @@ Phones with an older PR build must uninstall it once after this lands, since the
 - Every push to `trunk` builds a signed, minified release APK and AAB (`saff-<tag>.apk` and `saff-<tag>.aab`) and publishes them as a pre-release `v<YYYY.MM.DD>-<run_number>.<run_attempt>`. The build fails if any secret is missing. Releases are immutable once published, so the assets cannot be replaced.
 - Pre-release notes start with a `<!-- changelog -->` line followed by the grouped changelog.
 
+Before building, the release job commits the computed `saff.versionCode` and `saff.versionName` to `gradle.properties` as `chore(release): <tag> [skip ci]`, pushes it to `trunk` as `github-actions[bot]`, and tags that commit, so the tag always carries its own version (F-Droid reads it there). Branch protection on `trunk` must let the Actions bot push directly (a bypass for `github-actions[bot]`, or no push restriction for it), otherwise the release job fails at the push.
+
 ## Promoting to stable
 
 Edit the pre-release, write a summary above the `<!-- changelog -->` line, untick "Set as a pre-release", and save. The Promote workflow rewrites the notes as your summary, the marker, and a changelog of commits since the previous stable release.
@@ -74,3 +76,15 @@ Same-repo PRs also upload a `share` build (`com.vdhsn.saff.launcher`, "Saffron s
 - One-time phone setting: Play Store -> Settings -> About -> tap "Play Store version" 7 times, then Settings -> General -> enable Internal app sharing.
 - A shared build has the same package as the Play internal-test install but a different signing key, so they cannot be installed over each other. Uninstall one to switch to the other.
 - Fork PRs skip it (no secrets); use the debug APK link there.
+
+## F-Droid
+
+Saffron ships a second flavor, `foss`, with no proprietary dependencies (the ML Kit assistant is `full` only, and the foss assistant reports itself unavailable). F-Droid builds it from source: `./gradlew :app:assembleFossRelease`. Release CI also attaches `saff-<tag>-foss.apk` to each release, signed with the Play upload key, for people who sideload it.
+
+Submission, once:
+
+1. Check `fastlane/metadata/android/en-US/` (title, descriptions, changelogs, images) is what you want listed.
+2. Fork https://gitlab.com/fdroid/fdroiddata, copy `docs/fdroid/com.vdhsn.saff.launcher.yml` to `metadata/com.vdhsn.saff.launcher.yml`, update the `Builds` entry to the latest release tag, and open a merge request. Reviewers will run the build and may ask for changes.
+3. After merge, `UpdateCheckMode: Tags` with `UpdateCheckData` reads `saff.versionCode` and `saff.versionName` from `gradle.properties` at each new tag, so the tag commit must contain the version of the release.
+
+Reproducible builds: F-Droid signs with its own key, so users cannot switch between the F-Droid install and the GitHub or Play APK without uninstalling. Making the F-Droid APK match the GitHub one byte for byte (so F-Droid could publish the upstream signature) needs the build to be reproducible, which is not verified yet.

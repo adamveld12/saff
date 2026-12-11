@@ -8,7 +8,7 @@ The assistant is a chat inside Saffron's search. It runs Gemini Nano on your pho
 - A supported Gemini Nano model. It may need to download the first time.
 - The device's account must join the [AICore Developer Preview](https://developers.google.com/ml-kit/genai/aicore-dev-preview). The API is still in preview.
 
-If the model isn't available, the Assistant tab and the Assistant settings don't appear.
+The assistant is not part of the FOSS build (the `-foss` APK and F-Droid); there the tab and settings never appear. If the model isn't available, the Assistant tab and the Assistant settings don't appear.
 
 ## Open the assistant
 

@@ -16,10 +16,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       pull-requests: write
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
+      sha: ${{ steps.bump.outputs.sha }}
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v5
@@ -31,6 +32,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - id: meta
         run: echo "tag=v$(date -u +%Y.%m.%d)-${{ github.run_number }}.${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+      # F-Droid reads the version from gradle.properties at the tag, so the release commit carries it.
+      # The commit is pushed with the workflow token (which does not trigger workflows) and says [skip ci] as well.
+      - id: bump
+        if: github.event_name == 'push'
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          [ "$RUN_ATTEMPT" -lt 10 ] || { echo "::error::run_attempt $RUN_ATTEMPT is too high, the versionCode scheme (run_number*10+attempt) cannot represent attempts above 9; push a new commit instead of re-running"; exit 1; }
+          sed -i -e "s/^saff.versionCode=.*/saff.versionCode=$((RUN_NUMBER * 10 + RUN_ATTEMPT))/" -e "s/^saff.versionName=.*/saff.versionName=$TAG/" gradle.properties
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(release): $TAG [skip ci]"
+          git push origin HEAD:trunk
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - if: github.event_name == 'pull_request'
         env:
           SAFF_VERSION_CODE: ${{ github.run_number }}
@@ -51,8 +68,6 @@ jobs:
           SAFF_KEYSTORE_PASSWORD: ${{ secrets.SAFF_KEYSTORE_PASSWORD }}
           SAFF_KEY_ALIAS: ${{ secrets.SAFF_KEY_ALIAS }}
           SAFF_KEY_PASSWORD: ${{ secrets.SAFF_KEY_PASSWORD }}
-          RUN_NUMBER: ${{ github.run_number }}
-          RUN_ATTEMPT: ${{ github.run_attempt }}
           SAFF_VERSION_NAME: ${{ steps.meta.outputs.tag }}
         run: |
           for v in KEYSTORE_BASE64 SAFF_KEYSTORE_PASSWORD SAFF_KEY_ALIAS SAFF_KEY_PASSWORD; do
@@ -60,15 +75,15 @@ jobs:
           done
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/saff-release.jks"
           export SAFF_KEYSTORE_FILE="$RUNNER_TEMP/saff-release.jks"
-          [ "$RUN_ATTEMPT" -lt 10 ] || { echo "::error::run_attempt $RUN_ATTEMPT is too high, the versionCode scheme (run_number*10+attempt) cannot represent attempts above 9; push a new commit instead of re-running"; exit 1; }
-          export SAFF_VERSION_CODE=$((RUN_NUMBER * 10 + RUN_ATTEMPT))
           mise run build:release
           mise run bundle:release
-          mv app/build/outputs/apk/release/app-release.apk "saff-${SAFF_VERSION_NAME}.apk"
-          mv app/build/outputs/bundle/release/app-release.aab "saff-${SAFF_VERSION_NAME}.aab"
-          cp app/build/outputs/mapping/release/mapping.txt saff-mapping.txt
+          mise run build:foss
+          mv app/build/outputs/apk/full/release/app-full-release.apk "saff-${SAFF_VERSION_NAME}.apk"
+          mv app/build/outputs/apk/foss/release/app-foss-release.apk "saff-${SAFF_VERSION_NAME}-foss.apk"
+          mv app/build/outputs/bundle/fullRelease/app-full-release.aab "saff-${SAFF_VERSION_NAME}.aab"
+          cp app/build/outputs/mapping/fullRelease/mapping.txt saff-mapping.txt
       - if: github.event_name == 'pull_request'
-        run: mv app/build/outputs/apk/debug/app-debug.apk saff-debug.apk
+        run: mv app/build/outputs/apk/full/debug/app-full-debug.apk saff-debug.apk
       - id: share
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         continue-on-error: true
@@ -84,7 +99,7 @@ jobs:
           [ ! -f "$RUNNER_TEMP/saff-debug.jks" ] || export SAFF_DEBUG_KEYSTORE_FILE="$RUNNER_TEMP/saff-debug.jks"
           export SAFF_VERSION_NAME="pr${{ github.event.pull_request.number }}-${PR_HEAD_SHA:0:7}"
           mise run build:share
-          url=$(.github/scripts/play-share.sh com.vdhsn.saff.launcher app/build/outputs/apk/share/app-share.apk) || url=
+          url=$(.github/scripts/play-share.sh com.vdhsn.saff.launcher app/build/outputs/apk/full/share/app-full-share.apk) || url=
           if [ -n "$url" ]; then
             echo "url=$url" >> "$GITHUB_OUTPUT"
           else
@@ -130,17 +145,19 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          ref: ${{ needs.build.outputs.sha }}
       - uses: actions/download-artifact@v5
         with:
           name: saff-apk
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
+          SHA: ${{ needs.build.outputs.sha }}
         run: |
           prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           { echo '<!-- changelog -->'; .github/scripts/changelog.sh ${prev:+"$prev..HEAD"}; } > notes.md
           gh release create "$TAG" --draft --title "$TAG" --prerelease \
-            --target "$GITHUB_SHA" --notes-file notes.md "saff-$TAG.apk" "saff-$TAG.aab"
+            --target "$SHA" --notes-file notes.md "saff-$TAG.apk" "saff-$TAG-foss.apk" "saff-$TAG.aab"
           gh release edit "$TAG" --draft=false --prerelease
       - id: play
         env:
