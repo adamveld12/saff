@@ -157,6 +157,6 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.SAFF_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.vdhsn.saff.launcher
           releaseFiles: saff-${{ needs.build.outputs.tag }}.aab
-          track: internal
+          tracks: alpha
           mappingFile: saff-mapping.txt
           status: completed
