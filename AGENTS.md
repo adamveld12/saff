@@ -26,6 +26,7 @@
 ## Design system
 - All UI comes from `:designsystem` (tokens, then `atoms`, `molecules`, `organisms`). `:app` screens compose those only: no material3, and no hard-coded `Color`, `dp` or `sp`. Use `Saffron.colors/typography/spacing/sizes`. Lint and the Konsist tests enforce this.
 - New components: `S` prefix, in the package for their level. Lower levels never import higher ones. Give each a `<Name>States` `@Preview` + `@ShowkaseComposable` (or `@PreviewedBy("<Name>States")` when a preview can't call it directly, e.g. dialogs).
+- For picking one of a few options, use `SSegmentedControl` (with a caption describing the selected option when labels are short), not radio buttons.
 - Icons are hand-drawn vectors named `saffron_ic_*` in `:designsystem`.
 - Check with `mise run check` (builds, lint, Konsist) and `mise run screenshot:verify`. After an intended visual change, run `mise run screenshot:record` and commit the goldens. Browse components in any build: Search settings → Developer → Component catalog.
 - Always add the screenshots from verification to the PR for reviewers.
