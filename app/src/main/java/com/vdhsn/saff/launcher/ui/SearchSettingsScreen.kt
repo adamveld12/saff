@@ -54,7 +54,6 @@ import com.vdhsn.saff.launcher.describeCall
 fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit) {
     val s = state.settings
     val change = { new: SearchSettings -> onEvent(LauncherEvent.SearchSettingsChanged(new)) }
-    @Composable fun radio(label: String, selected: Boolean, onClick: () -> Unit) = SSettingRow(label, SSettingControl.Radio(selected, onClick))
     @Composable fun toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = SSettingRow(label, SSettingControl.Toggle(checked, onChange))
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         SBackButton({ onEvent(LauncherEvent.BackPressed) })
@@ -65,7 +64,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
         ) {
             SCard {
                 SSectionHeader("Web search engine")
-                WebEngine.entries.forEach { radio(it.label, s.engine == it) { change(s.copy(engine = it)) } }
+                WebEngine.entries.chunked(3).forEach { row -> SSegmentedControl(row.map { it.label }, row.indexOf(s.engine), { change(s.copy(engine = row[it])) }) }
                 if (s.engine == WebEngine.Custom) {
                     STextField(s.customUrl, { change(s.copy(customUrl = it)) }, placeholder = "URL with %s for the query", error = !s.customUrl.contains("%s"))
                 }
@@ -150,8 +149,8 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     SButton("Check again", { onEvent(LauncherEvent.ModelCheckRequested) }, variant = SButtonVariant.Ghost)
                     SButton("Component catalog", { onEvent(LauncherEvent.CatalogRequested) }, variant = SButtonVariant.Ghost)
                     SText("Assistant backend", style = Saffron.typography.label)
-                    radio("Agent runner (ML Kit agent API)", s.assistantBackend == AssistantBackend.Agent) { change(s.copy(assistantBackend = AssistantBackend.Agent)) }
-                    radio("Prompt API (own chat loop, can continue saved chats)", s.assistantBackend == AssistantBackend.Prompt) { change(s.copy(assistantBackend = AssistantBackend.Prompt)) }
+                    SSegmentedControl(AssistantBackend.entries.map { it.name }, AssistantBackend.entries.indexOf(s.assistantBackend), { change(s.copy(assistantBackend = AssistantBackend.entries[it])) })
+                    SText(if (s.assistantBackend == AssistantBackend.Agent) "Agent runner (ML Kit agent API)" else "Prompt API (own chat loop, can continue saved chats)", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                     if (state.assistantAvailable) {
                         SButton(if (state.eval.running) "Running eval\u2026" else "Run assistant eval", { onEvent(LauncherEvent.EvalRequested) }, variant = SButtonVariant.Ghost, enabled = !state.eval.running)
                         if (state.eval.results.isNotEmpty()) {
