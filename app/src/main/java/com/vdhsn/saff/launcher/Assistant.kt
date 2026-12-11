@@ -95,7 +95,14 @@ enum class ModelStatus { Unavailable, Downloadable, Downloading, Available }
 
 /** The model's status and why: the reason is for diagnosis. */
 /** [version] is the model's name while it is available, to tell when it was updated. */
-data class ModelCheck(val status: ModelStatus, val reason: String, val version: String? = null)
+data class ModelCheck(val status: ModelStatus, val reason: String, val version: String? = null, val speed: ModelSpeed? = null)
+
+/** The speed to run: the [chosen] one unless it is unavailable and the [other] is not. */
+fun effectiveSpeed(chosen: ModelSpeed, chosenStatus: ModelStatus, otherStatus: ModelStatus) =
+    if (chosenStatus == ModelStatus.Unavailable && otherStatus != ModelStatus.Unavailable) ModelSpeed.entries.first { it != chosen } else chosen
+
+/** Why the model of the [chosen] speed isn't the one running, else null. */
+fun speedNotice(chosen: ModelSpeed, running: ModelSpeed?) = running?.takeIf { it != chosen }?.let { "${chosen.name} isn't available on this phone, using ${it.name}" }
 
 data class DownloadProgress(val done: Long, val total: Long)
 
@@ -110,6 +117,8 @@ data class ChatState(
     val model: ModelStatus = ModelStatus.Unavailable,
     val modelReason: String = "",
     val modelVersion: String? = null,
+    /** The speed the available model runs at, which is not the chosen one when that is unavailable. */
+    val modelSpeed: ModelSpeed? = null,
     val progress: DownloadProgress? = null,
     /** The discovered tools, for diagnosis: names, or the failure's text. */
     val tools: String = "",
@@ -196,7 +205,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
         state.messages.mapIndexed { n, m -> if (n == i) m.copy(tool = m.tool?.copy(result = event.result)) else m }
     })
     is ChatEvent.ToolsDiscovered -> state.copy(tools = event.tools)
-    is ChatEvent.ModelChecked -> state.copy(model = event.check.status, modelReason = event.check.reason, modelVersion = event.check.version, progress = state.progress.takeIf { event.check.status == ModelStatus.Downloading })
+    is ChatEvent.ModelChecked -> state.copy(model = event.check.status, modelReason = event.check.reason, modelVersion = event.check.version, modelSpeed = event.check.speed, progress = state.progress.takeIf { event.check.status == ModelStatus.Downloading })
     is ChatEvent.DownloadProgressed -> state.copy(model = ModelStatus.Downloading, progress = event.progress)
     is ChatEvent.Raw -> state.copy(rawCounts = state.rawCounts + (event.kind to (state.rawCounts[event.kind] ?: 0) + 1))
     is ChatEvent.TurnsExhausted -> state.copy(stoppedAfter = event.turns)

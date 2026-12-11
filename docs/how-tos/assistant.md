@@ -60,11 +60,11 @@ The assistant can make mistakes, so review its changes.
 
 Open **Search settings** by long-pressing the search bar on home. The **Assistant** card has:
 
-1. **Approvals**: the three modes above.
-2. **Gemini Nano 4**: which model runs the assistant. **Flash** (default) is quicker and uses less battery. **Thinking** is smarter but slower, and uses more memory and battery. Changing it re-checks the model.
+1. **Approvals**: the three modes above, as **Always**, **Deleting** and **Never**. A line under the control says what the chosen one does.
+2. **Gemini Nano 4**: which model runs the assistant. **Flash** (default) is quicker and uses less battery. **Thinking** is smarter but slower, and uses more memory and battery. Changing it re-checks the model. If the model you picked isn't available on your phone but the other one is, Saffron uses the other and a line says so, such as "Flash isn't available on this phone, using Thinking". Your choice is not changed.
 3. **System prompt**: extra instructions for the assistant. They apply to new chats.
 4. **Chat history**: how many saved chats to keep: **0**, **30**, **100** or **All**.
-5. **Resume chat**: when opening search resumes the last chat. Choose **Always**, **New chat after 30s**, **New chat after 1 min**, **New chat after 5 min** or **New chat always**.
+5. **Resume chat**: when opening search resumes the last chat. Choose **Keep** (always continue the last chat), **30s**, **1m**, **5m** or **Never**: after that long away Saffron starts a new chat, and **Never** always does. A line under the control says what the chosen one does.
 6. **Retain multi-turn chats only**: saves only chats with at least two questions.
 7. **Wipe history**: deletes all saved chats and the current chat, after you confirm.
 

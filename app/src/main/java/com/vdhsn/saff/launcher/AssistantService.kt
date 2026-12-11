@@ -105,30 +105,44 @@ private const val INSTRUCTIONS = "You manage a phone launcher. Use the tools to 
 /** The on-device Gemini Nano 4 model (the preview release stage, the only one with tool calling) of the chosen speed, shared by the assistants; a new choice closes the old client. */
 class ModelClient(private val choice: () -> ModelSpeed) {
     private var client: Pair<ModelSpeed, GenerativeModel>? = null
+    // The speed used instead of the chosen one (first) when only the other (second) is available; the saved choice is not touched.
+    private var fallback: Pair<ModelSpeed, ModelSpeed>? = null
 
-    val model: GenerativeModel get() {
-        val chosen = choice()
-        client?.takeIf { it.first == chosen }?.let { return it.second }
+    private fun clientFor(speed: ModelSpeed): GenerativeModel {
+        client?.takeIf { it.first == speed }?.let { return it.second }
         client?.second?.close()
         return Generation.getClient(GenerationConfig.Builder().apply {
             modelConfig = ModelConfig.Builder().apply {
                 releaseStage = ModelReleaseStage.PREVIEW
-                preference = if (chosen == ModelSpeed.Thinking) ModelPreference.FULL else ModelPreference.FAST
+                preference = if (speed == ModelSpeed.Thinking) ModelPreference.FULL else ModelPreference.FAST
             }.build()
-        }.build()).also { client = chosen to it }
+        }.build()).also { client = speed to it }
     }
 
+    val model: GenerativeModel get() = choice().let { chosen -> clientFor(fallback?.takeIf { it.first == chosen }?.second ?: chosen) }
+
+    /** The chosen speed's model, or the other speed's when the chosen is unavailable and the other is not. */
     suspend fun availability(): ModelCheck {
+        val chosen = choice()
+        val other = ModelSpeed.entries.first { it != chosen }
+        fallback = null
+        val first = check(chosen)
+        if (first.status != ModelStatus.Unavailable) return first
+        val second = check(other)
+        return if (effectiveSpeed(chosen, first.status, second.status) == other) second.also { fallback = chosen to other } else first
+    }
+
+    private suspend fun check(speed: ModelSpeed): ModelCheck {
         val check = try {
             if (Build.VERSION.SDK_INT < 36) ModelCheck(ModelStatus.Unavailable, "Android SDK ${Build.VERSION.SDK_INT}, needs 36") else {
-                val status = model.checkStatus()
+                val status = clientFor(speed).checkStatus()
                 val mapped = when (status) {
                     FeatureStatus.AVAILABLE -> ModelStatus.Available
                     FeatureStatus.DOWNLOADABLE -> ModelStatus.Downloadable
                     FeatureStatus.DOWNLOADING -> ModelStatus.Downloading
                     else -> ModelStatus.Unavailable
                 }
-                ModelCheck(mapped, "FeatureStatus $status ${featureStatusName(status)}", if (mapped == ModelStatus.Available) modelVersion() else null)
+                ModelCheck(mapped, "$speed: FeatureStatus $status ${featureStatusName(status)}", if (mapped == ModelStatus.Available) modelVersion(speed) else null, speed)
             }
         } catch (e: CancellationException) {
             throw e
@@ -140,7 +154,7 @@ class ModelClient(private val choice: () -> ModelSpeed) {
     }
 
     /** The model's name, which changes when AICore updates it; null when it can't be read. */
-    private suspend fun modelVersion() = try { model.getBaseModelName() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+    private suspend fun modelVersion(speed: ModelSpeed) = try { clientFor(speed).getBaseModelName() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
 
     fun download() = flow {
         var total = 0L
