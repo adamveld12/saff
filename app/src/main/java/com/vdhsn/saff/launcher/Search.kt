@@ -20,11 +20,12 @@ enum class WebEngine(val label: String, val url: String) {
 }
 
 /** Which assistant tools ask first: every change, only destructive ones, or none. */
-enum class AssistantApproval(val label: String) { All("Ask before every change"), Destructive("Ask before deleting or renaming"), Never("Never ask (YOLO)") }
+enum class AssistantApproval(val short: String, val label: String) { All("Always", "Ask before every change"), Destructive("Deleting", "Ask before deleting or renaming"), Never("Never", "Never ask (YOLO)") }
 
 /** When opening search starts a new chat instead of resuming the last one: [timeoutMillis] after its last message; Never always does. */
-enum class ChatResume(val label: String, val timeoutMillis: Long?) {
-    Always("Always", null), After30s("New chat after 30s", 30_000), After1m("New chat after 1 min", 60_000), After5m("New chat after 5 min", 300_000), Never("New chat always", null)
+enum class ChatResume(val short: String, val label: String, val timeoutMillis: Long?) {
+    Always("Keep", "Always continue the last chat", null), After30s("30s", "Start a new chat after 30 seconds away", 30_000), After1m("1m", "Start a new chat after 1 minute away", 60_000),
+    After5m("5m", "Start a new chat after 5 minutes away", 300_000), Never("Never", "Always start a new chat", null)
 }
 
 /** How many saved chats to keep; [max] null keeps all. */

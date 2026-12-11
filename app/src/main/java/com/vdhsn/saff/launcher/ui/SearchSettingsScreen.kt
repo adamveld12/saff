@@ -35,6 +35,7 @@ import com.vdhsn.saff.launcher.HotBarEvent
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.ModelSpeed
+import com.vdhsn.saff.launcher.speedNotice
 import com.vdhsn.saff.launcher.AssistantBackend
 import com.vdhsn.saff.launcher.SearchSettings
 import com.vdhsn.saff.launcher.SearchTab
@@ -106,19 +107,22 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                 SCard {
                     SSectionHeader("Assistant")
                     SText("Approvals", style = Saffron.typography.label)
-                    SSegmentedControl(AssistantApproval.entries.map { it.label }, AssistantApproval.entries.indexOf(s.assistantApproval), { change(s.copy(assistantApproval = AssistantApproval.entries[it])) })
+                    SSegmentedControl(AssistantApproval.entries.map { it.short }, AssistantApproval.entries.indexOf(s.assistantApproval), { change(s.copy(assistantApproval = AssistantApproval.entries[it])) })
+                    SText(s.assistantApproval.label, style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                     SText("Gemini Nano 4", style = Saffron.typography.label)
                     ModelSpeed.entries.forEach { speed ->
                         radio(speed.name, s.modelSpeed == speed) { change(s.copy(modelSpeed = speed)) }
                         SText(if (speed == ModelSpeed.Flash) "Quicker, less battery usage" else "Smarter, slower, uses more memory and battery", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                     }
+                    speedNotice(s.modelSpeed, state.chat.modelSpeed)?.let { SText(it, style = Saffron.typography.caption, color = Saffron.colors.textSecondary) }
                     SText("System prompt", style = Saffron.typography.label)
                     STextField(s.assistantPrompt, { change(s.copy(assistantPrompt = it)) }, placeholder = "Extra instructions for the assistant", singleLine = false, minLines = 6)
                     SText("Applies to new chats", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                     SText("Chat history", style = Saffron.typography.label)
                     SSegmentedControl(HistoryLimit.entries.map { it.label }, HistoryLimit.entries.indexOf(s.historyLimit), { change(s.copy(historyLimit = HistoryLimit.entries[it])) })
                     SText("Resume chat", style = Saffron.typography.label)
-                    SSegmentedControl(ChatResume.entries.map { it.label }, ChatResume.entries.indexOf(s.chatResume), { change(s.copy(chatResume = ChatResume.entries[it])) })
+                    SSegmentedControl(ChatResume.entries.map { it.short }, ChatResume.entries.indexOf(s.chatResume), { change(s.copy(chatResume = ChatResume.entries[it])) })
+                    SText(s.chatResume.label, style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                     toggle("Retain multi-turn chats only", s.multiTurnOnly) { change(s.copy(multiTurnOnly = it)) }
                     SButton("Wipe history", { onEvent(LauncherEvent.ShowDialog(Dialog.ConfirmWipeHistory)) }, variant = SButtonVariant.Danger)
                 }
