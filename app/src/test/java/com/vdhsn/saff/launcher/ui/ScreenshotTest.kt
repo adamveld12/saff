@@ -134,11 +134,11 @@ class ScreenshotTest {
 
     private fun devSettings(backend: AssistantBackend) = availableState.copy(settings = SearchSettings(devMode = true, assistantBackend = backend))
 
-    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun devSettingsAgent() = capture("dev-settings-agent", scrollTo = "Prompt API (own chat loop, can continue saved chats)", toEnd = true) {
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun devSettingsAgent() = capture("dev-settings-agent", scrollTo = "Assistant backend", toEnd = true) {
         SaffronTheme { SearchSettingsScreen(devSettings(AssistantBackend.Agent), {}) }
     }
 
-    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun devSettingsPrompt() = capture("dev-settings-prompt", scrollTo = "Prompt API (own chat loop, can continue saved chats)", toEnd = true) {
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun devSettingsPrompt() = capture("dev-settings-prompt", scrollTo = "Assistant backend", toEnd = true) {
         SaffronTheme { SearchSettingsScreen(devSettings(AssistantBackend.Prompt), {}) }
     }
 
