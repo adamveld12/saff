@@ -29,13 +29,14 @@ Tap an app to open it. Long-press an app for **New drawer with this app**, **Add
 
 Actions match word by word, so typing `navigate to home` finds Navigate. Short filler words such as "to", "the" and "my" are ignored, and results that match more of your words come first.
 
-Actions: Flashlight, Brightness, Auto-rotate, Screen timeout, Touch vibration, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb, Location, Maps, Navigate, Dial, Text message, Email, Share text and Now playing. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. 
+Actions: Launcher Settings, Flashlight, Brightness, Auto-rotate, Screen timeout, Touch vibration, Wi-Fi, Bluetooth, Airplane mode, Battery, Battery saver, Display, Sound, Notifications, Do Not Disturb, Location, Maps, Navigate, Dial, Text message, Email, Share text and Now playing. Tapping one does it in place when it can (the flashlight toggles, and Do Not Disturb toggles once you grant access). Otherwise it opens the matching Android settings page. 
 
 Some actions show their controls in the result row, so you can change them without leaving search. The controls follow the device, so they update when you change the setting elsewhere (for example from the quick settings).
 
 - **Flashlight** has an on/off switch, plus a strength slider on phones that support it. Moving the slider turns the flashlight on at that strength.
 - **Brightness** has a slider and an **Auto** switch, once you grant **Modify system settings**. Moving the slider turns automatic brightness off.
 - **Do Not Disturb** has an on/off switch once you grant **Do Not Disturb access**.
+- **Launcher Settings** opens Saffron's own Search settings page, the same page a long press on the home search bar opens. Search `settings`, `launcher settings` or `search settings` to find it. The assistant can open it too.
 
 - **Sound** shows a **Ringer** picker and a slider each for **Media**, **Ring**, **Alarm** and **Notifications** right in its row. The sliders follow the volume keys. Streams your phone doesn't let apps change are left out, and a phone with fixed volume shows no controls. The picker offers **Ring** and **Vibrate** (only if the phone can vibrate), and **Silent** once you grant **Do Not Disturb access**. Setting Ring or Notifications to 0 needs that access too; without it you see "Saffron needs Do Not Disturb access" instead. Press Go on the row to open the Sound settings page instead.
 - **Auto-rotate** and **Touch vibration** are switches in the result row, and **Screen timeout** is a picker (15s, 30s, 1m, 2m, 5m, 10m). They need **Modify system settings**; until you grant it, they open Display settings (or the page for the permission) instead. If your timeout is not one of the choices, the nearest one is selected. Touch vibration only appears on a phone that can vibrate.
@@ -64,13 +65,13 @@ Long-press the search bar on home to open the settings page. Tap **Back** to lea
 1. **Web search engine**: **Google**, **DuckDuckGo**, **Bing**, **Brave**, **Perplexity** or **Custom**. Custom takes a URL with `%s` where the query goes.
 2. **Result types**: switch **Apps**, **Actions** and **Web** on or off.
 3. **App layout**: **Rows** or **Columns** for app results.
-4. **Default tab**: the tab search opens on.
+4. **Default tab**: the tab search opens on, picked from a row of options.
 5. **Keyboard**: **Show keyboard when opened by swiping** (on by default) focuses the search field when you swipe up to open search, as a tap does.
 6. **Recents**: The last 100 launches of each app are remembered for suggestions and ranking. Choose how fast old launches fade: a launch counts half as much after **3 days**, **7 days** (default) or **30 days**. **Clear recent apps** forgets all launches, so app order starts over A to Z.
 7. **Hot bar**: **Show add button & hint**, **Most used** and **Edit apps** for the home [hot bar](hot-bar).
 8. **Assistant**: only shown when the assistant is available. See [Use the on-device assistant](assistant).
 9. **Calendar**: only shown when the assistant is available. **Allow calendar access** asks for the permission, then each calendar is listed with a checkbox to pick which ones the assistant may read. See [Calendar](assistant-calendar).
-10. **Developer**: **Enable dev mode** shows diagnostics.
+10. **Developer**: **Enable dev mode** shows diagnostics, the assistant backend and the assistant eval.
 11. **Permissions**: **Modify system settings**, **Do Not Disturb access**, **Microphone**, **Calendar**, **Notification access (now playing)** and **Nearby devices (Bluetooth)**, each marked **Granted** or **Not granted**. Tap a missing one, or **Grant permissions**, to fix it.
 
 

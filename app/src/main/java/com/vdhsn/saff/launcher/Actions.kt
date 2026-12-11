@@ -10,6 +10,9 @@ import java.net.URLEncoder
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/** Handled by [MainActivity] to open the launcher's own Search settings page. */
+const val OPEN_SEARCH_SETTINGS = "com.vdhsn.saff.action.SEARCH_SETTINGS"
+
 enum class ActionKind { Toggle, Slider, Open }
 
 /** How much a run matters, for the assistant's approval setting: Read only opens something to look at, Edit changes device state, Destructive loses data. */
@@ -294,6 +297,7 @@ val SEARCH_ACTIONS = listOf(
         }
     },
     systemSwitch("touch_vibration", "Touch vibration", "haptic, vibrate, feedback", { it.hasVibrator }, { it.hapticFeedback }, { ActionEffect.SetHaptics(it) }),
+    action("launcher_settings", "Launcher Settings", "settings, search settings, preferences, saffron, options") { _, _ -> launch(IntentSpec(OPEN_SEARCH_SETTINGS)) },
     settingsAction("wifi", "Wi-Fi", "wifi, wireless, internet, network", listOf(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS), Settings.Panel.ACTION_INTERNET_CONNECTIVITY) { it.wifiOn?.let(::onOff) },
     action("bluetooth", "Bluetooth", "pair, headphones, devices", permission = ActionPermission.Bluetooth,
         control = { device -> listOfNotNull(bluetoothStatus(device)?.let { ControlPart("status", ControlValue.Status(it)) }) },

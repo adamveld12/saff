@@ -82,6 +82,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The Launcher Settings action opens the Search settings page. -->
+            <intent-filter>
+                <action android:name="com.vdhsn.saff.action.SEARCH_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <!-- A photo shared in from another app opens the assistant chat with it attached. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
