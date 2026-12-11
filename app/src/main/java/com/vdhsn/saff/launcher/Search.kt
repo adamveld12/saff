@@ -54,9 +54,8 @@ data class SearchSettings(
     val assistantPrompt: String = "",
     /** Shows diagnostics, such as why the assistant is unavailable. */
     val devMode: Boolean = false,
-    /** Which on-device model the assistant runs on. */
-    val modelStage: ModelStage = ModelStage.Stable,
-    val modelSpeed: ModelSpeed = ModelSpeed.Fast,
+    /** Which Gemini Nano 4 model the assistant runs on. */
+    val modelSpeed: ModelSpeed = ModelSpeed.Flash,
     /** How many saved chats to keep. */
     val historyLimit: HistoryLimit = HistoryLimit.Hundred,
     /** Saves only chats with at least two questions. */
@@ -76,12 +75,11 @@ data class SearchSettings(
     /** The calendars the assistant may read; null means every visible one. */
     val calendarIds: Set<Long>? = null,
     /** Which engine runs the assistant. */
-    val assistantBackend: AssistantBackend = AssistantBackend.Agent,
+    val assistantBackend: AssistantBackend = AssistantBackend.Prompt,
 )
 
-/** AICore's model tracks: Stable ships with the phone; Preview needs the AICore Developer Preview. */
-enum class ModelStage { Stable, Preview }
-enum class ModelSpeed { Fast, Full }
+/** Flash is quicker and lighter; Thinking is smarter, slower and uses more memory. */
+enum class ModelSpeed { Flash, Thinking }
 
 /** What runs the assistant: ML Kit's agent runner, or our own chat loop on the Prompt API, which can continue a saved chat. */
 enum class AssistantBackend { Agent, Prompt }

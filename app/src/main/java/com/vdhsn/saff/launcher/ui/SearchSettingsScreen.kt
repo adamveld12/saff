@@ -36,7 +36,6 @@ import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.ModelSpeed
 import com.vdhsn.saff.launcher.AssistantBackend
-import com.vdhsn.saff.launcher.ModelStage
 import com.vdhsn.saff.launcher.SearchSettings
 import com.vdhsn.saff.launcher.SearchTab
 import com.vdhsn.saff.launcher.WebEngine
@@ -84,7 +83,7 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
             SCard {
                 SSectionHeader("Default tab")
                 val tabs = visibleTabs(state.assistantAvailable)
-                tabs.forEach { radio(it.name, (s.defaultTab.takeIf { tab -> tab in tabs } ?: SearchTab.All) == it) { change(s.copy(defaultTab = it)) } }
+                SSegmentedControl(tabs.map { it.name }, tabs.indexOf(s.defaultTab.takeIf { it in tabs } ?: SearchTab.All), { change(s.copy(defaultTab = tabs[it])) })
             }
             SCard {
                 SSectionHeader("Keyboard")
@@ -107,14 +106,19 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                 SCard {
                     SSectionHeader("Assistant")
                     SText("Approvals", style = Saffron.typography.label)
-                    AssistantApproval.entries.forEach { radio(it.label, s.assistantApproval == it) { change(s.copy(assistantApproval = it)) } }
+                    SSegmentedControl(AssistantApproval.entries.map { it.label }, AssistantApproval.entries.indexOf(s.assistantApproval), { change(s.copy(assistantApproval = AssistantApproval.entries[it])) })
+                    SText("Gemini Nano 4", style = Saffron.typography.label)
+                    ModelSpeed.entries.forEach { speed ->
+                        radio(speed.name, s.modelSpeed == speed) { change(s.copy(modelSpeed = speed)) }
+                        SText(if (speed == ModelSpeed.Flash) "Quicker, less battery usage" else "Smarter, slower, uses more memory and battery", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
+                    }
                     SText("System prompt", style = Saffron.typography.label)
                     STextField(s.assistantPrompt, { change(s.copy(assistantPrompt = it)) }, placeholder = "Extra instructions for the assistant", singleLine = false, minLines = 6)
                     SText("Applies to new chats", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                     SText("Chat history", style = Saffron.typography.label)
-                    HistoryLimit.entries.forEach { radio(it.label, s.historyLimit == it) { change(s.copy(historyLimit = it)) } }
+                    SSegmentedControl(HistoryLimit.entries.map { it.label }, HistoryLimit.entries.indexOf(s.historyLimit), { change(s.copy(historyLimit = HistoryLimit.entries[it])) })
                     SText("Resume chat", style = Saffron.typography.label)
-                    ChatResume.entries.forEach { radio(it.label, s.chatResume == it) { change(s.copy(chatResume = it)) } }
+                    SSegmentedControl(ChatResume.entries.map { it.label }, ChatResume.entries.indexOf(s.chatResume), { change(s.copy(chatResume = ChatResume.entries[it])) })
                     toggle("Retain multi-turn chats only", s.multiTurnOnly) { change(s.copy(multiTurnOnly = it)) }
                     SButton("Wipe history", { onEvent(LauncherEvent.ShowDialog(Dialog.ConfirmWipeHistory)) }, variant = SButtonVariant.Danger)
                 }
@@ -143,11 +147,6 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     state.chat.error?.let { SText("Last error: $it") }
                     SButton("Check again", { onEvent(LauncherEvent.ModelCheckRequested) }, variant = SButtonVariant.Ghost)
                     SButton("Component catalog", { onEvent(LauncherEvent.CatalogRequested) }, variant = SButtonVariant.Ghost)
-                    // Shown even when the assistant is unavailable, so a model that doesn't work here can be swapped out.
-                    SText("Assistant model", style = Saffron.typography.label)
-                    SSegmentedControl(ModelStage.entries.map { it.name }, ModelStage.entries.indexOf(s.modelStage), { change(s.copy(modelStage = ModelStage.entries[it])) })
-                    radio("Fast (quicker, lighter)", s.modelSpeed == ModelSpeed.Fast) { change(s.copy(modelSpeed = ModelSpeed.Fast)) }
-                    radio("Full (smarter, slower, more memory)", s.modelSpeed == ModelSpeed.Full) { change(s.copy(modelSpeed = ModelSpeed.Full)) }
                     SText("Assistant backend", style = Saffron.typography.label)
                     radio("Agent runner (ML Kit agent API)", s.assistantBackend == AssistantBackend.Agent) { change(s.copy(assistantBackend = AssistantBackend.Agent)) }
                     radio("Prompt API (own chat loop, can continue saved chats)", s.assistantBackend == AssistantBackend.Prompt) { change(s.copy(assistantBackend = AssistantBackend.Prompt)) }

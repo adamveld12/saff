@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
                 with(application as SaffApp) {
-                    val model = ModelClient { searchSettings.settings().let { it.modelStage to it.modelSpeed } }
+                    val model = ModelClient { searchSettings.settings().modelSpeed }
                     val prompt = MlKitPromptAssistantService(applicationContext, confirmations, model)
                     LauncherViewModel(
                     apps,
@@ -230,6 +230,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (isHomeIntent(intent.action, intent.categories)) viewModel.send(LauncherEvent.HomePressed)
+        if (intent.action == OPEN_SEARCH_SETTINGS) viewModel.send(LauncherEvent.SearchSettingsRequested)
         sharedPhoto(intent)
     }
 }
