@@ -74,7 +74,8 @@ private fun OnWallpaper(darkText: Boolean, content: @Composable () -> Unit) =
 fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon: suspend (AppId) -> ImageBitmap?, now: () -> LocalDateTime? = { state.now }) {
     val scrollState = rememberScrollState()
     val sizes = Saffron.sizes
-    val openOnPull = rememberOverscrollSwipe { when (it) { Swipe.Up -> onEvent(LauncherEvent.OpenAppsSearch); Swipe.Down -> onEvent(LauncherEvent.OpenAssistant()); else -> Unit } }
+    val onSwipe: (Swipe) -> Unit = { when (it) { Swipe.Up -> onEvent(LauncherEvent.OpenAppsSearch); Swipe.Down -> onEvent(LauncherEvent.OpenAssistant()); else -> Unit } }
+    val openOnPull = rememberOverscrollSwipe(onSwipe)
     Box(
         Modifier
             .fillMaxSize()
@@ -88,8 +89,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 detectDragGestures(
                     onDragStart = { tracker.resetTracking(); dx = 0f; dy = 0f },
                     onDragEnd = {
-                        val swipe = classifySwipe(dx, dy, tracker.calculateVelocity().y, sizes.swipeDistance.toPx(), sizes.swipeSpeed.toPx())
-                        when (swipe) { Swipe.Up -> onEvent(LauncherEvent.OpenAppsSearch); Swipe.Down -> onEvent(LauncherEvent.OpenAssistant()); else -> Unit }
+                        onSwipe(classifySwipe(dx, dy, tracker.calculateVelocity().y, sizes.swipeDistance.toPx(), sizes.swipeSpeed.toPx()))
                     },
                 ) { change, amount ->
                     tracker.addPosition(change.uptimeMillis, change.position)

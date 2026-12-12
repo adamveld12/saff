@@ -247,14 +247,11 @@ class LauncherViewModel(
                     else -> images.import(event.uri)?.let { send(LauncherEvent.PhotoImported(it)) } ?: send(LauncherEvent.ActionFailed("Couldn't read that photo, or it is over 20 MB"))
                 }
             }
-            is LauncherEvent.OpenSearch, is LauncherEvent.PhotoImported -> {
-                if (state.chat.model == ModelStatus.Unavailable) checkModel()
-                ensureModel(state)
-            }
-            // Swipe-down is ignored when the setting is off or the assistant is unavailable.
-            is LauncherEvent.OpenAssistant -> if (!before.searchOpen && state.searchOpen) {
-                if (state.chat.model == ModelStatus.Unavailable) checkModel()
-                ensureModel(state)
+            // Swipe-down shows nothing when the setting is off or the assistant is unavailable, but still looks again for the model.
+            is LauncherEvent.OpenSearch, is LauncherEvent.PhotoImported, is LauncherEvent.OpenAssistant -> {
+                val swipe = event is LauncherEvent.OpenAssistant
+                if (state.chat.model == ModelStatus.Unavailable && (!swipe || state.settings.swipeDownAssistant)) checkModel()
+                if (!swipe || (!before.searchOpen && state.searchOpen)) ensureModel(state)
             }
             // AICore may not have been ready when the launcher started, so look again.
             LauncherEvent.ModelCheckRequested -> checkModel()
