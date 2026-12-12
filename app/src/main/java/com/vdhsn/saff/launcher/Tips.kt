@@ -13,7 +13,7 @@ val TIPS = listOf(
     Tip("assistant", "Ask the assistant", "Open search and choose Assistant to make drawers, set timers, check your calendar and more, just by asking."),
     Tip("assistant_tips", "Ask how to do things", "Not sure how something works? Ask the assistant, such as \"How do I add an app to the hot bar?\""),
     Tip("swipe_down", "Swipe down for the assistant", "Swipe down on the home screen to open the assistant. You can turn this off in Search settings > Gestures, which only shows when the assistant is available."),
-    Tip("drawer_quick_app", "Tap a drawer to open its app", "Tap a closed drawer to launch its quick app, which you set in the drawer's settings under Quick app. Tap an open drawer to close it. Pinned drawers never launch it."),
+    Tip("drawer_quick_app", "Tap a drawer's name to open its app", "Tap a drawer's name to launch its quick app, which you set in the drawer's settings under Quick app. Tap a closed drawer anywhere to launch it too. Tap empty space in an open drawer to close it."),
     Tip("drawer_expand", "Open or close a drawer", "Swipe a drawer sideways to open or close it."),
     Tip("drawer_settings", "Drawer settings", "Long-press a drawer to open its settings, where you can rename it, change its layout or pick its quick app."),
 )

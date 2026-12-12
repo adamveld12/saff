@@ -144,7 +144,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 val byId = remember(state.apps) { state.apps.associateBy { it.id } }
                 ReorderableColumn(
                     keys = state.drawers.map { it.id },
-                    onTap = { id, bounds -> onEvent(drawerTapEvent(state, id, byId.keys, bounds)) },
+                    onTap = { id, bounds -> onEvent(drawerTapEvent(state, id, byId.keys, bounds, onLabel = false)) },
                     onMenu = { onEvent(LauncherEvent.OpenSettings(it)) },
                     onReorder = { onEvent(LauncherEvent.DrawersReordered(it)) },
                 ) { id, gestures ->
@@ -175,6 +175,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                         Modifier
                             .pointerInput(drawer.id) { detectTapGestures(onLongPress = {}, onTap = { settings() }) }
                             .pointerInput(drawer.id) { detectDragGesturesAfterLongPress(onDragEnd = { settings() }, onDrag = { _, _ -> }) },
+                        onLabelTap = { onEvent(drawerTapEvent(state, drawer.id, byId.keys, null, onLabel = true)) },
                     ) {
                         val widgets: @Composable () -> Unit = { drawer.widgets.forEach { key(it.id) { WidgetView(it.id, it.rows) } } }
                         if (drawer.widgetsAbove) widgets()
