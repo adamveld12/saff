@@ -247,7 +247,12 @@ class LauncherViewModel(
                     else -> images.import(event.uri)?.let { send(LauncherEvent.PhotoImported(it)) } ?: send(LauncherEvent.ActionFailed("Couldn't read that photo, or it is over 20 MB"))
                 }
             }
-            is LauncherEvent.OpenSearch, is LauncherEvent.OpenAssistant, is LauncherEvent.PhotoImported -> {
+            is LauncherEvent.OpenSearch, is LauncherEvent.PhotoImported -> {
+                if (state.chat.model == ModelStatus.Unavailable) checkModel()
+                ensureModel(state)
+            }
+            // Swipe-down is ignored when the setting is off or the assistant is unavailable.
+            is LauncherEvent.OpenAssistant -> if (!before.searchOpen && state.searchOpen) {
                 if (state.chat.model == ModelStatus.Unavailable) checkModel()
                 ensureModel(state)
             }
