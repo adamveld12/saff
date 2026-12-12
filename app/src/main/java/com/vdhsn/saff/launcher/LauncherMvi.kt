@@ -359,8 +359,9 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.EvalFinished -> state.copy(eval = EvalState(false, scoreEval(EVAL_CASES, event.run.calls), wordCount(PROMPT_INSTRUCTIONS), event.run.promptTokens))
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     LauncherEvent.TipsRequested -> state.copy(tipsOpen = true)
-    LauncherEvent.WalkthroughStarted -> state.copy(walkthroughPage = 0)
-    LauncherEvent.WalkthroughNext -> state.copy(walkthroughPage = state.walkthroughPage?.plus(1)?.takeIf { it < WALKTHROUGH_TIPS.size })
+    LauncherEvent.WalkthroughStarted -> if (WALKTHROUGH_TIPS.isEmpty()) state else state.copy(walkthroughPage = 0)
+    LauncherEvent.WalkthroughNext -> state.walkthroughPage?.plus(1)?.takeIf { it < WALKTHROUGH_TIPS.size }
+        ?.let { state.copy(walkthroughPage = it) } ?: reduce(state, LauncherEvent.WalkthroughFinished)
     LauncherEvent.WalkthroughFinished -> state.copy(walkthroughPage = null, settings = state.settings.copy(walkthroughSeen = true))
     is LauncherEvent.SearchSettingsChanged -> withSettings(state, event.settings)
     is LauncherEvent.SearchSettingsLoaded -> withSettings(state, event.settings)
