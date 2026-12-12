@@ -17,6 +17,8 @@ val WIDGET_ROW_OPTIONS = listOf(1, 2, 3, 5)
 data class DrawerContent(
     val id: Long, val label: String, val apps: List<AppId>, val layout: DrawerLayout = DrawerLayout.COLUMNS, val pinned: Boolean = false, val showLabels: Boolean = true,
     val widgets: List<DrawerWidget> = emptyList(), val widgetsAbove: Boolean = false,
+    /** Launched by a tap on the drawer; one of [apps], or null. */
+    val quickApp: AppId? = null,
 )
 
 interface DrawersService {
@@ -30,6 +32,7 @@ interface DrawersService {
     suspend fun delete(id: Long): Boolean
     suspend fun setLayout(id: Long, layout: DrawerLayout): Boolean
     suspend fun setPinned(id: Long, pinned: Boolean): Boolean
+    suspend fun setQuickApp(id: Long, app: AppId?): Boolean
     suspend fun setShowLabels(id: Long, show: Boolean): Boolean
     /** Replaces the drawer's apps; position is the list index. */
     suspend fun setApps(id: Long, apps: List<AppId>): Boolean

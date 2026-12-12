@@ -15,7 +15,7 @@ You can also long-press an app in search and choose **New drawer with this app**
 
 ### Open a drawer's settings
 
-Long-press the drawer's name and release without moving. On an empty drawer you can tap **No apps — tap to add** instead. A plain tap on a drawer opens or closes it.
+Long-press the drawer's name and release without moving. On an empty drawer you can tap **No apps — tap to add** instead. A plain tap on a drawer opens or closes it, unless it has a quick app. Swiping a drawer left or right also opens or closes it.
 
 ### Name it
 
@@ -54,13 +54,14 @@ The assistant looks up your drawers and installed apps first and reuses a drawer
 
 ## Drawer settings
 
-![Drawer settings with Label, Layout, Apps and Widgets cards and a Delete drawer button.](images/drawer-settings.png)
+![Drawer settings with Label, Layout, Apps, Quick app and Widgets cards and a Delete drawer button.](images/drawer-settings.png)
 
 1. **Label**: rename the drawer, then tap the check mark.
 2. **Layout**: **Rows** or **Columns**, then two switches. **Pin open** keeps the drawer open on home. **Show app labels** shows names under icons.
 3. **Apps**: drag apps to reorder them. Tap the **x** on an app to remove it. It stays installed. **Add apps** opens the picker.
-4. **Widgets**: **Above apps** puts widgets above the apps. Each widget has a height of 1, 2, 3 or 5 rows and an **x** to remove it. **Add widget** opens the widget picker.
-5. **Delete drawer**: asks you to confirm. The apps stay installed.
+4. **Quick app**: choose one of the drawer's apps, or **None**. Tapping the drawer then launches that app instead of opening it; swipe the drawer sideways to open or close it. Removing the app from the drawer clears it. Pinned-open drawers still launch the quick app on tap; the swipe does nothing.
+5. **Widgets**: **Above apps** puts widgets above the apps. Each widget has a height of 1, 2, 3 or 5 rows and an **x** to remove it. **Add widget** opens the widget picker.
+6. **Delete drawer**: asks you to confirm. The apps stay installed.
 
 ## Reorder drawers
 

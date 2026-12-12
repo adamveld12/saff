@@ -2,6 +2,8 @@ package com.vdhsn.saff.launcher.ui
 
 import com.vdhsn.saff.designsystem.atoms.scrollFade
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import com.vdhsn.saff.designsystem.atoms.SChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +64,7 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
                     .padding(horizontal = Saffron.spacing.xl).padding(bottom = Saffron.spacing.xl),
                 verticalArrangement = Arrangement.spacedBy(Saffron.spacing.lg),
             ) {
+                val installed = installedApps(drawer, state.apps).associateBy { it.id }
                 val error = settingsLabelError(state)
                 val save = { if (state.settingsLabel.isNotBlank() && error == null) onEvent(LauncherEvent.SettingsLabelSaved(drawer.id, state.settingsLabel.trim())) }
                 SCard {
@@ -86,7 +89,6 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
                 }
                 SCard {
                     SSectionHeader("Apps")
-                    val installed = installedApps(drawer, state.apps).associateBy { it.id }
                     ReorderableGrid(installed.keys.toList(), { _, _ -> }, {}, { onEvent(DrawerAppsEvent.Reorder(drawer.id, it)) }) { id, gestures ->
                         Box {
                             AppCell(installed.getValue(id), loadIcon, gestures)
@@ -98,6 +100,14 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
                         }
                     }
                     SButton("Add apps", { onEvent(LauncherEvent.ShowDialog(Dialog.Picker(drawer.id))) }, variant = SButtonVariant.Ghost)
+                }
+                SCard {
+                    SSectionHeader("Quick app")
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
+                        SChip("None", { onEvent(LauncherEvent.QuickAppChanged(drawer.id, null)) }, selected = drawer.quickApp == null)
+                        installed.values.forEach { SChip(it.label, { onEvent(LauncherEvent.QuickAppChanged(drawer.id, it.id)) }, selected = drawer.quickApp == it.id) }
+                    }
+                    SText("Tap the drawer to open this app. Swipe it sideways to expand.", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                 }
                 SCard {
                     SSectionHeader("Widgets")

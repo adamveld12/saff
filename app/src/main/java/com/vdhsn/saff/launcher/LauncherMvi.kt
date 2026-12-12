@@ -231,6 +231,7 @@ sealed interface LauncherEvent {
     data object SettingsLabelSaveFailed : LauncherEvent
     data class LayoutChanged(val id: Long, val layout: DrawerLayout) : LauncherEvent
     data class PinnedChanged(val id: Long, val pinned: Boolean) : LauncherEvent
+    data class QuickAppChanged(val id: Long, val app: AppId?) : LauncherEvent
     data class ShowLabelsChanged(val id: Long, val show: Boolean) : LauncherEvent
     data class WidgetsAboveChanged(val id: Long, val above: Boolean) : LauncherEvent
     data class WidgetProvidersLoaded(val providers: List<WidgetProvider>) : LauncherEvent
@@ -419,6 +420,8 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(layout = event.layout) else it })
     is LauncherEvent.PinnedChanged ->
         state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(pinned = event.pinned) else it })
+    is LauncherEvent.QuickAppChanged ->
+        state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(quickApp = event.app) else it })
     is LauncherEvent.ShowLabelsChanged ->
         state.copy(drawers = state.drawers.map { if (it.id == event.id) it.copy(showLabels = event.show) else it })
     is LauncherEvent.WidgetsAboveChanged ->
@@ -486,7 +489,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
         dialog = if (event is HotBarEvent.Add || event is HotBarEvent.Remove) null else state.dialog,
     )
     is DrawerAppsEvent -> state.copy(
-        drawers = state.drawers.map { if (it.id == event.drawerId) it.copy(apps = newApps(it.apps, event)) else it },
+        drawers = state.drawers.map { if (it.id == event.drawerId) newApps(it.apps, event).let { apps -> it.copy(apps = apps, quickApp = it.quickApp?.takeIf { q -> q in apps }) } else it },
         dialog = if (event is DrawerAppsEvent.Toggle || event is DrawerAppsEvent.Reorder) state.dialog else null,
         input = if (event is DrawerAppsEvent.Toggle || event is DrawerAppsEvent.Reorder) state.input else "",
     )
@@ -634,6 +637,9 @@ fun classifySwipe(dx: Float, dy: Float, vy: Float, minDistance: Float, minVeloci
     dy > minDistance || vy > minVelocity -> Swipe.Down
     else -> Swipe.None
 }
+
+/** Whether a horizontal drag of [dx] px is a swipe: farther than [minDistance]. */
+fun isHorizontalSwipe(dx: Float, minDistance: Float): Boolean = kotlin.math.abs(dx) >= minDistance
 
 /** A refusal turns photos off for the model version that refused; a new version turns them back on. */
 private fun photoSettings(state: LauncherState, event: ChatEvent) = when {

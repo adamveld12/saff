@@ -35,6 +35,8 @@ data class DrawerEntity(
     @ColumnInfo(defaultValue = "0") val pinned: Boolean = false,
     @ColumnInfo(defaultValue = "1") val showLabels: Boolean = true,
     @ColumnInfo(defaultValue = "0") val widgetsAbove: Boolean = false,
+    /** The quick app as "component|userSerial". */
+    @ColumnInfo(name = "quick_app") val quickApp: String? = null,
 )
 
 @Entity(
@@ -84,6 +86,9 @@ abstract class DrawerDao {
     @Query("DELETE FROM drawer WHERE id = :id") abstract suspend fun delete(id: Long)
     @Query("UPDATE drawer SET layout = :layout WHERE id = :id") abstract suspend fun setLayout(id: Long, layout: DrawerLayout)
     @Query("UPDATE drawer SET pinned = :pinned WHERE id = :id") abstract suspend fun setPinned(id: Long, pinned: Boolean)
+    @Query("UPDATE drawer SET quick_app = :app WHERE id = :id") abstract suspend fun setQuickApp(id: Long, app: String?)
+    @Query("UPDATE drawer SET quick_app = NULL WHERE substr(quick_app, 1, length(:packageName) + 1) = :packageName || '/' AND substr(quick_app, instr(quick_app, '|') + 1) = CAST(:userSerial AS TEXT)")
+    abstract suspend fun clearQuickApp(packageName: String, userSerial: Long)
     @Query("UPDATE drawer SET showLabels = :show WHERE id = :id") abstract suspend fun setShowLabels(id: Long, show: Boolean)
     @Query("UPDATE drawer SET position = :position WHERE id = :id") abstract suspend fun setPosition(id: Long, position: Int)
     @Query("DELETE FROM drawer_app WHERE userSerial = :userSerial AND substr(componentName, 1, length(:packageName) + 1) = :packageName || '/'")
@@ -95,6 +100,12 @@ abstract class DrawerDao {
     @Query("SELECT appWidgetId FROM drawer_widget WHERE substr(provider, 1, length(:packageName) + 1) = :packageName || '/'")
     abstract suspend fun widgetIdsOf(packageName: String): List<Int>
     @Query("DELETE FROM drawer_widget WHERE appWidgetId IN (:ids)") abstract suspend fun deleteWidgets(ids: List<Int>)
+
+    @Transaction
+    open suspend fun uninstall(packageName: String, userSerial: Long) {
+        clearQuickApp(packageName, userSerial)
+        removePackage(packageName, userSerial)
+    }
 
     @Transaction
     open suspend fun setWidgets(id: Long, widgets: List<DrawerWidget>) {
@@ -152,7 +163,7 @@ abstract class ChatDao {
 }
 
 @Database(
-    entities = [DrawerEntity::class, DrawerAppEntity::class, DrawerWidgetEntity::class, ChatEntity::class], version = 8, exportSchema = true,
+    entities = [DrawerEntity::class, DrawerAppEntity::class, DrawerWidgetEntity::class, ChatEntity::class], version = 9, exportSchema = true,
     autoMigrations = [AutoMigration(from = 6, to = 7)],
 )
 abstract class SaffDatabase : RoomDatabase() {
@@ -161,7 +172,14 @@ abstract class SaffDatabase : RoomDatabase() {
 }
 
 fun saffDatabase(context: Context) =
-    Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_7_8).build()
+    Room.databaseBuilder(context, SaffDatabase::class.java, "saff.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_7_8, MIGRATION_8_9).build()
+
+/** v9: drawers can have a quick app, none by default. */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE drawer ADD COLUMN quick_app TEXT")
+    }
+}
 
 /** v8: saved chats remember when their last message came; existing chats take their start. */
 val MIGRATION_7_8 = object : Migration(7, 8) {
@@ -245,6 +263,7 @@ private fun DrawerWithApps.toContent() = DrawerContent(
         ComponentName.unflattenFromString(row.provider)?.let { DrawerWidget(row.appWidgetId, it, row.rows) }
     },
     drawer.widgetsAbove,
+    drawer.quickApp?.let { s -> ComponentName.unflattenFromString(s.substringBeforeLast('|'))?.let { AppId(it, s.substringAfterLast('|').toLongOrNull() ?: return@let null) } },
 )
 
 class RoomDrawersService(database: SaffDatabase) : DrawersService {
@@ -274,12 +293,13 @@ class RoomDrawersService(database: SaffDatabase) : DrawersService {
     override suspend fun delete(id: Long) = save { dao.delete(id) }
     override suspend fun setLayout(id: Long, layout: DrawerLayout) = save { dao.setLayout(id, layout) }
     override suspend fun setPinned(id: Long, pinned: Boolean) = save { dao.setPinned(id, pinned) }
+    override suspend fun setQuickApp(id: Long, app: AppId?) = save { dao.setQuickApp(id, app?.let { "${it.component.flattenToString()}|${it.userSerial}" }) }
     override suspend fun setShowLabels(id: Long, show: Boolean) = save { dao.setShowLabels(id, show) }
     override suspend fun setApps(id: Long, apps: List<AppId>) = save { dao.setApps(id, apps) }
     override suspend fun setWidgets(id: Long, widgets: List<DrawerWidget>) = save { dao.setWidgets(id, widgets) }
     override suspend fun setWidgetsAbove(id: Long, above: Boolean) = save { dao.setWidgetsAbove(id, above) }
     override suspend fun removeWidgetsOf(packageName: String) = try { dao.removeWidgetsOf(packageName) } catch (_: SQLiteException) { null }
-    override suspend fun removePackage(packageName: String, userSerial: Long) = save { dao.removePackage(packageName, userSerial) }
+    override suspend fun removePackage(packageName: String, userSerial: Long) = save { dao.uninstall(packageName, userSerial) }
     override suspend fun setOrder(ids: List<Long>) = save { dao.setOrder(ids) }
 }
 
