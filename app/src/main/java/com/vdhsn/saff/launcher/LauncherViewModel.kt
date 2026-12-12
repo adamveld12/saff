@@ -144,7 +144,7 @@ class LauncherViewModel(
 
     /** Stores the effect of [event]; [before] and [state] are the states around reducing it. */
     private fun persist(event: LauncherEvent, before: LauncherState, state: LauncherState) {
-        if (before.settings.walkthroughSeen != state.settings.walkthroughSeen) searchSettings.save(state.settings)
+        if (!before.settings.walkthroughSeen && state.settings.walkthroughSeen) searchSettings.save(state.settings)
         when (event) {
             is LauncherEvent.NewDrawerConfirmed -> launchIo {
                 reportLabel(drawers.create(event.label, listOfNotNull(event.app)), Dialog.NewDrawer(event.app), event.label)

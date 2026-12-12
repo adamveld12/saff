@@ -13,6 +13,7 @@ import android.os.Bundle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -243,4 +244,4 @@ class MainActivity : ComponentActivity() {
 }
 
 /** Hides a screen kept under another, so its state survives, and keeps touches from reaching it. */
-private fun hidden(hide: Boolean) = if (hide) Modifier.alpha(0f).clearAndSetSemantics {}.focusProperties { canFocus = false }.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } } else Modifier
+private fun hidden(hide: Boolean) = if (hide) Modifier.alpha(0f).clearAndSetSemantics {}.focusProperties { canFocus = false }.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } } else Modifier

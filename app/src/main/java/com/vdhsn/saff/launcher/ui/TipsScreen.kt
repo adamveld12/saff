@@ -20,11 +20,7 @@ import com.vdhsn.saff.designsystem.molecules.STipCard
 import com.vdhsn.saff.designsystem.theme.Saffron
 import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.TIPS
-import com.vdhsn.saff.launcher.Tip
 import com.vdhsn.saff.launcher.WALKTHROUGH_TIPS
-
-@Composable
-private fun TipCard(tip: Tip) = STipCard(tip.title, tip.body)
 
 /** Every tip in a scrolling list, with a way to replay the first-run walkthrough. */
 @Composable
@@ -38,7 +34,7 @@ fun TipsScreen(onEvent: (LauncherEvent) -> Unit) {
         ) {
             SText("Tips", style = Saffron.typography.title)
             SButton("Replay walkthrough", { onEvent(LauncherEvent.WalkthroughStarted) }, variant = SButtonVariant.Ghost)
-            TIPS.forEach { TipCard(it) }
+            TIPS.forEach { STipCard(it.title, it.body) }
         }
     }
 }
@@ -52,7 +48,7 @@ fun WalkthroughScreen(page: Int, onEvent: (LauncherEvent) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Saffron.spacing.lg, Alignment.CenterVertically),
     ) {
         SText("${page + 1} of ${WALKTHROUGH_TIPS.size}", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
-        WALKTHROUGH_TIPS.getOrNull(page)?.let { TipCard(it) }
+        WALKTHROUGH_TIPS.getOrNull(page)?.let { STipCard(it.title, it.body) }
         SButton(if (last) "Done" else "Next", { onEvent(if (last) LauncherEvent.WalkthroughFinished else LauncherEvent.WalkthroughNext) }, Modifier.fillMaxWidth())
         if (!last) SButton("Skip", { onEvent(LauncherEvent.WalkthroughFinished) }, Modifier.fillMaxWidth(), variant = SButtonVariant.Ghost)
     }
