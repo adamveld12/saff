@@ -15,6 +15,8 @@ interface SearchSettingsService {
     /** The stored settings; defaults for anything missing. */
     fun settings(): SearchSettings
     fun save(settings: SearchSettings)
+    /** Stores only that the first-run walkthrough was finished, leaving every other setting as stored. */
+    fun markWalkthroughSeen()
     /** Emits the stored settings whenever something else changes them. */
     fun changes(): Flow<SearchSettings>
     /** Each app's latest launch times, oldest first. */
@@ -64,6 +66,8 @@ class PrefsSearchSettingsService(context: Context) : SearchSettingsService {
         .putString("hot_bar", settings.hotBar.joinToString(",") { "${it.component.flattenToString()}|${it.userSerial}" }).putBoolean("hot_bar_add", settings.hotBarAdd).putBoolean("focus_on_swipe", settings.focusOnSwipe).putBoolean("images_supported", settings.imagesSupported).putString("images_model", settings.imagesModel)
         .putString("calendar_ids", settings.calendarIds?.joinToString(",")).putString("assistant_backend", settings.assistantBackend.name).putBoolean("swipe_down_assistant", settings.swipeDownAssistant).putBoolean("walkthrough_seen", settings.walkthroughSeen)
         .apply()
+
+    override fun markWalkthroughSeen() = prefs.edit().putBoolean("walkthrough_seen", true).apply()
 
     // One "component|userSerial|t1,t2,..." entry per app. An old "component|userSerial|time|count" entry becomes that many launches at its time.
     override fun recents() = prefs.getStringSet(RECENTS, emptySet()).orEmpty().mapNotNull { entry ->
