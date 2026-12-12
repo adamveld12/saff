@@ -104,7 +104,7 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
                 SCard {
                     SSectionHeader("Quick app")
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Saffron.spacing.sm)) {
-                        SChip("None", { onEvent(LauncherEvent.QuickAppChanged(drawer.id, null)) }, selected = drawer.quickApp == null)
+                        SChip("None", { onEvent(LauncherEvent.QuickAppChanged(drawer.id, null)) }, selected = drawer.quickApp !in installed)
                         installed.values.forEach { SChip(it.label, { onEvent(LauncherEvent.QuickAppChanged(drawer.id, it.id)) }, selected = drawer.quickApp == it.id) }
                     }
                     SText("Tap the drawer to open this app. Swipe it sideways to expand.", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)

@@ -89,6 +89,8 @@ abstract class DrawerDao {
     @Query("UPDATE drawer SET quick_app = :app WHERE id = :id") abstract suspend fun setQuickApp(id: Long, app: String?)
     @Query("UPDATE drawer SET quick_app = NULL WHERE substr(quick_app, 1, length(:packageName) + 1) = :packageName || '/' AND substr(quick_app, instr(quick_app, '|') + 1) = CAST(:userSerial AS TEXT)")
     abstract suspend fun clearQuickApp(packageName: String, userSerial: Long)
+    @Query("UPDATE drawer SET quick_app = NULL WHERE id = :id AND quick_app NOT IN (SELECT componentName || '|' || userSerial FROM drawer_app WHERE drawerId = :id)")
+    abstract suspend fun clearQuickAppIfAbsent(id: Long)
     @Query("UPDATE drawer SET showLabels = :show WHERE id = :id") abstract suspend fun setShowLabels(id: Long, show: Boolean)
     @Query("UPDATE drawer SET position = :position WHERE id = :id") abstract suspend fun setPosition(id: Long, position: Int)
     @Query("DELETE FROM drawer_app WHERE userSerial = :userSerial AND substr(componentName, 1, length(:packageName) + 1) = :packageName || '/'")
@@ -125,6 +127,7 @@ abstract class DrawerDao {
     open suspend fun setApps(id: Long, apps: List<AppId>) {
         clearApps(id)
         insertApps(toEntities(id, apps))
+        clearQuickAppIfAbsent(id)
     }
 
     @Transaction

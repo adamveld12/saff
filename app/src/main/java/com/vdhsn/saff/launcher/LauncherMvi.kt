@@ -638,8 +638,9 @@ fun classifySwipe(dx: Float, dy: Float, vy: Float, minDistance: Float, minVeloci
     else -> Swipe.None
 }
 
-/** Whether a horizontal drag of [dx] px is a swipe: farther than [minDistance]. */
-fun isHorizontalSwipe(dx: Float, minDistance: Float): Boolean = kotlin.math.abs(dx) >= minDistance
+/** Whether a drag of ([dx], [dy]) px is clearly horizontal: at least [minDistance] across and twice as far as it is tall. */
+fun isHorizontalSwipe(dx: Float, dy: Float, minDistance: Float): Boolean =
+    kotlin.math.abs(dx) >= minDistance && kotlin.math.abs(dx) >= 2 * kotlin.math.abs(dy)
 
 /** A refusal turns photos off for the model version that refused; a new version turns them back on. */
 private fun photoSettings(state: LauncherState, event: ChatEvent) = when {

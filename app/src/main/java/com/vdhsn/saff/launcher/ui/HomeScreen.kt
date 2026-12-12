@@ -48,7 +48,9 @@ import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.Swipe
 import com.vdhsn.saff.launcher.classifySwipe
 import com.vdhsn.saff.launcher.isHorizontalSwipe
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.positionChange
 import java.time.LocalDateTime
 import com.vdhsn.saff.launcher.installedApps
 import com.vdhsn.saff.launcher.hotBarApps
@@ -142,7 +144,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     keys = state.drawers.map { it.id },
                     onTap = { id, bounds ->
                         val quick = state.drawers.first { it.id == id }.quickApp
-                        onEvent(if (quick != null) LauncherEvent.AppClicked(quick, bounds) else LauncherEvent.DrawerClicked(id))
+                        onEvent(if (quick != null && quick in byId) LauncherEvent.AppClicked(quick, bounds) else LauncherEvent.DrawerClicked(id))
                     },
                     onMenu = { onEvent(LauncherEvent.OpenSettings(it)) },
                     onReorder = { onEvent(LauncherEvent.DrawersReordered(it)) },
@@ -154,13 +156,27 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     SDrawerSection(
                         drawer.label, drawer.pinned || drawer.id == state.expandedDrawer, apps.isEmpty() && drawer.widgets.isEmpty(),
                         // A horizontal swipe expands the drawer like a tap without a quick app; vertical drags stay with the list and the reorder.
+                        // Nothing is consumed until the motion is clearly horizontal, and a press held past the long-press timeout is a reorder.
                         gestures.pointerInput(drawer.id) {
-                            var dx = 0f
-                            detectHorizontalDragGestures(
-                                onDragStart = { dx = 0f },
-                                onDragEnd = { if (isHorizontalSwipe(dx, sizes.swipeDistance.toPx())) onEvent(LauncherEvent.DrawerClicked(drawer.id)) },
-                                onHorizontalDrag = { _, amount -> dx += amount },
-                            )
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                var dx = 0f
+                                var dy = 0f
+                                var claimed = false
+                                while (true) {
+                                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                    if (change.isConsumed && !claimed || change.uptimeMillis - down.uptimeMillis > viewConfiguration.longPressTimeoutMillis && !claimed) break
+                                    if (!change.pressed) {
+                                        if (claimed && isHorizontalSwipe(dx, dy, sizes.swipeDistance.toPx())) onEvent(LauncherEvent.DrawerClicked(drawer.id))
+                                        break
+                                    }
+                                    dx += change.positionChange().x
+                                    dy += change.positionChange().y
+                                    if (!claimed && kotlin.math.abs(dy) >= viewConfiguration.touchSlop) break
+                                    if (!claimed && isHorizontalSwipe(dx, dy, viewConfiguration.touchSlop)) claimed = true
+                                    if (claimed) change.consume()
+                                }
+                            }
                         },
                         Modifier
                             .pointerInput(drawer.id) { detectTapGestures(onLongPress = {}, onTap = { settings() }) }
