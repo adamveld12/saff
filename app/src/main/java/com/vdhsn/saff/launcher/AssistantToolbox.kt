@@ -45,7 +45,15 @@ class AssistantToolbox(private val app: SaffApp) {
 
     suspend fun getDrawer(drawer: String): String = drawer(drawer, hotBar = true) { describeDrawer(it, app.apps.cached()) }
 
-    suspend fun createDrawer(name: String): String = confirmed("createDrawer", mapOf("name" to name)) { named(name) { drawerWrites.withLock { describeSave(app.drawers.create(it, emptyList())) } } }
+    /** Creates a drawer holding the installed ones of [apps]; any name that matches no installed app is reported. */
+    suspend fun createDrawer(name: String, apps: List<String> = emptyList()): String =
+        confirmed("createDrawer", mapOf("name" to name) + (if (apps.isEmpty()) emptyMap() else mapOf("apps" to apps.joinToString()))) {
+            named(name) { label ->
+                val found = apps.associateWith { appNamed(app.apps.cached(), it) }
+                val saved = drawerWrites.withLock { describeSave(app.drawers.create(label, found.values.filterNotNull().map { it.id }.distinct())) }
+                (listOf(saved) + found.filterValues { it == null }.keys.map { "No installed app named $it" }).joinToString("\n")
+            }
+        }
 
     suspend fun renameDrawer(drawer: String, name: String): String = renameDrawers(listOf(drawer), listOf(name))
 

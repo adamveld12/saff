@@ -225,7 +225,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     ChatEvent.Confirmed, ChatEvent.Rejected -> state.copy(pendingConfirmation = null)
 }
 
-private val READ_ONLY_TOOLS = setOf("listDrawers", "getDrawer", "listInstalledApps", "getAppUsage", "getDatetime", "getSearchSettings", "search", "findActions", "listEvents", "findEvents", "getEvent")
+private val READ_ONLY_TOOLS = setOf("listDrawers", "getDrawer", "listInstalledApps", "getAppUsage", "getDatetime", "getSearchSettings", "search", "searchLauncher", "searchTools", "findActions", "listEvents", "findEvents", "getEvent")
 
 private fun replyTools(chat: ChatState) = chat.messages.takeLastWhile { !it.fromUser }.mapNotNull { it.tool }
 
@@ -375,7 +375,10 @@ fun needsConfirmation(tool: String, approval: AssistantApproval, tier: ApprovalT
 
 fun drawerNamed(drawers: List<DrawerContent>, label: String) = drawers.find { it.label.equals(label.trim(), ignoreCase = true) }
 
-fun appNamed(apps: List<AppEntry>, label: String) = fold(label.trim()).let { needle -> apps.find { it.folded == needle } }
+/** The app called [label], ignoring case and accents; else the only app whose name contains it, so "slack" finds "Slack - Team Chat". */
+fun appNamed(apps: List<AppEntry>, label: String) = fold(label.trim()).let { needle ->
+    apps.find { it.folded == needle } ?: needle.takeIf { it.isNotEmpty() }?.let { n -> apps.filter { n in it.folded }.singleOrNull() }
+}
 
 /** Whether renaming [drawer] to [name] would change nothing: the same name, case-sensitive, after trimming. */
 fun alreadyNamed(drawer: DrawerContent?, name: String) = drawer != null && drawer.label == name.trim()
