@@ -251,7 +251,7 @@ class LauncherViewModel(
             is LauncherEvent.OpenSearch, is LauncherEvent.PhotoImported, is LauncherEvent.OpenAssistant -> {
                 val swipe = event is LauncherEvent.OpenAssistant
                 if (state.chat.model == ModelStatus.Unavailable && (!swipe || state.settings.swipeDownAssistant)) checkModel()
-                if (!swipe || (!before.searchOpen && state.searchOpen)) ensureModel(state)
+                if (!swipe || before != state) ensureModel(state)
             }
             // AICore may not have been ready when the launcher started, so look again.
             LauncherEvent.ModelCheckRequested -> checkModel()

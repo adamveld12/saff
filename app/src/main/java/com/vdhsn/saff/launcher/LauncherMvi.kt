@@ -322,7 +322,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.PositionTick -> state.copy(device = state.device.copy(nowMillis = event.nowMillis))
     LauncherEvent.OpenAppsSearch -> state.copy(searchOpen = true, searchFocus = state.settings.focusOnSwipe, searchTab = SearchTab.Apps, query = "", allAppsSeen = true)
     is LauncherEvent.OpenAssistant ->
-        if (state.settings.swipeDownAssistant && state.assistantAvailable) reduce(state, LauncherEvent.OpenSearch(event.now)).copy(searchFocus = state.settings.focusOnSwipe, searchTab = SearchTab.Assistant)
+        if (state.settings.swipeDownAssistant && state.assistantAvailable) reduce(state, LauncherEvent.OpenSearch(event.now)).copy(searchFocus = state.settings.focusOnSwipe, searchTab = SearchTab.Assistant, searchSettingsOpen = false, viewed = null)
         else state
     LauncherEvent.CloseSearch -> closeSearch(state)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
