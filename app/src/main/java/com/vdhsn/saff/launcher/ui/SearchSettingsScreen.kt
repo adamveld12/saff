@@ -88,6 +88,9 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
             SCard {
                 SSectionHeader("Keyboard")
                 toggle("Show keyboard when opened by swiping", s.focusOnSwipe) { change(s.copy(focusOnSwipe = it)) }
+            }
+            SCard {
+                SSectionHeader("Gestures")
                 toggle("Swipe down for assistant", s.swipeDownAssistant) { change(s.copy(swipeDownAssistant = it)) }
             }
             SCard {
