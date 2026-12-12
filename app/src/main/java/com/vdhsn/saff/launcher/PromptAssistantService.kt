@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import org.json.JSONArray
 import org.json.JSONObject
-import java.time.LocalDateTime
 
 /** The model's whole context, in tokens, when it can't be asked. */
 private const val CONTEXT_TOKENS = 4000
@@ -100,7 +99,7 @@ class MlKitPromptAssistantService(
 
     /** The request for [turns]: the system prompt, the tools loaded so far and as much of the history as fits the model's context. */
     private suspend fun request(turns: List<Turn>, photo: Bitmap?): GenerateContentRequest {
-        val system = assistantInstructions(PROMPT_INSTRUCTIONS, app.searchSettings.settings().assistantPrompt, timeContext(LocalDateTime.now()))
+        val system = assistantInstructions(PROMPT_INSTRUCTIONS, app.searchSettings.settings().assistantPrompt, app.assistantContextNow())
         val active = activeTools(tools, turns)
         val declarations = active.map(::declaration)
         val limit = orElse(CONTEXT_TOKENS) { client.model.getTokenLimit() }

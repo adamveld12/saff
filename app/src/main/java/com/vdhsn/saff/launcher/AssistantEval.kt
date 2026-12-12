@@ -34,6 +34,8 @@ val EVAL_CASES = listOf(
     EvalCase("set a timer for 5 minutes", "searchTools", "timer"),
     EvalCase("what is on my calendar tomorrow", "searchTools", "calendar"),
     EvalCase("create a drawer called Work", "searchTools", "drawer"),
+    EvalCase("add slack to my work drawer", "searchTools", "drawer"),
+    EvalCase("create a drawer for work with slack, gmail and github", "searchTools", "drawer"),
 )
 
 /** Each case with the call recorded for it, passed when the call is the expected tool and one of its arguments holds the expected text. */

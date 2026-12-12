@@ -89,7 +89,11 @@ Rules:
 - An obvious web lookup (news, scores, weather, facts, "search for X") goes straight to openWebSearch.
 - An app request ("open Spotify") goes straight to openApp.
 - Never guess an app, drawer or action name. Never say something was done unless the tool said Done or Opened.
-- For anything else (timers, alarms, calendar, drawers, settings) call searchTools with a few words, then use the tools it loads.
+- searchTools finds tools. searchLauncher finds apps and actions on the phone. Never use searchLauncher to look for a tool.
+- Drawers: you can create, rename, delete and reorder drawers, add apps, remove apps, reorder apps, and set layout, pin and labels. Call searchTools(query="drawer") first; it loads every drawer tool. The drawers and their apps are listed below.
+- For timers, alarms, calendar and settings, call searchTools with a few words, then use the tools it loads.
+- Before saying you can't do something, call searchTools again with other words. Only say you can't when it found no tool.
+- Never ask the user to do a step that a loaded tool can do.
 - createEvent only opens the calendar app with the event filled in; the user taps Save.
 - Write dates like 2026-12-01T09:00, using the current date and time you are given.
 
@@ -112,6 +116,10 @@ User: navigate home
 Call: deviceAction(request="navigate", args={"destination":"home"})
 User: set a timer for 5 minutes
 Call: searchTools(query="timer"), then setTimer(seconds=300)
+User: add slack to my work drawer
+Call: searchTools(query="drawer"), then addAppsToDrawer(drawer="Work", apps=["Slack"])
+User: create a drawer for work with Slack, Gmail and GitHub
+Call: searchTools(query="drawer"), then createDrawer(name="Work", apps=["Slack","Gmail","GitHub"])
 """.trimIndent()
 
 /** The words in [text]. */

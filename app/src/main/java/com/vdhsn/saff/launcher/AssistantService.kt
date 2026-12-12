@@ -223,7 +223,7 @@ class MlKitAgentAssistantService(
 
     private val app get() = context.applicationContext as SaffApp
 
-    private suspend fun context() = assistantContext(LocalDateTime.now(), withHotBar(app.drawers.current().orEmpty(), app.searchSettings.settings(), app.apps.cached(), app.searchSettings.recents(), app.clock.nowMillis()), app.apps.cached())
+    private suspend fun context() = app.assistantContextNow()
 
     override fun newChat() {
         gate.cancel()
@@ -238,6 +238,10 @@ class MlKitAgentAssistantService(
         client.close()
     }
 }
+
+/** The date, time and every drawer with its apps, the hot bar included, as they are now. */
+internal suspend fun SaffApp.assistantContextNow() =
+    assistantContext(LocalDateTime.now(), withHotBar(drawers.current().orEmpty(), searchSettings.settings(), apps.cached(), searchSettings.recents(), clock.nowMillis()), apps.cached())
 
 /** Failures the user can act on become [AssistantEvent.Failed] with plain words; others are rethrown. */
 internal fun Flow<AssistantEvent>.mappingErrors(image: String?) = catch { e ->
