@@ -9,7 +9,7 @@ val TIPS = listOf(
     Tip("search_bar", "Search from home", "Tap the search bar to find apps, device actions and the web. Long-press it to open Search settings."),
     Tip("wallpaper", "Change the wallpaper", "Long-press an empty spot on the home screen to pick a wallpaper."),
     Tip("reorder", "Rearrange things", "Press and hold a drawer, an app or a hot bar app, then drag it to a new place."),
-    Tip("hot_bar", "Keep favorites close", "The hot bar holds up to 5 apps. Tap + to add some, or long-press an app in a drawer and choose Add to hot bar."),
+    Tip("hot_bar", "Keep favorites close", "The hot bar holds up to $HOT_BAR_MAX apps. Tap + to add some, or long-press an app in a drawer and choose Add to hot bar."),
     Tip("assistant", "Ask the assistant", "Open search and choose Assistant to make drawers, set timers, check your calendar and more, just by asking."),
     Tip("assistant_tips", "Ask how to do things", "Not sure how something works? Ask the assistant, such as \"How do I add an app to the hot bar?\""),
     // The tips below describe features from the swipe-down and drawer quick app PRs: adjust them once those land.

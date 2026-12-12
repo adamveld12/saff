@@ -47,7 +47,11 @@ class LauncherViewModel(
     wallpaper: WallpaperService,
     initialCollator: Collator,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings(), walkthroughPage = 0.takeUnless { searchSettings.settings().walkthroughSeen || WALKTHROUGH_TIPS.isEmpty() }, recents = searchSettings.recents(), recentsAt = clock.nowMillis(), voiceAvailable = voice.available()))
+    private val _state = MutableStateFlow(initialState(initialCollator))
+    private fun initialState(collator: Collator): LauncherState {
+        val initial = LauncherState(collator, settings = searchSettings.settings(), recents = searchSettings.recents(), recentsAt = clock.nowMillis(), voiceAvailable = voice.available())
+        return if (initial.settings.walkthroughSeen) initial else reduce(initial, LauncherEvent.WalkthroughStarted)
+    }
     /** [state] without the clock and mic loudness, which change often and are read by the few composables that show them. */
     val screen: StateFlow<LauncherState> = _state.map(::withoutTicking).distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, withoutTicking(_state.value))
     val now: StateFlow<LocalDateTime?> = _state.map { it.now }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, _state.value.now)
