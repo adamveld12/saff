@@ -12,6 +12,8 @@ If the model isn't available, the Assistant tab and the Assistant settings don't
 
 ## Open the assistant
 
+You can also swipe down on the home screen. This is on by default when the assistant is available. You can change it in **Search settings > Gestures**.
+
 1. Tap the **Search** bar on the home screen.
 2. Tap the **Assistant** tab. While the model downloads, the tab reads **Preparing assistant** with a percentage.
 3. Type your question under **Ask the assistant** and press Go.
