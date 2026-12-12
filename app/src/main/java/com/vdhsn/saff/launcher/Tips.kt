@@ -12,11 +12,10 @@ val TIPS = listOf(
     Tip("hot_bar", "Keep favorites close", "The hot bar holds up to $HOT_BAR_MAX apps. Long-press an app in a drawer and choose Add to hot bar. Unless the hot bar shows your most used apps, you can also tap +."),
     Tip("assistant", "Ask the assistant", "Open search and choose Assistant to make drawers, set timers, check your calendar and more, just by asking."),
     Tip("assistant_tips", "Ask how to do things", "Not sure how something works? Ask the assistant, such as \"How do I add an app to the hot bar?\""),
-    // The tips below describe features from the swipe-down and drawer quick app PRs: adjust them once those land.
-    Tip("swipe_down", "Swipe down for the assistant", "Swipe down on the home screen to open the assistant. You can turn this off in Search settings."),
-    Tip("drawer_quick_app", "Tap a drawer to open its app", "Tap a drawer to open the quick app you chose for it."),
-    Tip("drawer_expand", "Expand a drawer", "Swipe a drawer sideways to expand it and see all its apps."),
-    Tip("drawer_settings", "Drawer settings", "Long-press a drawer to rename it, change its layout or pick its quick app."),
+    Tip("swipe_down", "Swipe down for the assistant", "Swipe down on the home screen to open the assistant. You can turn this off in Search settings > Gestures, which only shows when the assistant is available."),
+    Tip("drawer_quick_app", "Tap a drawer to open its app", "Tap a closed drawer to launch its quick app, which you set in the drawer's settings under Quick app. Tap an open drawer to close it. Pinned drawers never launch it."),
+    Tip("drawer_expand", "Open or close a drawer", "Swipe a drawer sideways to open or close it."),
+    Tip("drawer_settings", "Drawer settings", "Long-press a drawer to open its settings, where you can rename it, change its layout or pick its quick app."),
 )
 
 /** The tips the first-run walkthrough pages through. */
