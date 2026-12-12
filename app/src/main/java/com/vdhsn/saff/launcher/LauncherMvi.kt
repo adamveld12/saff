@@ -360,8 +360,9 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
     LauncherEvent.TipsRequested -> state.copy(tipsOpen = true)
     LauncherEvent.WalkthroughStarted -> if (WALKTHROUGH_TIPS.isEmpty()) state else state.copy(walkthroughPage = 0)
-    LauncherEvent.WalkthroughNext -> state.walkthroughPage?.plus(1)?.takeIf { it < WALKTHROUGH_TIPS.size }
-        ?.let { state.copy(walkthroughPage = it) } ?: reduce(state, LauncherEvent.WalkthroughFinished)
+    LauncherEvent.WalkthroughNext -> state.walkthroughPage?.plus(1)?.let { next ->
+        if (next < WALKTHROUGH_TIPS.size) state.copy(walkthroughPage = next) else reduce(state, LauncherEvent.WalkthroughFinished)
+    } ?: state
     LauncherEvent.WalkthroughFinished -> state.copy(walkthroughPage = null, settings = state.settings.copy(walkthroughSeen = true))
     is LauncherEvent.SearchSettingsChanged -> withSettings(state, event.settings)
     is LauncherEvent.SearchSettingsLoaded -> withSettings(state, event.settings)
