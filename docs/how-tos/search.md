@@ -6,6 +6,7 @@ Saffron's search finds apps, device actions and web results in one list.
 
 - Tap the **Search** bar at the bottom of the home screen.
 - Swipe up on the home screen to open the **Apps** tab with every app.
+- Swipe down on the home screen to open the **Assistant** tab (can be turned off in Search settings).
 - Tap the mic button to search by voice.
 
 Swipe down on the results to close search.
@@ -66,7 +67,7 @@ Long-press the search bar on home to open the settings page. Tap **Back** to lea
 2. **Result types**: switch **Apps**, **Actions** and **Web** on or off.
 3. **App layout**: **Rows** or **Columns** for app results.
 4. **Default tab**: the tab search opens on, picked from a row of options.
-5. **Keyboard**: **Show keyboard when opened by swiping** (on by default) focuses the search field when you swipe up to open search, as a tap does.
+5. **Keyboard**: **Show keyboard when opened by swiping** (on by default) focuses the search field when you swipe up to open search, as a tap does. **Swipe down for assistant** (on by default) opens search on the **Assistant** tab when you swipe down on home; it needs the assistant to be available.
 6. **Recents**: The last 100 launches of each app are remembered for suggestions and ranking. Choose how fast old launches fade: a launch counts half as much after **3 days**, **7 days** (default) or **30 days**. **Clear recent apps** forgets all launches, so app order starts over A to Z.
 7. **Hot bar**: **Show add button & hint**, **Most used** and **Edit apps** for the home [hot bar](hot-bar).
 8. **Assistant**: only shown when the assistant is available. See [Use the on-device assistant](assistant).

@@ -159,6 +159,8 @@ sealed interface LauncherEvent {
     data class PositionTick(val nowMillis: Long) : LauncherEvent
     /** Swipe up on home: search opens on the Apps tab without the keyboard. */
     data object OpenAppsSearch : LauncherEvent
+    /** Swipe down on home: search opens on the Assistant tab; [now] is stamped on as it is sent. */
+    data class OpenAssistant(val now: Long = 0) : LauncherEvent
     /** Swipe down at the top of the results. */
     data object CloseSearch : LauncherEvent
     data class AllAppsSeenLoaded(val seen: Boolean) : LauncherEvent
@@ -295,6 +297,7 @@ private fun withSettings(state: LauncherState, settings: SearchSettings) = state
 /** [event] with the time [at] it was sent put on the events that carry one. */
 fun stamped(event: LauncherEvent, at: Long) = when {
     event is LauncherEvent.OpenSearch -> event.copy(now = at)
+    event is LauncherEvent.OpenAssistant -> event.copy(now = at)
     event is LauncherEvent.PhotoImported -> event.copy(now = at)
     event is LauncherEvent.MicClicked -> event.copy(now = at)
     event is LauncherEvent.Chat -> LauncherEvent.Chat(
@@ -318,6 +321,9 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     is LauncherEvent.Tick -> state.copy(now = event.now)
     is LauncherEvent.PositionTick -> state.copy(device = state.device.copy(nowMillis = event.nowMillis))
     LauncherEvent.OpenAppsSearch -> state.copy(searchOpen = true, searchFocus = state.settings.focusOnSwipe, searchTab = SearchTab.Apps, query = "", allAppsSeen = true)
+    is LauncherEvent.OpenAssistant ->
+        if (state.settings.swipeDownAssistant && state.assistantAvailable) reduce(state, LauncherEvent.OpenSearch(event.now)).copy(searchFocus = state.settings.focusOnSwipe, searchTab = SearchTab.Assistant)
+        else state
     LauncherEvent.CloseSearch -> closeSearch(state)
     is LauncherEvent.AllAppsSeenLoaded -> state.copy(allAppsSeen = event.seen)
     is LauncherEvent.OpenSearch -> (if (resumeExpired(state.chat, state.settings.chatResume, event.now)) reduce(state, LauncherEvent.Chat(ChatEvent.NewChat)) else state).copy(searchOpen = true, searchFocus = true, searchTab = state.settings.defaultTab.takeIf { it in visibleTabs(state.assistantAvailable) } ?: SearchTab.All, query = "")
