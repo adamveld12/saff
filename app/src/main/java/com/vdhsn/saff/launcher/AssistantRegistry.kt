@@ -109,7 +109,7 @@ fun toolRegistry(box: AssistantToolbox): List<ToolDef> {
         ToolDef("getAppUsage", "Shows how much each app is used, most used first", emptyList(), kw("usage most used launched frequent recent")) { box.getAppUsage() },
         ToolDef("getLauncherTips", "Lists tips on how to use the launcher: gestures, search, drawers and the assistant", emptyList(), kw("tips help how guide gesture gestures swipe tutorial use usage learn"), always = true) { box.getLauncherTips() },
         ToolDef("getSearchSettings", "Shows the launcher's search settings", emptyList(), kw("settings search engine preferences options"), group = "settings") { box.getSearchSettings() },
-        ToolDef("setSearchSetting", "Changes one search setting", listOf(text("name", "engine, apps, actions, web, defaultTab, halfLife, hotBarMostUsed, appLayout, historyLimit, chatResume, multiTurnOnly, focusOnSwipe or swipeDownAssistant"), text("value", "The new value")), kw("settings setting search engine change configure preferences option down"), group = "settings") { box.setSearchSetting(it.text("name"), it.text("value")) },
+        ToolDef("setSearchSetting", "Changes one search setting", listOf(text("name", "engine, apps, actions, web, defaultTab, halfLife, hotBarMostUsed, appLayout, historyLimit, chatResume, multiTurnOnly, focusOnSwipe or swipeDownAssistant"), text("value", "The new value")), kw("settings setting search engine change configure preferences option"), group = "settings") { box.setSearchSetting(it.text("name"), it.text("value")) },
     )
     return all
 }
