@@ -161,6 +161,11 @@ abstract class AssistantTools : AppFunctionService() {
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
     suspend fun getDatetime(): String = box.getDatetime()
 
+    /** Lists tips on how to use the launcher: gestures, search, drawers and the assistant. */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
+    suspend fun getLauncherTips(): String = box.getLauncherTips()
+
     /** Shows the launcher's search settings. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)

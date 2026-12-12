@@ -145,6 +145,10 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                 }
             }
             SCard {
+                SSectionHeader("Help")
+                SButton("Tips", { onEvent(LauncherEvent.TipsRequested) }, variant = SButtonVariant.Ghost)
+            }
+            SCard {
                 SSectionHeader("Developer")
                 toggle("Enable dev mode", s.devMode) { change(s.copy(devMode = it)) }
                 if (s.devMode) {
