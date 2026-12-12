@@ -35,7 +35,7 @@ You can also type in the **All** tab and tap **Ask the assistant: "..."** at the
 - List, find and read calendar events, and start a new event in your calendar app. See [Calendar](assistant-calendar).
 - Read a photo you attach with **+**. See [Ask the assistant about a photo](assistant-photos).
 - Answer how-to questions about the launcher (see [Tips](tips)).
-- Show or change search settings. It can't change the custom search URL or its own approval setting.
+- Show or change search settings. It can change settings like the swipe-down gesture, but not the custom search URL or its own approval setting.
 
 Each change shows as a tool card in the chat. Tap **Show more** on a card to read a long result.
 
