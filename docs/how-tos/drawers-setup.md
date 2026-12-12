@@ -15,7 +15,7 @@ You can also long-press an app in search and choose **New drawer with this app**
 
 ### Open a drawer's settings
 
-Long-press the drawer's name and release without moving. On an empty drawer you can tap **No apps — tap to add** instead. A plain tap on a closed drawer opens it, unless it has a quick app, which opens instead. Tap an open drawer to close it. Swiping a drawer left or right also opens or closes it.
+Long-press the drawer's name and release without moving. On an empty drawer you can tap **No apps — tap to add** instead. A plain tap on a closed drawer opens it, unless it has a quick app, which opens instead. Tap an open drawer's empty space to close it. Swiping a drawer left or right also opens or closes it.
 
 ### Name it
 
@@ -59,7 +59,7 @@ The assistant looks up your drawers and installed apps first and reuses a drawer
 1. **Label**: rename the drawer, then tap the check mark.
 2. **Layout**: **Rows** or **Columns**, then two switches. **Pin open** keeps the drawer open on home. **Show app labels** shows names under icons.
 3. **Apps**: drag apps to reorder them. Tap the **x** on an app to remove it. It stays installed. **Add apps** opens the picker.
-4. **Quick app**: choose one of the drawer's apps, or **None**. Tapping the closed drawer then launches that app instead of opening it; swipe the drawer sideways to open or close it, and tap an open drawer to close it. Removing the app from the drawer clears it. Pinned-open drawers are always open, so they never launch the quick app, and the swipe does nothing.
+4. **Quick app**: choose one of the drawer's apps, or **None**. Tapping the drawer's name, or anywhere on a closed drawer, then launches that app instead of opening it; swipe the drawer sideways to open or close it, and tap an open drawer's empty space to close it. Removing the app from the drawer clears it. Pinned-open drawers are always open, so tapping their name launches the quick app, and the swipe does nothing.
 5. **Widgets**: **Above apps** puts widgets above the apps. Each widget has a height of 1, 2, 3 or 5 rows and an **x** to remove it. **Add widget** opens the widget picker.
 6. **Delete drawer**: asks you to confirm. The apps stay installed.
 

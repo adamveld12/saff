@@ -660,12 +660,12 @@ fun classifySwipe(dx: Float, dy: Float, vy: Float, minDistance: Float, minVeloci
 fun isHorizontalSwipe(dx: Float, dy: Float, minDistance: Float): Boolean =
     kotlin.math.abs(dx) >= minDistance && kotlin.math.abs(dx) >= 2 * kotlin.math.abs(dy)
 
-/** A tap on a closed drawer launches its installed quick app; on an open one it stays a [LauncherEvent.DrawerClicked]. */
-fun drawerTapEvent(state: LauncherState, id: Long, installed: Set<AppId>, bounds: IntRect?): LauncherEvent {
+/** A tap on a closed drawer, or on any drawer's label ([onLabel]), launches its installed quick app; elsewhere on an open drawer it stays a [LauncherEvent.DrawerClicked]. */
+fun drawerTapEvent(state: LauncherState, id: Long, installed: Set<AppId>, bounds: IntRect?, onLabel: Boolean): LauncherEvent {
     val drawer = state.drawers.find { it.id == id }
-    val quick = drawer?.quickApp
-    val closed = drawer != null && !drawer.pinned && state.expandedDrawer != id
-    return if (closed && quick != null && quick in installed && quick in drawer.apps) LauncherEvent.AppClicked(quick, bounds) else LauncherEvent.DrawerClicked(id)
+    val quick = drawer?.quickApp?.takeIf { it in installed && it in drawer.apps }
+    val open = drawer != null && (drawer.pinned || state.expandedDrawer == id)
+    return if (quick != null && (onLabel || !open)) LauncherEvent.AppClicked(quick, bounds) else LauncherEvent.DrawerClicked(id)
 }
 
 /** Progress of a press on a drawer: the summed motion, whether the press has turned into a horizontal swipe (claimed: the change is then consumed, so taps stay quiet, even if it ends short), and whether tracking is over ([fire]: open or close it). */
