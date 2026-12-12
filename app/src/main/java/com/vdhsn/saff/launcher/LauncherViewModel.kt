@@ -146,6 +146,7 @@ class LauncherViewModel(
             }
             is LauncherEvent.LayoutChanged -> launchSave { drawers.setLayout(event.id, event.layout) }
             is LauncherEvent.PinnedChanged -> launchSave { drawers.setPinned(event.id, event.pinned) }
+            is LauncherEvent.QuickAppChanged -> launchSave { drawers.setQuickApp(event.id, event.app) }
             is LauncherEvent.ShowLabelsChanged -> launchSave { drawers.setShowLabels(event.id, event.show) }
             is LauncherEvent.SettingsLabelSaved -> launchIo {
                 when (drawers.rename(event.id, event.label)) {
@@ -181,7 +182,7 @@ class LauncherViewModel(
             }
             is LauncherEvent.DrawersReordered -> launchSave { drawers.setOrder(event.ids) }
             is HotBarEvent -> searchSettings.save(state.settings)
-            is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) } }
+            is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) && (d.quickApp == before.drawers.find { b -> b.id == d.id }?.quickApp || drawers.setQuickApp(d.id, d.quickApp)) } }
             is LauncherEvent.PackageRemoved -> {
                 if (widgets.ownsProfile(event.userSerial)) launchIo { drawers.removeWidgetsOf(event.packageName)?.let(widgets::delete) }
                 launchSave { drawers.removePackage(event.packageName, event.userSerial) }

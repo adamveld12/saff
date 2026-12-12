@@ -47,6 +47,8 @@ import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.Swipe
 import com.vdhsn.saff.launcher.classifySwipe
+import com.vdhsn.saff.launcher.isHorizontalSwipe
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import java.time.LocalDateTime
 import com.vdhsn.saff.launcher.installedApps
 import com.vdhsn.saff.launcher.hotBarApps
@@ -138,7 +140,10 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 val byId = remember(state.apps) { state.apps.associateBy { it.id } }
                 ReorderableColumn(
                     keys = state.drawers.map { it.id },
-                    onTap = { id, _ -> onEvent(LauncherEvent.DrawerClicked(id)) },
+                    onTap = { id, bounds ->
+                        val quick = state.drawers.first { it.id == id }.quickApp
+                        onEvent(if (quick != null) LauncherEvent.AppClicked(quick, bounds) else LauncherEvent.DrawerClicked(id))
+                    },
                     onMenu = { onEvent(LauncherEvent.OpenSettings(it)) },
                     onReorder = { onEvent(LauncherEvent.DrawersReordered(it)) },
                 ) { id, gestures ->
@@ -147,7 +152,16 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     val settings = { onEvent(LauncherEvent.OpenSettings(drawer.id)) }
                     // The whole drawer, label and content, reacts to touch; apps inside handle their own presses first.
                     SDrawerSection(
-                        drawer.label, drawer.pinned || drawer.id == state.expandedDrawer, apps.isEmpty() && drawer.widgets.isEmpty(), gestures,
+                        drawer.label, drawer.pinned || drawer.id == state.expandedDrawer, apps.isEmpty() && drawer.widgets.isEmpty(),
+                        // A horizontal swipe expands the drawer like a tap without a quick app; vertical drags stay with the list and the reorder.
+                        gestures.pointerInput(drawer.id) {
+                            var dx = 0f
+                            detectHorizontalDragGestures(
+                                onDragStart = { dx = 0f },
+                                onDragEnd = { if (isHorizontalSwipe(dx, sizes.swipeDistance.toPx())) onEvent(LauncherEvent.DrawerClicked(drawer.id)) },
+                                onHorizontalDrag = { _, amount -> dx += amount },
+                            )
+                        },
                         Modifier
                             .pointerInput(drawer.id) { detectTapGestures(onLongPress = {}, onTap = { settings() }) }
                             .pointerInput(drawer.id) { detectDragGesturesAfterLongPress(onDragEnd = { settings() }, onDrag = { _, _ -> }) },
