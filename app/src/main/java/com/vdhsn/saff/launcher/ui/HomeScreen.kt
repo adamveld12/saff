@@ -47,7 +47,9 @@ import com.vdhsn.saff.launcher.LauncherEvent
 import com.vdhsn.saff.launcher.LauncherState
 import com.vdhsn.saff.launcher.Swipe
 import com.vdhsn.saff.launcher.classifySwipe
-import com.vdhsn.saff.launcher.isHorizontalSwipe
+import com.vdhsn.saff.launcher.SwipeTrack
+import com.vdhsn.saff.launcher.drawerTapEvent
+import com.vdhsn.saff.launcher.trackSwipe
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.positionChange
@@ -142,10 +144,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                 val byId = remember(state.apps) { state.apps.associateBy { it.id } }
                 ReorderableColumn(
                     keys = state.drawers.map { it.id },
-                    onTap = { id, bounds ->
-                        val quick = state.drawers.first { it.id == id }.quickApp
-                        onEvent(if (quick != null && quick in byId) LauncherEvent.AppClicked(quick, bounds) else LauncherEvent.DrawerClicked(id))
-                    },
+                    onTap = { id, bounds -> onEvent(drawerTapEvent(state, id, byId.keys, bounds)) },
                     onMenu = { onEvent(LauncherEvent.OpenSettings(it)) },
                     onReorder = { onEvent(LauncherEvent.DrawersReordered(it)) },
                 ) { id, gestures ->
@@ -160,21 +159,16 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                         gestures.pointerInput(drawer.id) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
-                                var dx = 0f
-                                var dy = 0f
-                                var claimed = false
-                                while (true) {
+                                var track = SwipeTrack()
+                                while (!track.ended) {
                                     val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                    if (change.isConsumed && !claimed || change.uptimeMillis - down.uptimeMillis > viewConfiguration.longPressTimeoutMillis && !claimed) break
-                                    if (!change.pressed) {
-                                        if (claimed && isHorizontalSwipe(dx, dy, sizes.swipeDistance.toPx())) onEvent(LauncherEvent.DrawerClicked(drawer.id))
-                                        break
-                                    }
-                                    dx += change.positionChange().x
-                                    dy += change.positionChange().y
-                                    if (!claimed && kotlin.math.abs(dy) >= viewConfiguration.touchSlop) break
-                                    if (!claimed && isHorizontalSwipe(dx, dy, viewConfiguration.touchSlop)) claimed = true
-                                    if (claimed) change.consume()
+                                    val delta = change.positionChange()
+                                    track = trackSwipe(
+                                        track, delta.x, delta.y, change.uptimeMillis - down.uptimeMillis, change.isConsumed, !change.pressed,
+                                        viewConfiguration.touchSlop, sizes.swipeDistance.toPx(), viewConfiguration.longPressTimeoutMillis,
+                                    )
+                                    if (track.claimed && !track.ended) change.consume()
+                                    if (track.fire) onEvent(LauncherEvent.DrawerClicked(drawer.id))
                                 }
                             }
                         },

@@ -642,6 +642,30 @@ fun classifySwipe(dx: Float, dy: Float, vy: Float, minDistance: Float, minVeloci
 fun isHorizontalSwipe(dx: Float, dy: Float, minDistance: Float): Boolean =
     kotlin.math.abs(dx) >= minDistance && kotlin.math.abs(dx) >= 2 * kotlin.math.abs(dy)
 
+/** A tap on a closed drawer launches its installed quick app; on an open one it stays a [LauncherEvent.DrawerClicked]. */
+fun drawerTapEvent(state: LauncherState, id: Long, installed: Set<AppId>, bounds: IntRect?): LauncherEvent {
+    val drawer = state.drawers.find { it.id == id }
+    val quick = drawer?.quickApp
+    val closed = drawer != null && !drawer.pinned && state.expandedDrawer != id
+    return if (closed && quick != null && quick in installed) LauncherEvent.AppClicked(quick, bounds) else LauncherEvent.DrawerClicked(id)
+}
+
+/** Progress of a press on a drawer: the summed motion, whether a horizontal swipe is claimed, and whether tracking is over ([fire]: open or close it). */
+data class SwipeTrack(val dx: Float = 0f, val dy: Float = 0f, val claimed: Boolean = false, val ended: Boolean = false, val fire: Boolean = false)
+
+/** Next step of [track] for one pointer event moving by ([ddx], [ddy]) px; the release step's own movement counts. Gives up on consumed, vertical or long presses until claimed. */
+fun trackSwipe(
+    track: SwipeTrack, ddx: Float, ddy: Float, elapsedMs: Long, consumed: Boolean, released: Boolean,
+    touchSlop: Float, minDistance: Float, longPressTimeoutMs: Long,
+): SwipeTrack {
+    if (!track.claimed && (consumed || elapsedMs > longPressTimeoutMs)) return track.copy(ended = true)
+    val dx = track.dx + ddx
+    val dy = track.dy + ddy
+    if (!track.claimed && kotlin.math.abs(dy) >= touchSlop) return track.copy(dx = dx, dy = dy, ended = true)
+    val claimed = track.claimed || isHorizontalSwipe(dx, dy, touchSlop)
+    return SwipeTrack(dx, dy, claimed, released, released && claimed && isHorizontalSwipe(dx, dy, minDistance))
+}
+
 /** A refusal turns photos off for the model version that refused; a new version turns them back on. */
 private fun photoSettings(state: LauncherState, event: ChatEvent) = when {
     event == ChatEvent.ImagesUnsupported -> state.settings.copy(imagesSupported = false, imagesModel = state.chat.modelVersion)
