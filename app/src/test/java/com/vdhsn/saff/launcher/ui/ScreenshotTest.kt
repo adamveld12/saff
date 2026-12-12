@@ -34,6 +34,7 @@ import com.vdhsn.saff.launcher.DrawerAppsEvent
 import com.vdhsn.saff.launcher.DrawerContent
 import com.vdhsn.saff.launcher.DrawerLayout
 import com.vdhsn.saff.launcher.DrawerWidget
+import com.vdhsn.saff.launcher.WALKTHROUGH_TIPS
 import com.vdhsn.saff.launcher.WidgetHostService
 import com.vdhsn.saff.launcher.WidgetProvider
 import android.content.Context
@@ -205,5 +206,21 @@ class ScreenshotTest {
     @Test fun picker() = capture("picker") {
         val drawer = drawer(1, DrawerLayout.COLUMNS).copy(apps = apps.take(3).map { it.id })
         SaffronTheme { PickerScreen(drawer.apps.toSet(), { DrawerAppsEvent.Toggle(drawer.id, it) }, state(listOf(drawer)), {}, { icon }) }
+    }
+
+    @Test fun tips() = capture("tips") {
+        SaffronTheme { TipsScreen {} }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h3100dp-xxhdpi") fun tipsFull() = capture("tips-full") {
+        SaffronTheme { TipsScreen {} }
+    }
+
+    @Test fun walkthroughFirst() = capture("walkthrough-first") {
+        SaffronTheme { WalkthroughScreen(0) {} }
+    }
+
+    @Test fun walkthroughLast() = capture("walkthrough-last") {
+        SaffronTheme { WalkthroughScreen(WALKTHROUGH_TIPS.lastIndex) {} }
     }
 }
