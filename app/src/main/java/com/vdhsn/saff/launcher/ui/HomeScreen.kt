@@ -155,7 +155,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                     SDrawerSection(
                         drawer.label, drawer.pinned || drawer.id == state.expandedDrawer, apps.isEmpty() && drawer.widgets.isEmpty(),
                         // A horizontal swipe expands the drawer like a tap without a quick app; vertical drags stay with the list and the reorder.
-                        // Nothing is consumed until the motion is clearly horizontal, and a press held past the long-press timeout is a reorder.
+                        // Nothing is consumed until the swipe is clearly horizontal and long enough, and a press held past the long-press timeout is a reorder.
                         gestures.pointerInput(drawer.id) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
@@ -167,7 +167,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                                         track, delta.x, delta.y, change.uptimeMillis - down.uptimeMillis, change.isConsumed, !change.pressed,
                                         viewConfiguration.touchSlop, sizes.swipeDistance.toPx(), viewConfiguration.longPressTimeoutMillis,
                                     )
-                                    if (track.claimed && !track.ended) change.consume()
+                                    if (track.claimed) change.consume()
                                     if (track.fire) onEvent(LauncherEvent.DrawerClicked(drawer.id))
                                 }
                             }

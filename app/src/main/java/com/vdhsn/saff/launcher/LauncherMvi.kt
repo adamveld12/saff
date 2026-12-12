@@ -647,13 +647,13 @@ fun drawerTapEvent(state: LauncherState, id: Long, installed: Set<AppId>, bounds
     val drawer = state.drawers.find { it.id == id }
     val quick = drawer?.quickApp
     val closed = drawer != null && !drawer.pinned && state.expandedDrawer != id
-    return if (closed && quick != null && quick in installed) LauncherEvent.AppClicked(quick, bounds) else LauncherEvent.DrawerClicked(id)
+    return if (closed && quick != null && quick in installed && quick in drawer.apps) LauncherEvent.AppClicked(quick, bounds) else LauncherEvent.DrawerClicked(id)
 }
 
-/** Progress of a press on a drawer: the summed motion, whether a horizontal swipe is claimed, and whether tracking is over ([fire]: open or close it). */
+/** Progress of a press on a drawer: the summed motion, whether a horizontal swipe is claimed (the change is then consumed, so taps stay quiet), and whether tracking is over ([fire]: open or close it). */
 data class SwipeTrack(val dx: Float = 0f, val dy: Float = 0f, val claimed: Boolean = false, val ended: Boolean = false, val fire: Boolean = false)
 
-/** Next step of [track] for one pointer event moving by ([ddx], [ddy]) px; the release step's own movement counts. Gives up on consumed, vertical or long presses until claimed. */
+/** Next step of [track] for one pointer event moving by ([ddx], [ddy]) px; the release step's own movement counts. Claims only once the swipe is [minDistance] wide; gives up on consumed, vertical or long presses until then. */
 fun trackSwipe(
     track: SwipeTrack, ddx: Float, ddy: Float, elapsedMs: Long, consumed: Boolean, released: Boolean,
     touchSlop: Float, minDistance: Float, longPressTimeoutMs: Long,
@@ -662,7 +662,7 @@ fun trackSwipe(
     val dx = track.dx + ddx
     val dy = track.dy + ddy
     if (!track.claimed && kotlin.math.abs(dy) >= touchSlop) return track.copy(dx = dx, dy = dy, ended = true)
-    val claimed = track.claimed || isHorizontalSwipe(dx, dy, touchSlop)
+    val claimed = track.claimed || isHorizontalSwipe(dx, dy, minDistance)
     return SwipeTrack(dx, dy, claimed, released, released && claimed && isHorizontalSwipe(dx, dy, minDistance))
 }
 
