@@ -406,7 +406,7 @@ fun describeDrawer(drawer: DrawerContent, apps: List<AppEntry>) =
 fun describeSettings(settings: SearchSettings) = with(settings) {
     "Web engine: ${engine.label}${if (engine == WebEngine.Custom) " ($customUrl)" else ""}. Show apps: $apps, actions: $actions, web: $web. " +
         "App results layout: ${appLayout.name}. Default tab: ${defaultTab.name}. Usage half-life: ${halfLife.label}. Hot bar shows most used apps: $hotBarMostUsed. " +
-        "History limit: ${historyLimit.name}. Chat resume: ${chatResume.name}. Multi-turn only: $multiTurnOnly. Show keyboard when opened by swiping up or down: $focusOnSwipe. Swipe down for assistant: $swipeDownAssistant."
+        "History limit: ${historyLimit.name}. Chat resume: ${chatResume.name}. Multi-turn only: $multiTurnOnly. Show keyboard when opened by swiping: $focusOnSwipe. Swipe down for assistant: $swipeDownAssistant."
 }
 
 fun describeUsage(recents: Map<AppId, List<Long>>, apps: List<AppEntry>, now: Long, halfLife: HalfLife) =
