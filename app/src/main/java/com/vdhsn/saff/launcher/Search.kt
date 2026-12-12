@@ -77,6 +77,8 @@ data class SearchSettings(
     val calendarIds: Set<Long>? = null,
     /** Which engine runs the assistant. */
     val assistantBackend: AssistantBackend = AssistantBackend.Prompt,
+    /** Swiping down on home opens the assistant. */
+    val swipeDownAssistant: Boolean = true,
 )
 
 /** Flash is quicker and lighter; Thinking is smarter, slower and uses more memory. */
