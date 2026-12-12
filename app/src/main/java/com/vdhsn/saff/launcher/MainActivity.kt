@@ -185,11 +185,11 @@ class MainActivity : ComponentActivity() {
                             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
                     )
                     // Hidden, not removed, behind the app picker so its scroll position survives.
-                    state.drawers.find { it.id == state.settingsDrawer }?.let { Box(Modifier.alpha(if (state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker) 0f else 1f)) { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) } }
+                    state.drawers.find { it.id == state.settingsDrawer }?.let { Box(hidden(state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker || state.walkthroughPage != null)) { DrawerSettingsScreen(it, state, viewModel::send, viewModel::icon) } }
                     // Search settings, opened from the mic, hides it so the keyboard goes away.
-                    if (state.searchOpen && !state.searchSettingsOpen) SearchScreen(state, viewModel::send, viewModel::icon, java.time.ZoneId.systemDefault()) { voiceLevel.value }
+                    if (state.searchOpen && !state.searchSettingsOpen) Box(hidden(state.walkthroughPage != null)) { SearchScreen(state, viewModel::send, viewModel::icon, java.time.ZoneId.systemDefault()) { voiceLevel.value } }
                     // Hidden, not removed, behind the hot bar picker so its scroll position survives.
-                    if (state.searchSettingsOpen) Box(hidden(state.dialog is Dialog.HotBarPicker || state.tipsOpen)) { SearchSettingsScreen(state, viewModel::send) }
+                    if (state.searchSettingsOpen) Box(hidden(state.dialog is Dialog.HotBarPicker || state.tipsOpen || state.walkthroughPage != null)) { SearchSettingsScreen(state, viewModel::send) }
                     // Hidden, not removed, behind the walkthrough so Back returns to it.
                     if (state.tipsOpen) Box(hidden(state.walkthroughPage != null)) { TipsScreen(viewModel::send) }
                     state.walkthroughPage?.let { WalkthroughScreen(it, viewModel::send) }

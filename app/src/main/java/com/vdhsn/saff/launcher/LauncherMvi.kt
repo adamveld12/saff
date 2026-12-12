@@ -411,7 +411,7 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
                 .let { if (event.event == ChatEvent.NewChat || event.event is ChatEvent.Submit && accepted(state.chat, chat)) it.copy(searchTab = SearchTab.Assistant, viewed = null) else it }
         }
     }
-    LauncherEvent.HomePressed -> (if (state.walkthroughPage != null) reduce(state, LauncherEvent.WalkthroughFinished) else state).copy(searchOpen = false, searchSettingsOpen = false, tipsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
+    LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, tipsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
         state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker || state.dialog is Dialog.HotBarPicker -> state.copy(dialog = null, input = "")
         state.walkthroughPage != null -> reduce(state, LauncherEvent.WalkthroughFinished)

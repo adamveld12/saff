@@ -10,7 +10,7 @@ Tips are short how-tos for Saffron's gestures, search, drawers and assistant.
 
 ## Replay the walkthrough
 
-The first time you open Saffron, a short walkthrough shows a few key tips. Tap **Next** to move on, **Skip** to close it, or **Done** on the last page. To see it again, open Tips and tap **Replay walkthrough**.
+The first time you open Saffron, a short walkthrough shows a few key tips. Tap **Next** to move on, **Skip** to close it, or **Done** on the last page. Done, Skip or Back close it for good; pressing Home leaves it open. To see it again, open Tips and tap **Replay walkthrough**.
 
 ## By asking the assistant
 
