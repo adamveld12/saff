@@ -47,7 +47,7 @@ class LauncherViewModel(
     wallpaper: WallpaperService,
     initialCollator: Collator,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings(), recents = searchSettings.recents(), recentsAt = clock.nowMillis(), voiceAvailable = voice.available()))
+    private val _state = MutableStateFlow(LauncherState(initialCollator, settings = searchSettings.settings(), walkthroughPage = 0.takeUnless { searchSettings.settings().walkthroughSeen }, recents = searchSettings.recents(), recentsAt = clock.nowMillis(), voiceAvailable = voice.available()))
     /** [state] without the clock and mic loudness, which change often and are read by the few composables that show them. */
     val screen: StateFlow<LauncherState> = _state.map(::withoutTicking).distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, withoutTicking(_state.value))
     val now: StateFlow<LocalDateTime?> = _state.map { it.now }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, _state.value.now)
@@ -182,6 +182,7 @@ class LauncherViewModel(
             }
             is LauncherEvent.DrawersReordered -> launchSave { drawers.setOrder(event.ids) }
             is HotBarEvent -> searchSettings.save(state.settings)
+            LauncherEvent.WalkthroughFinished -> searchSettings.save(state.settings)
             is DrawerAppsEvent -> state.drawers.find { it.id == event.drawerId }?.let { d -> launchSave { drawers.setApps(d.id, d.apps) } }
             is LauncherEvent.PackageRemoved -> {
                 if (widgets.ownsProfile(event.userSerial)) launchIo { drawers.removeWidgetsOf(event.packageName)?.let(widgets::delete) }

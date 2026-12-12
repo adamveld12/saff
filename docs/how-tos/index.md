@@ -10,5 +10,6 @@ Step-by-step guides for getting the most out of Saffron Launcher.
 - [Search apps, actions and the web](search)
 - [Set up your drawers](drawers-setup)
 - [Use the hot bar](hot-bar)
+- [Learn the launcher with Tips](tips)
 
 [Back to home](../)

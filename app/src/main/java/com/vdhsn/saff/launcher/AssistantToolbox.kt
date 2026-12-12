@@ -114,6 +114,8 @@ class AssistantToolbox(private val app: SaffApp) {
 
     suspend fun getDatetime(): String = app.clock.ticks().first().toString()
 
+    suspend fun getLauncherTips(): String = describeTips(TIPS)
+
     suspend fun getSearchSettings(): String = describeSettings(app.searchSettings.settings())
 
     suspend fun setSearchSetting(name: String, value: String): String = confirmed("setSearchSetting", mapOf("name" to name, "value" to value)) {

@@ -45,6 +45,10 @@ data class LauncherState(
     val resumeCheck: Boolean = false,
     /** The Search settings page is open. */
     val searchSettingsOpen: Boolean = false,
+    /** The Tips page is open. */
+    val tipsOpen: Boolean = false,
+    /** The walkthrough page showing, an index into [WALKTHROUGH_TIPS]; null when it is closed. */
+    val walkthroughPage: Int? = null,
     /** Dev mode: the assistant eval and its last results. */
     val eval: EvalState = EvalState(),
     /** Text typed in the search bar; cleared whenever search closes. */
@@ -191,6 +195,12 @@ sealed interface LauncherEvent {
     data class ControlChanged(val actionId: String, val key: String, val value: ControlValue) : LauncherEvent
     /** The search bar was long-pressed. */
     data object SearchSettingsRequested : LauncherEvent
+    data object TipsRequested : LauncherEvent
+    /** The walkthrough opens, from the first run or a replay. */
+    data object WalkthroughStarted : LauncherEvent
+    data object WalkthroughNext : LauncherEvent
+    /** Done or Skip: the walkthrough closes and is not shown on launch again. */
+    data object WalkthroughFinished : LauncherEvent
     /** Dev mode: look at the assistant model again. */
     data object ModelCheckRequested : LauncherEvent
     data object CatalogRequested : LauncherEvent
@@ -270,7 +280,7 @@ const val MAX_LABEL = 40
 const val HOT_BAR_MAX = 5
 
 /** All apps and drawer settings cover home, so they keep light content. */
-fun overlayOpen(state: LauncherState) = state.searchOpen || state.searchSettingsOpen || state.settingsDrawer != null
+fun overlayOpen(state: LauncherState) = state.searchOpen || state.searchSettingsOpen || state.tipsOpen || state.walkthroughPage != null || state.settingsDrawer != null
 
 /** Dark status and navigation bar icons, for dark wallpaper text. */
 fun lightBars(state: LauncherState) = state.darkText && !overlayOpen(state)
@@ -348,6 +358,10 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
     LauncherEvent.EvalRequested -> state.copy(eval = state.eval.copy(running = true))
     is LauncherEvent.EvalFinished -> state.copy(eval = EvalState(false, scoreEval(EVAL_CASES, event.run.calls), wordCount(PROMPT_INSTRUCTIONS), event.run.promptTokens))
     LauncherEvent.SearchSettingsRequested -> state.copy(searchSettingsOpen = true)
+    LauncherEvent.TipsRequested -> state.copy(tipsOpen = true)
+    LauncherEvent.WalkthroughStarted -> state.copy(walkthroughPage = 0)
+    LauncherEvent.WalkthroughNext -> state.copy(walkthroughPage = state.walkthroughPage?.plus(1)?.takeIf { it < WALKTHROUGH_TIPS.size })
+    LauncherEvent.WalkthroughFinished -> state.copy(walkthroughPage = null, settings = state.settings.copy(walkthroughSeen = true))
     is LauncherEvent.SearchSettingsChanged -> withSettings(state, event.settings)
     is LauncherEvent.SearchSettingsLoaded -> withSettings(state, event.settings)
     is LauncherEvent.RecentsChanged -> state.copy(recents = event.recents, recentsAt = event.at)
@@ -395,9 +409,11 @@ fun reduce(state: LauncherState, event: LauncherEvent): LauncherState = when (ev
                 .let { if (event.event == ChatEvent.NewChat || event.event is ChatEvent.Submit && accepted(state.chat, chat)) it.copy(searchTab = SearchTab.Assistant, viewed = null) else it }
         }
     }
-    LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
+    LauncherEvent.HomePressed -> state.copy(searchOpen = false, searchSettingsOpen = false, tipsOpen = false, listening = false, query = "", expandedDrawer = null, settingsDrawer = null, dialog = null, input = "")
     LauncherEvent.BackPressed -> when {
         state.dialog is Dialog.Picker || state.dialog is Dialog.WidgetPicker || state.dialog is Dialog.HotBarPicker -> state.copy(dialog = null, input = "")
+        state.walkthroughPage != null -> reduce(state, LauncherEvent.WalkthroughFinished)
+        state.tipsOpen -> state.copy(tipsOpen = false)
         state.searchSettingsOpen -> state.copy(searchSettingsOpen = false)
         state.viewed != null -> state.copy(viewed = null)
         state.settingsDrawer != null -> state.copy(settingsDrawer = null)

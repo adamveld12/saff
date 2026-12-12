@@ -79,6 +79,8 @@ data class SearchSettings(
     val assistantBackend: AssistantBackend = AssistantBackend.Prompt,
     /** Swiping down on home opens the assistant. */
     val swipeDownAssistant: Boolean = true,
+    /** The first-run walkthrough was finished or skipped. */
+    val walkthroughSeen: Boolean = false,
 )
 
 /** Flash is quicker and lighter; Thinking is smarter, slower and uses more memory. */

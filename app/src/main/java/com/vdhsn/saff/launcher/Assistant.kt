@@ -225,7 +225,7 @@ fun reduceChat(state: ChatState, event: ChatEvent): ChatState = when (event) {
     ChatEvent.Confirmed, ChatEvent.Rejected -> state.copy(pendingConfirmation = null)
 }
 
-private val READ_ONLY_TOOLS = setOf("listDrawers", "getDrawer", "listInstalledApps", "getAppUsage", "getDatetime", "getSearchSettings", "search", "searchLauncher", "searchTools", "findActions", "listEvents", "findEvents", "getEvent")
+private val READ_ONLY_TOOLS = setOf("listDrawers", "getDrawer", "listInstalledApps", "getAppUsage", "getDatetime", "getSearchSettings", "getLauncherTips", "search", "searchLauncher", "searchTools", "findActions", "listEvents", "findEvents", "getEvent")
 
 private fun replyTools(chat: ChatState) = chat.messages.takeLastWhile { !it.fromUser }.mapNotNull { it.tool }
 
