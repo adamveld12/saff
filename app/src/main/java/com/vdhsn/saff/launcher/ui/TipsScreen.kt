@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import com.vdhsn.saff.designsystem.atoms.SButton
 import com.vdhsn.saff.designsystem.atoms.SButtonVariant
 import com.vdhsn.saff.designsystem.atoms.SText
@@ -25,7 +24,7 @@ import com.vdhsn.saff.launcher.Tip
 import com.vdhsn.saff.launcher.WALKTHROUGH_TIPS
 
 @Composable
-private fun TipCard(tip: Tip) = STipCard(tip.title, tip.body, illustration = tip.illustration?.let { painterResource(it) })
+private fun TipCard(tip: Tip) = STipCard(tip.title, tip.body)
 
 /** Every tip in a scrolling list, with a way to replay the first-run walkthrough. */
 @Composable
@@ -53,7 +52,7 @@ fun WalkthroughScreen(page: Int, onEvent: (LauncherEvent) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Saffron.spacing.lg, Alignment.CenterVertically),
     ) {
         SText("${page + 1} of ${WALKTHROUGH_TIPS.size}", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
-        TipCard(WALKTHROUGH_TIPS[page])
+        WALKTHROUGH_TIPS.getOrNull(page)?.let { TipCard(it) }
         SButton(if (last) "Done" else "Next", { onEvent(if (last) LauncherEvent.WalkthroughFinished else LauncherEvent.WalkthroughNext) }, Modifier.fillMaxWidth())
         if (!last) SButton("Skip", { onEvent(LauncherEvent.WalkthroughFinished) }, Modifier.fillMaxWidth(), variant = SButtonVariant.Ghost)
     }

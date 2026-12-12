@@ -1,7 +1,7 @@
 package com.vdhsn.saff.launcher
 
-/** A short how-to. [illustration] is a drawable resource, null until one is drawn. */
-data class Tip(val id: String, val title: String, val body: String, val illustration: Int? = null)
+/** A short how-to. */
+data class Tip(val id: String, val title: String, val body: String)
 
 /** Every tip, in the order the Tips screen lists them. */
 val TIPS = listOf(

@@ -186,8 +186,9 @@ class MainActivity : ComponentActivity() {
                     // Search settings, opened from the mic, hides it so the keyboard goes away.
                     if (state.searchOpen && !state.searchSettingsOpen) SearchScreen(state, viewModel::send, viewModel::icon, java.time.ZoneId.systemDefault()) { voiceLevel.value }
                     // Hidden, not removed, behind the hot bar picker so its scroll position survives.
-                    if (state.searchSettingsOpen) Box(Modifier.alpha(if (state.dialog is Dialog.HotBarPicker) 0f else 1f)) { SearchSettingsScreen(state, viewModel::send) }
-                    if (state.tipsOpen) TipsScreen(viewModel::send)
+                    if (state.searchSettingsOpen) Box(hidden(state.dialog is Dialog.HotBarPicker || state.tipsOpen)) { SearchSettingsScreen(state, viewModel::send) }
+                    // Hidden, not removed, behind the walkthrough so Back returns to it.
+                    if (state.tipsOpen) Box(hidden(state.walkthroughPage != null)) { TipsScreen(viewModel::send) }
                     state.walkthroughPage?.let { WalkthroughScreen(it, viewModel::send) }
                     // Last so the app picker draws above drawer settings.
                     Dialogs(state, viewModel::send, viewModel::icon)
@@ -238,3 +239,6 @@ class MainActivity : ComponentActivity() {
         sharedPhoto(intent)
     }
 }
+
+/** Hides a screen kept under another, so its state survives, and keeps touches from reaching it. */
+private fun hidden(hide: Boolean) = if (hide) Modifier.alpha(0f).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } } else Modifier
