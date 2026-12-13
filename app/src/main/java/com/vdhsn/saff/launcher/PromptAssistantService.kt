@@ -2,6 +2,7 @@ package com.vdhsn.saff.launcher
 
 import android.content.Context
 import android.graphics.Bitmap
+import com.google.mlkit.genai.common.ExperimentalGenAiApi
 import com.google.mlkit.genai.common.FunctionArgValue
 import com.google.mlkit.genai.common.FunctionCall
 import com.google.mlkit.genai.prompt.Content
@@ -98,6 +99,7 @@ class MlKitPromptAssistantService(
     )
 
     /** The request for [turns]: the system prompt, the tools loaded so far and as much of the history as fits the model's context. */
+    @OptIn(ExperimentalGenAiApi::class)
     private suspend fun request(turns: List<Turn>, photo: Bitmap?): GenerateContentRequest {
         val system = assistantInstructions(PROMPT_INSTRUCTIONS, app.searchSettings.settings().assistantPrompt, app.assistantContextNow())
         val active = activeTools(tools, turns)
