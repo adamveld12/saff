@@ -17,7 +17,7 @@ konsist = "0.18.1"
 lint = "32.5.3"  # AGP 9.5.3 + 23: the lint API the build runs with.
 showkase = "1.0.5"
 previewScanner = "0.11.1"
-appfunctions = "1.0.0-alpha13"  # The pairing genai-agent 1.0.0-alpha1 is documented with; it calls into AppFunctions directly.
+appfunctions = "1.1.0-alpha01"  # The pairing genai-agent 1.0.0-alpha1 is documented with; it calls into AppFunctions directly.
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
