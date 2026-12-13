@@ -108,8 +108,8 @@ fun DrawerSettingsScreen(drawer: DrawerContent, state: LauncherState, onEvent: (
                         installed.values.forEach { SChip(it.label, { onEvent(LauncherEvent.QuickAppChanged(drawer.id, it.id)) }, selected = drawer.quickApp == it.id) }
                     }
                     val caption = listOfNotNull(
-                        "Tap the drawer's name to open this app.".takeIf { drawer.quickApp in installed },
-                        "Swipe sideways to open or close the drawer.".takeIf { !drawer.pinned },
+                        (if (drawer.pinned) "Tap the drawer's name to open this app." else "Tap the drawer's name, or the closed drawer, to open this app.").takeIf { drawer.quickApp in installed },
+                        "Swipe sideways to open or close it.".takeIf { !drawer.pinned },
                     ).joinToString(" ")
                     if (caption.isNotEmpty()) SText(caption, style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
                 }

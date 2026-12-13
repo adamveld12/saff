@@ -31,6 +31,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.zIndex
 import com.vdhsn.saff.designsystem.atoms.SText
 import com.vdhsn.saff.designsystem.atoms.scrollFade
@@ -175,7 +176,9 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                         Modifier
                             .pointerInput(drawer.id) { detectTapGestures(onLongPress = {}, onTap = { settings() }) }
                             .pointerInput(drawer.id) { detectDragGesturesAfterLongPress(onDragEnd = { settings() }, onDrag = { _, _ -> }) },
-                        onLabelTap = { onEvent(drawerTapEvent(state, drawer.id, byId.keys, null, onLabel = true)) },
+                        // Only on open drawers: a closed drawer's whole-section tap already launches the quick app with its bounds.
+                        onLabelTap = if (drawer.pinned || drawer.id == state.expandedDrawer) { bounds -> onEvent(drawerTapEvent(state, drawer.id, byId.keys, bounds.roundToIntRect(), onLabel = true)) } else null,
+                        labelTapDescription = "Open quick app",
                     ) {
                         val widgets: @Composable () -> Unit = { drawer.widgets.forEach { key(it.id) { WidgetView(it.id, it.rows) } } }
                         if (drawer.widgetsAbove) widgets()
