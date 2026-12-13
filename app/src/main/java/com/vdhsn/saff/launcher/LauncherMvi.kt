@@ -662,11 +662,19 @@ fun isHorizontalSwipe(dx: Float, dy: Float, minDistance: Float): Boolean =
 
 /** A tap on a closed drawer, or on any drawer's label ([onLabel]), launches its installed quick app; elsewhere on an open drawer it stays a [LauncherEvent.DrawerClicked]. */
 fun drawerTapEvent(state: LauncherState, id: Long, installed: Set<AppId>, bounds: IntRect?, onLabel: Boolean): LauncherEvent {
-    val drawer = state.drawers.find { it.id == id }
-    val quick = drawer?.quickApp?.takeIf { it in installed && it in drawer.apps }
-    val open = drawer != null && (drawer.pinned || state.expandedDrawer == id)
-    return if (quick != null && (onLabel || !open)) LauncherEvent.AppClicked(quick, bounds) else LauncherEvent.DrawerClicked(id)
+    val quick = launchableQuickApp(state, id, installed)
+    return if (quick != null && (onLabel || !isDrawerOpen(state, id))) LauncherEvent.AppClicked(quick, bounds) else LauncherEvent.DrawerClicked(id)
 }
+
+/** The drawer's quick app if it can launch: set, installed and still in the drawer. */
+fun launchableQuickApp(state: LauncherState, id: Long, installed: Set<AppId>): AppId? =
+    state.drawers.find { it.id == id }?.let { d -> d.quickApp?.takeIf { it in installed && it in d.apps } }
+
+fun isDrawerOpen(state: LauncherState, id: Long) = state.drawers.any { it.id == id && (it.pinned || state.expandedDrawer == id) }
+
+/** Whether the drawer's name is its own tap target: an open drawer with a launchable quick app (a closed drawer launches it from anywhere). */
+fun labelLaunchesQuickApp(state: LauncherState, id: Long, installed: Set<AppId>) =
+    isDrawerOpen(state, id) && launchableQuickApp(state, id, installed) != null
 
 /** Progress of a press on a drawer: the summed motion, whether the press has turned into a horizontal swipe (claimed: the change is then consumed, so taps stay quiet, even if it ends short), and whether tracking is over ([fire]: open or close it). */
 data class SwipeTrack(val dx: Float = 0f, val dy: Float = 0f, val claimed: Boolean = false, val ended: Boolean = false, val fire: Boolean = false)
