@@ -99,7 +99,7 @@ jobs:
             saff-*.aab
             saff-mapping.txt
       - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           APK_URL: ${{ steps.upload.outputs.artifact-url }}
           PLAY_URL: ${{ steps.share.outputs.url }}
