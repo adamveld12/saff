@@ -50,6 +50,7 @@ import com.vdhsn.saff.launcher.Swipe
 import com.vdhsn.saff.launcher.classifySwipe
 import com.vdhsn.saff.launcher.SwipeTrack
 import com.vdhsn.saff.launcher.drawerTapEvent
+import com.vdhsn.saff.launcher.labelLaunchesQuickApp
 import com.vdhsn.saff.launcher.trackSwipe
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -177,7 +178,7 @@ fun HomeScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit, loadIcon:
                             .pointerInput(drawer.id) { detectTapGestures(onLongPress = {}, onTap = { settings() }) }
                             .pointerInput(drawer.id) { detectDragGesturesAfterLongPress(onDragEnd = { settings() }, onDrag = { _, _ -> }) },
                         // Only on open drawers: a closed drawer's whole-section tap already launches the quick app with its bounds.
-                        onLabelTap = if (drawer.pinned || drawer.id == state.expandedDrawer) { bounds -> onEvent(drawerTapEvent(state, drawer.id, byId.keys, bounds.roundToIntRect(), onLabel = true)) } else null,
+                        onLabelTap = if (labelLaunchesQuickApp(state, drawer.id, byId.keys)) { bounds -> onEvent(drawerTapEvent(state, drawer.id, byId.keys, bounds.roundToIntRect(), onLabel = true)) } else null,
                         labelTapDescription = "Open quick app",
                     ) {
                         val widgets: @Composable () -> Unit = { drawer.widgets.forEach { key(it.id) { WidgetView(it.id, it.rows) } } }
