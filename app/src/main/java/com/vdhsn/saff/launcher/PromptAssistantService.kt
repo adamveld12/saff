@@ -35,6 +35,7 @@ class MlKitPromptAssistantService(
     private val context: Context,
     private val gate: ConfirmationService,
     private val client: ModelClient,
+    private val router: ToolRouterService,
 ) : AssistantService, EvalService {
     private val app get() = context.applicationContext as SaffApp
 
@@ -49,8 +50,19 @@ class MlKitPromptAssistantService(
     override fun ask(text: String, image: String?, history: List<ChatMessage>) = flow {
         app.turnLog.begin()
         val photo = image?.let { app.images.load(it) ?: return@flow emit(AssistantEvent.Failed("Couldn't read that photo.")) }
-        converse(turnsOf(history) + Turn.User(text), photo)
+        val start = turnsOf(history) + Turn.User(text)
+        val preload = preload(start, text, photo)
+        for (turn in preload) when (turn) {
+            is Turn.Call -> emit(AssistantEvent.ToolCalled(turn.name, turn.args))
+            is Turn.Result -> emit(AssistantEvent.ToolReturned(turn.name, turn.text))
+            else -> Unit
+        }
+        converse(start + preload, photo)
     }.mappingErrors(image)
+
+    /** With the tool picker on, the tools [request] likely needs, loaded before the model's first reply; nothing when it is off or unsure. */
+    private suspend fun preload(turns: List<Turn>, request: String, photo: Bitmap?) =
+        if (app.searchSettings.settings().toolPicker) routedTurns(tools, router.route(request, photo, tools), turns) else emptyList()
 
     /** Asks the model, runs the tools it calls and asks again, until it answers or the turn cap ends it. */
     private suspend fun FlowCollector<AssistantEvent>.converse(start: List<Turn>, photo: Bitmap?) {
@@ -94,7 +106,9 @@ class MlKitPromptAssistantService(
 
     /** Dry run: only the model's first reply to each of [requests] is read, so no tool runs. */
     override suspend fun run(requests: List<String>) = EvalRun(
-        requests.map { q -> orElse<Turn.Call?>(null) { generate(request(listOf(Turn.User(q)), null), 0) {}.calls.firstOrNull() } },
+        requests.map { q ->
+            orElse<Turn.Call?>(null) { listOf(Turn.User(q)).let { start -> generate(request(start + preload(start, q, null), null), 0) {}.calls.firstOrNull() } }
+        },
         orElse(estimateTokens(PROMPT_INSTRUCTIONS)) { client.model.countTokens(request(listOf(Turn.User("Hi")), null)).totalTokens },
     )
 
@@ -131,7 +145,10 @@ class MlKitPromptAssistantService(
 
     override fun newChat() = gate.cancel()
 
-    override fun close() = gate.cancel()
+    override fun close() {
+        gate.cancel()
+        router.close()
+    }
 }
 
 private fun content(turn: Turn, photo: Bitmap?) = Content.builder().apply {
