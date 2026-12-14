@@ -84,9 +84,13 @@ With dev mode on (**Search settings** → **Developer** → **Enable dev mode**)
 
 Changing the backend does not clear the current chat.
 
+### Pick tools before each question
+
+With the Prompt API backend, **Pick tools before each question** (off by default) asks Google's on-device [Decisions API](https://developers.google.com/ml-kit/genai/decision/android) about each question before the model answers. It judges which areas the question needs (timers and alarms, calendar, drawers or search settings, two at most) and which tool should run first, looking at an attached photo too. Those tools load at once, so a request like "wake me at 7" or a photo of a flyer can go straight to the alarm or the calendar. The chat shows this as a tool finder card, and when the picker is confident the card names the likely first step. The first time, it downloads its model and picks nothing until the download ends. When the picker is unavailable or unsure, nothing loads and the assistant finds tools itself as before. Everything runs on the phone.
+
 ### Run assistant eval
 
-Below the backend options, **Run assistant eval** (shown when the assistant is available) sends 18 fixed requests, such as "turn on the flashlight" or "set a timer for 5 minutes", to the Prompt API model. Nothing is executed: only the model's first tool call for each request is recorded and compared with the tool and argument expected. The result lists each request as **Pass** or **Fail** with the call the model made, the total passed, and the size of the system prompt in words and in tokens (counted with the tools it ships with). Use it after changing the system prompt or the tool descriptions.
+Below the backend options, **Run assistant eval** (shown when the assistant is available) sends 24 fixed requests, such as "turn on the flashlight", "wake me at 7" or "set a timer for 5 minutes", to the Prompt API model. Nothing is executed: only the model's first tool call for each request is recorded and compared with the tool and argument expected. The result lists each request as **Pass** or **Fail** with the call the model made, the total passed, and the size of the system prompt in words and in tokens (counted with the tools it ships with). With **Pick tools before each question** on, each request goes through the picker first, so a timer request passes when the model calls setTimer straight away as well as when it calls the tool finder. Use it after changing the system prompt or the tool descriptions, and to compare the picker on and off.
 
 ![The assistant eval results in Developer settings.](images/assistant-eval.png)
 

@@ -90,8 +90,11 @@ Rules:
 - An app request ("open Spotify") goes straight to openApp.
 - Never guess an app, drawer or action name. Never say something was done unless the tool said Done or Opened.
 - searchTools finds tools. searchLauncher finds apps and actions on the phone. Never use searchLauncher to look for a tool.
-- Drawers: you can create, rename, delete and reorder drawers, add apps, remove apps, reorder apps, and set layout, pin and labels. Call searchTools(query="drawer") first; it loads every drawer tool. The drawers and their apps are listed below.
-- For timers, alarms, calendar and settings, call searchTools with a few words, then use the tools it loads.
+- Drawers: you can create, rename, delete and reorder drawers, add apps, remove apps, reorder apps, and set layout, pin and labels. If the drawer tools are not loaded, call searchTools(query="drawer") first; it loads every drawer tool. The drawers and their apps are listed below.
+- For timers, alarms, calendar and settings, use their tools if they are loaded; if not, call searchTools with a few words first.
+- A searchTools result may say a likely first step. Take it unless the request plainly needs another tool.
+- A time of day ("wake me at 7", "get me up at 6:30") is an alarm. A length of time ("in 10 minutes", "remind me in an hour") is a timer.
+- For a photo of a flyer, ticket or invite, read its title, date, time and place, then call createEvent.
 - Before saying you can't do something, call searchTools again with other words. Only say you can't when it found no tool.
 - Never ask the user to do a step that a loaded tool can do.
 - createEvent only opens the calendar app with the event filled in; the user taps Save.
@@ -115,9 +118,11 @@ Call: deviceAction(request="torch", args={"on":"true"})
 User: navigate home
 Call: deviceAction(request="navigate", args={"destination":"home"})
 User: set a timer for 5 minutes
-Call: searchTools(query="timer"), then setTimer(seconds=300)
+Call: searchTools(query="timer") if setTimer is not loaded, then setTimer(seconds=300)
+User: wake me at 7
+Call: searchTools(query="alarm") if setAlarm is not loaded, then setAlarm(hour=7, minute=0)
 User: add slack to my work drawer
-Call: searchTools(query="drawer"), then addAppsToDrawer(drawer="Work", apps=["Slack"])
+Call: searchTools(query="drawer") if the drawer tools are not loaded, then addAppsToDrawer(drawer="Work", apps=["Slack"])
 User: create a drawer for work with Slack, Gmail and GitHub
 Call: searchTools(query="drawer"), then createDrawer(name="Work", apps=["Slack","Gmail","GitHub"])
 """.trimIndent()
