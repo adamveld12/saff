@@ -161,6 +161,10 @@ fun SearchSettingsScreen(state: LauncherState, onEvent: (LauncherEvent) -> Unit)
                     SText("Assistant backend", style = Saffron.typography.label)
                     SSegmentedControl(AssistantBackend.entries.map { it.name }, AssistantBackend.entries.indexOf(s.assistantBackend), { change(s.copy(assistantBackend = AssistantBackend.entries[it])) })
                     SText(if (s.assistantBackend == AssistantBackend.Agent) "Agent runner (ML Kit agent API)" else "Prompt API (own chat loop, can continue saved chats)", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
+                    if (s.assistantBackend == AssistantBackend.Prompt) {
+                        toggle("Pick tools before each question", s.toolPicker) { change(s.copy(toolPicker = it)) }
+                        SText("Uses the on-device Decisions API to load the likely tools and suggest the first one. Downloads its model the first time.", style = Saffron.typography.caption, color = Saffron.colors.textSecondary)
+                    }
                     if (state.assistantAvailable) {
                         SButton(if (state.eval.running) "Running eval\u2026" else "Run assistant eval", { onEvent(LauncherEvent.EvalRequested) }, variant = SButtonVariant.Ghost, enabled = !state.eval.running)
                         if (state.eval.results.isNotEmpty()) {

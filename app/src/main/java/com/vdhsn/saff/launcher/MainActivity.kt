@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
                 with(application as SaffApp) {
                     val model = ModelClient { searchSettings.settings().modelSpeed }
-                    val prompt = MlKitPromptAssistantService(applicationContext, confirmations, model)
+                    val prompt = MlKitPromptAssistantService(applicationContext, confirmations, model, MlKitToolRouterService())
                     LauncherViewModel(
                     apps,
                     drawers,

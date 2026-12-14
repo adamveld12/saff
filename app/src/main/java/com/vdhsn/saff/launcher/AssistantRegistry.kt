@@ -45,6 +45,22 @@ fun findTools(registry: List<ToolDef>, query: String): List<ToolDef> {
 /** "name: description" per tool: the first word of a line is what [activeTools] loads. */
 fun describeFound(tools: List<ToolDef>) = tools.joinToString("\n") { "${it.name}: ${it.description}" }.ifEmpty { "No tool matches. Try other words." }
 
+/** The id of the searchTools call the tool picker adds before the model's first reply. */
+const val PRELOAD_ID = "preload"
+
+/**
+ * A searchTools call and its result that load every tool of [groups], plus [suggested], before the model's first reply, so it can call them at once;
+ * the result names [suggested] as the likely first step. Tools already in [loaded] are left out, and nothing is added when nothing is new.
+ */
+fun preloadedTurns(registry: List<ToolDef>, groups: List<String>, suggested: ToolDef?, loaded: Set<String>): List<Turn> {
+    val tools = registry.filter { !it.always && it.name !in loaded && (it.group in groups || it == suggested) }
+    val hint = suggested?.let { "Likely first step is ${it.name}." }
+    if (tools.isEmpty() && hint == null) return emptyList()
+    val text = listOfNotNull(tools.takeIf { it.isNotEmpty() }?.let(::describeFound), hint).joinToString("\n")
+    val query = groups.joinToString(" ").ifEmpty { suggested?.name.orEmpty() }
+    return listOf(Turn.Call(PRELOAD_ID, SEARCH_TOOLS, mapOf("query" to query)), Turn.Result(PRELOAD_ID, SEARCH_TOOLS, text))
+}
+
 /** What is wrong with [args] for [tool], in words; null when it can run. */
 fun argError(tool: ToolDef, args: Map<String, String>) = tool.params.mapNotNull { p ->
     val v = args[p.name]

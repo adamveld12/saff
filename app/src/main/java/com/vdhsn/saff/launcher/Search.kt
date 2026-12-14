@@ -81,6 +81,8 @@ data class SearchSettings(
     val swipeDownAssistant: Boolean = true,
     /** The first-run walkthrough was finished or skipped. */
     val walkthroughSeen: Boolean = false,
+    /** The Prompt backend asks the Decisions API which tools a question needs and loads them before the model's first reply. */
+    val toolPicker: Boolean = false,
 )
 
 /** Flash is quicker and lighter; Thinking is smarter, slower and uses more memory. */
