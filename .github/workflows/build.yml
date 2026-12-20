@@ -28,7 +28,7 @@ jobs:
           path: ~/.android-sdk
           key: android-sdk-${{ runner.os }}-${{ hashFiles('mise.toml') }}
       - run: mise run setup:sdk
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - id: meta
         run: echo "tag=v$(date -u +%Y.%m.%d)-${{ github.run_number }}.${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - if: github.event_name == 'pull_request'
